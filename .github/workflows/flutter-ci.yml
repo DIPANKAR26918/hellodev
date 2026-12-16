@@ -41,3 +41,5 @@ jobs:
 
       - name: Run tests
         run: flutter test --reporter expanded
+
+# Temporary diagnostic mode: remove after formatter output has been captured.
