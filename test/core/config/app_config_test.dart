@@ -51,7 +51,7 @@ void main() {
       );
     });
 
-    test('rejects malformed URLs and keys with whitespace', () {
+    test('rejects malformed URLs, whitespace, and secret keys', () {
       expect(
         () => AppConfig.validateSupabaseConfiguration(
           url: 'not-a-url',
@@ -64,6 +64,14 @@ void main() {
         () => AppConfig.validateSupabaseConfiguration(
           url: 'https://example.supabase.co',
           publishableKey: 'sb_publishable example',
+        ),
+        throwsA(isA<FormatException>()),
+      );
+
+      expect(
+        () => AppConfig.validateSupabaseConfiguration(
+          url: 'https://example.supabase.co',
+          publishableKey: 'sb_secret_never_use_this_in_a_client',
         ),
         throwsA(isA<FormatException>()),
       );
