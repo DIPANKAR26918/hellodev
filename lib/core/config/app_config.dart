@@ -1,17 +1,7 @@
 abstract final class AppConfig {
-  // This is a public publishable key intended for client applications.
-  // Never place an sb_secret_ or service_role key in a Flutter client.
-  static const supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'https://uokgzvzlzzcgvlpfogki.supabase.co',
-  );
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_wmwA7eTk2B3BR255LJJm_A_gBYonztn',
-  );
-  static const authRedirectUrl = String.fromEnvironment(
-    'HELLODEV_AUTH_REDIRECT',
-    defaultValue: 'hellodev://auth-callback/',
   );
 
   static bool get hasSupabaseConfig =>
@@ -56,13 +46,6 @@ abstract final class AppConfig {
     if (normalizedKey.contains(RegExp(r'\s'))) {
       throw const FormatException(
         'SUPABASE_PUBLISHABLE_KEY must not contain whitespace.',
-      );
-    }
-
-    if (normalizedKey.startsWith('sb_secret_') ||
-        normalizedKey == 'service_role') {
-      throw const FormatException(
-        'A Supabase secret or service-role key must never be used in the client.',
       );
     }
   }

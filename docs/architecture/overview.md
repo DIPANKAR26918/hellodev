@@ -2,14 +2,11 @@
 
 ## Architecture goals
 
-HelloDev follows a pragmatic feature-first architecture. The goal is to keep
-product capabilities isolated, dependencies explicit, and application-wide
-infrastructure small. Add domain or data layers when a feature has real
-business rules or external I/O; do not create empty abstractions in advance.
+HelloDev follows a pragmatic feature-first architecture. The goal is to keep product capabilities isolated, dependencies explicit, and application-wide infrastructure small. Add domain or data layers when a feature has real business rules or external I/O; do not create empty abstractions in advance.
 
 ## Source layout
 
-~~~text
+```text
 lib/
   app/
     router/       # Route definitions, router lifecycle, and route-level errors
@@ -20,85 +17,38 @@ lib/
     config/       # Compile-time configuration and validation
     providers/    # Cross-feature dependency providers
   features/
-    auth/
-      application/  # Auth service and dependency providers
-      domain/       # Form validation rules
-      presentation/ # Auth screens and auth gate
-    profile/
-      application/  # Profile dependency providers
-      data/         # Supabase profile repository
-      domain/       # Developer profile model and validation
-      presentation/ # Profile, onboarding, and editing screens
     <feature>/
       presentation/
-      application/
-      domain/
-      data/
+      application/  # Add when orchestration/state logic warrants it
+      domain/       # Add when stable business rules warrant it
+      data/         # Add when remote/local persistence is introduced
   shared/
     widgets/       # Feature-agnostic presentation components
-supabase/
-  migrations/      # Versioned database schema and security changes
-~~~
+```
 
 ## Dependency direction
 
-The application composition layer may depend on feature entry points. Features
-may depend on core abstractions and shared presentation components. Core and
-shared code must not import feature implementations.
+The application composition layer may depend on feature entry points. Features may depend on core abstractions and shared presentation components. Core and shared code must not import feature implementations.
 
-Prefer dependency injection through Riverpod providers. Widgets should not
-create Supabase clients or issue backend requests directly. Feature
-repositories and use cases should be introduced inside the owning feature when
-an actual data workflow is implemented.
+Prefer dependency injection through Riverpod providers. Widgets should not create Supabase clients or issue backend requests directly. Feature repositories and use cases should be introduced inside the owning feature when an actual data workflow is implemented.
 
 ## Application lifecycle
 
-The main function performs platform binding setup and awaits
-AppBootstrap.initialize() before mounting the widget tree. The bootstrap
-validates Supabase configuration and initializes the client before providers
-are read.
+`main()` performs platform binding setup and awaits `AppBootstrap.initialize()` before mounting the widget tree. The bootstrap validates optional Supabase configuration and initializes the Supabase client only when both the project URL and publishable key are supplied.
 
-HelloDevApp reads appRouterProvider. The provider creates one router per
-Riverpod container and disposes it with that container. The router observes
-Supabase auth events, keeps password recovery on its dedicated route, and
-protects signed-in destinations.
+`HelloDevApp` reads `appRouterProvider`. The provider creates one router per Riverpod container and disposes it with that container. This avoids a mutable process-wide router singleton and makes route state isolated between tests and app instances.
 
-The root route resolves the current session and profile. New accounts and
-profiles with incomplete onboarding are sent to /onboarding; completed
-profiles continue to /feed.
+The router is built by `buildAppRouter()`, which also accepts an initial location for focused route tests. Primary destinations use a stateful indexed shell to preserve each branch's navigation stack.
 
-Primary destinations use a stateful indexed shell to preserve each branch's
-navigation stack. The bottom bar is used on compact layouts and a navigation
-rail on wide layouts.
+## Responsive navigation
 
-## Authentication and developer identity
-
-Authentication is implemented through a feature-owned AuthService backed
-by Supabase Auth. It supports email/password registration and sign-in,
-confirmation resend, password reset, password update, and sign-out.
-
-The ProfileRepository owns profile reads, username availability checks,
-and profile upserts. The Supabase auth trigger creates a minimal profile row
-when a new auth user is created. Onboarding updates that row rather than
-attempting to create a second one.
-
-Profile usernames are normalized to lowercase and constrained to 3–20
-letters, numbers, or underscores. Display names are limited to 60 characters,
-bios to 280 characters, and tech stacks to 12 distinct entries in the client.
+The application shell uses a bottom navigation bar on compact layouts and a navigation rail on wide layouts. Both controls use the same destination definitions and route-branch indexes, so the responsive layout does not create duplicate navigation behavior.
 
 ## Backend and security boundary
 
-Only the Supabase URL and public publishable key are accepted in the Flutter
-client. Never add a Supabase secret or service-role key to the client.
+Only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are accepted in the Flutter client. Production URLs must use HTTPS; plain HTTP is accepted only for local development. Never add a Supabase secret or service-role key to the client.
 
-The profiles table has Row Level Security enabled. Public profile reads are
-intentional for future developer discovery; inserts and updates are restricted
-to the signed-in user's own UUID. The profile update policy includes both
-USING and WITH CHECK. Table grants are limited to the operations each
-client role needs.
-
-All public profile fields should be treated as public information. Do not add
-private contact details or secrets to this table.
+A publishable key does not authorize access by itself. Before real user data is exposed, enable and test Row Level Security on every exposed table and define explicit policies for storage buckets. Authentication, database schema, realtime subscriptions, and feature repositories are not yet implemented by the foundation.
 
 ## Quality gates
 
@@ -107,9 +57,8 @@ Pull requests run:
 1. Locked dependency resolution.
 2. Dart formatting validation.
 3. Flutter static analysis with infos treated as failures.
-4. Widget, configuration, and domain validation tests.
+4. Widget and configuration tests.
 5. Android debug APK build.
 6. Web release build.
 
-The CI build checks compile the actual platform targets, not only the Dart test
-bundle. iOS builds require a macOS runner with Xcode.
+The CI build checks compile the actual platform targets, not only the Dart test bundle.
