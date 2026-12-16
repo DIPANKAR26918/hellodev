@@ -1,7 +1,22 @@
 abstract final class AppConfig {
-  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  // Publishable keys are intended for client apps. RLS is the security
+  // boundary; never use a Supabase secret/service-role key in Flutter.
+  static const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://uokgzvzlzzcgvlpfogki.supabase.co',
+  );
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_wmwA7eTk2B3BR255LJJm_A_gBYonztn',
+  );
+
+  static const authCallbackUrl = String.fromEnvironment(
+    'AUTH_CALLBACK_URL',
+    defaultValue: 'io.hellodev.app://login-callback/',
+  );
+  static const authPasswordRecoveryUrl = String.fromEnvironment(
+    'AUTH_PASSWORD_RECOVERY_URL',
+    defaultValue: 'io.hellodev.app://login-callback/reset-password',
   );
 
   static bool get hasSupabaseConfig =>
@@ -20,7 +35,6 @@ abstract final class AppConfig {
     if (normalizedUrl.isEmpty && normalizedKey.isEmpty) {
       return;
     }
-
     if (normalizedUrl.isEmpty || normalizedKey.isEmpty) {
       throw const FormatException(
         'Both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be provided.',
@@ -42,7 +56,6 @@ abstract final class AppConfig {
         'SUPABASE_URL must use HTTPS, except for a local development URL.',
       );
     }
-
     if (normalizedKey.contains(RegExp(r'\s'))) {
       throw const FormatException(
         'SUPABASE_PUBLISHABLE_KEY must not contain whitespace.',

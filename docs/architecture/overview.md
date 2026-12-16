@@ -17,6 +17,16 @@ lib/
     config/       # Compile-time configuration and validation
     providers/    # Cross-feature dependency providers
   features/
+    auth/
+      application/  # Auth providers
+      data/         # Supabase Auth repository
+      domain/       # Input validation and auth rules
+      presentation/ # Auth screens
+    profile/
+      application/  # Profile providers
+      data/         # Supabase profile repository
+      domain/       # Developer profile model
+      presentation/ # Public profile and profile editing
     <feature>/
       presentation/
       application/  # Add when orchestration/state logic warrants it
@@ -24,41 +34,32 @@ lib/
       data/         # Add when remote/local persistence is introduced
   shared/
     widgets/       # Feature-agnostic presentation components
+supabase/
+  migrations/      # Versioned SQL schema changes
 ```
 
 ## Dependency direction
 
 The application composition layer may depend on feature entry points. Features may depend on core abstractions and shared presentation components. Core and shared code must not import feature implementations.
 
-Prefer dependency injection through Riverpod providers. Widgets should not create Supabase clients or issue backend requests directly. Feature repositories and use cases should be introduced inside the owning feature when an actual data workflow is implemented.
+Prefer dependency injection through Riverpod providers. Widgets should not create Supabase clients or issue backend requests directly. Feature repositories own remote requests and data mapping.
 
 ## Application lifecycle
 
-`main()` performs platform binding setup and awaits `AppBootstrap.initialize()` before mounting the widget tree. The bootstrap validates optional Supabase configuration and initializes the Supabase client only when both the project URL and publishable key are supplied.
+`main()` performs platform binding setup, configures path-based web URLs, and awaits `AppBootstrap.initialize()` before mounting the widget tree. The bootstrap validates the project URL and publishable key, then initializes Supabase once.
 
-`HelloDevApp` reads `appRouterProvider`. The provider creates one router per Riverpod container and disposes it with that container. This avoids a mutable process-wide router singleton and makes route state isolated between tests and app instances.
+`HelloDevApp` reads `appRouterProvider`. The provider creates one router per Riverpod container and disposes it with that container. When Supabase is configured, an auth-state listenable refreshes GoRouter after session changes. Unauthenticated users are redirected to sign in; authenticated users cannot return to the sign-in or registration screens.
 
-The router is built by `buildAppRouter()`, which also accepts an initial location for focused route tests. Primary destinations use a stateful indexed shell to preserve each branch's navigation stack.
-
-## Responsive navigation
-
-The application shell uses a bottom navigation bar on compact layouts and a navigation rail on wide layouts. Both controls use the same destination definitions and route-branch indexes, so the responsive layout does not create duplicate navigation behavior.
+Primary destinations use a stateful indexed shell to preserve each branch's navigation stack.
 
 ## Backend and security boundary
 
-Only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are accepted in the Flutter client. Production URLs must use HTTPS; plain HTTP is accepted only for local development. Never add a Supabase secret or service-role key to the client.
+Only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are accepted in the Flutter client. Production URLs must use HTTPS. Never add a Supabase secret or service-role key to the client.
 
-A publishable key does not authorize access by itself. Before real user data is exposed, enable and test Row Level Security on every exposed table and define explicit policies for storage buckets. Authentication, database schema, realtime subscriptions, and feature repositories are not yet implemented by the foundation.
+The `profiles` table contains public developer identity only. It has Row Level Security enabled. Public reads are intentional; inserts and updates require `auth.uid() = id`, and updates repeat the ownership condition in both `USING` and `WITH CHECK`. Email addresses remain in Supabase Auth and are not copied into the public profile table.
+
+The auth-user trigger creates a profile using signup metadata. Its function uses a fixed empty search path, and direct execute privileges are revoked from API roles. Authorization never depends on user-editable metadata.
 
 ## Quality gates
 
-Pull requests run:
-
-1. Locked dependency resolution.
-2. Dart formatting validation.
-3. Flutter static analysis with infos treated as failures.
-4. Widget and configuration tests.
-5. Android debug APK build.
-6. Web release build.
-
-The CI build checks compile the actual platform targets, not only the Dart test bundle.
+Pull requests run locked dependency resolution, formatting, static analysis, tests, an Android debug build, and a web release build. CI compiles the platform targets, not only the Dart test bundle.
