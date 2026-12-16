@@ -15,11 +15,17 @@ concurrency:
 
 jobs:
   analyze-and-test:
-    name: Analyze and test
+    name: Analyze, test, and build
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Java for Android builds
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -28,8 +34,13 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Verify toolchain
+        run: |
+          java -version
+          flutter --version
+
+      - name: Install locked dependencies
+        run: flutter pub get --enforce-lockfile
 
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
@@ -39,3 +50,9 @@ jobs:
 
       - name: Run tests
         run: flutter test --reporter expanded
+
+      - name: Build Android debug APK
+        run: flutter build apk --debug
+
+      - name: Build web release
+        run: flutter build web --release

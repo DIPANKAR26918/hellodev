@@ -11,43 +11,61 @@ HelloDev is not intended to be another generic timeline. Its core content primit
 - **Technical discussions:** focused conversations around tools, engineering, and problem-solving.
 - **Collaboration:** ways to discover builders and find people to work with.
 
-The current repository establishes the application foundation and navigation. Feature workflows and production backend policies will be added incrementally.
+The repository currently contains the Flutter application foundation. Authentication and production product workflows are intentionally not represented by fake data.
 
-## Tech stack
+## Technology
 
-- Flutter and Dart
-- Riverpod for application state and dependency boundaries
-- GoRouter for declarative navigation
-- Supabase Flutter for the future backend integration
+- Flutter 3.41.9 / Dart 3.11.5+
+- Riverpod for dependency injection and application state
+- GoRouter for URL-aware navigation
+- Supabase Flutter for the planned backend integration
 
 ## Run locally
 
-1. Install the Flutter SDK compatible with the version pinned in CI.
-2. From the project root, install packages with `flutter pub get`.
-3. Run the app with `flutter run`.
+From the repository root:
+
+```powershell
+flutter pub get
+flutter run
+```
+
+To run the web target in Chrome:
+
+```powershell
+flutter run -d chrome
+```
+
+Android and web builds are checked in CI. iOS builds require macOS and Xcode.
 
 ## Optional Supabase configuration
 
-The app can start without a Supabase project configured. To enable the client bootstrap, pass your project URL and **publishable** key at build time:
+The app starts without Supabase configured. To enable the client bootstrap, pass your project URL and **publishable** key at build time:
 
-`flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY`
+```powershell
+flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
 
-Only a Supabase publishable key belongs in a client application. Never place a Supabase secret or service-role key in Flutter code, build arguments, or the repository. Before exposing real user data, configure and verify Row Level Security policies for every exposed table and storage bucket.
+Production project URLs must use HTTPS. HTTP is allowed only for a local development endpoint. Only a publishable key belongs in a client application. Never place a Supabase secret or service-role key in Flutter code, build arguments, or the repository.
+
+Before exposing real user data, configure and verify Row Level Security policies for every exposed table and storage bucket.
 
 ## Project structure
 
-- `lib/app`: app composition, routing, shell, and theme
-- `lib/core`: bootstrap, compile-time configuration, and cross-feature providers
-- `lib/features`: feature-owned presentation and future domain/data layers
+- `lib/app`: app composition, route lifecycle, responsive shell, and theme
+- `lib/core`: startup, configuration validation, and cross-feature providers
+- `lib/features`: feature-owned presentation and future application/domain/data layers
 - `lib/shared`: reusable UI components with no feature-specific ownership
-- `docs/architecture`: architecture and dependency rules
+- `docs/architecture`: dependency direction and architectural decisions
+
+See [docs/architecture/overview.md](docs/architecture/overview.md) for the architecture rules and [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
 ## Quality checks
 
-Run these before opening a pull request:
-
-- `dart format --output=none --set-exit-if-changed lib test`
-- `flutter analyze --fatal-infos`
-- `flutter test --reporter expanded`
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow.
+```powershell
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
+flutter test --reporter expanded
+flutter build apk --debug
+flutter build web --release
+```

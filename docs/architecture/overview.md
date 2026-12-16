@@ -1,35 +1,64 @@
-# Architecture overview
+# HelloDev architecture
 
-## Architectural intent
+## Architecture goals
 
-HelloDev uses a feature-first Flutter structure. The foundation separates application composition, cross-cutting infrastructure, feature-owned code, and reusable UI so product work can grow without turning the repository into a collection of unrelated screens.
+HelloDev follows a pragmatic feature-first architecture. The goal is to keep product capabilities isolated, dependencies explicit, and application-wide infrastructure small. Add domain or data layers when a feature has real business rules or external I/O; do not create empty abstractions in advance.
 
-## Top-level structure
+## Source layout
 
-- `app/` composes the application, routing, navigation shell, and design theme.
-- `core/` contains configuration, startup/bootstrap work, and cross-feature infrastructure providers.
-- `features/` owns product capabilities. Each feature can grow into `presentation/`, `application/`, `domain/`, and `data/` layers as its complexity requires.
-- `shared/` contains reusable components that do not belong to one feature.
-- `docs/` records architecture and engineering decisions.
+```text
+lib/
+  app/
+    router/       # Route definitions, router lifecycle, and route-level errors
+    shell/        # Responsive application navigation
+    theme/        # Design tokens and Material themes
+  core/
+    bootstrap/    # One-time startup initialization
+    config/       # Compile-time configuration and validation
+    providers/    # Cross-feature dependency providers
+  features/
+    <feature>/
+      presentation/
+      application/  # Add when orchestration/state logic warrants it
+      domain/       # Add when stable business rules warrant it
+      data/         # Add when remote/local persistence is introduced
+  shared/
+    widgets/       # Feature-agnostic presentation components
+```
 
 ## Dependency direction
 
-The intended dependency direction is:
+The application composition layer may depend on feature entry points. Features may depend on core abstractions and shared presentation components. Core and shared code must not import feature implementations.
 
-`app -> features -> core/shared`
+Prefer dependency injection through Riverpod providers. Widgets should not create Supabase clients or issue backend requests directly. Feature repositories and use cases should be introduced inside the owning feature when an actual data workflow is implemented.
 
-Feature modules may use shared UI and core abstractions. Core must not import feature code. Shared widgets must remain feature-agnostic. Avoid creating abstractions before a real use case requires them.
+## Application lifecycle
 
-## State and navigation
+`main()` performs platform binding setup and awaits `AppBootstrap.initialize()` before mounting the widget tree. The bootstrap validates optional Supabase configuration and initializes the Supabase client only when both the project URL and publishable key are supplied.
 
-Riverpod is the application dependency/state-management layer. GoRouter owns URL-aware navigation. The bottom navigation uses a stateful indexed shell so switching between primary destinations preserves each branch's navigation state.
+`HelloDevApp` reads `appRouterProvider`. The provider creates one router per Riverpod container and disposes it with that container. This avoids a mutable process-wide router singleton and makes route state isolated between tests and app instances.
 
-## Backend boundary
+The router is built by `buildAppRouter()`, which also accepts an initial location for focused route tests. Primary destinations use a stateful indexed shell to preserve each branch's navigation stack.
 
-Supabase initialization is optional at startup. The app reads only compile-time `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` values. Feature UI must not call Supabase directly; introduce feature-owned repositories and providers when a real feature needs remote data.
+## Responsive navigation
 
-A publishable key is not an authorization boundary. Before real user data is exposed, enable Row Level Security on every exposed table and define policies that express ownership and the intended access model. Storage buckets also need explicit access policies. Never place a Supabase secret or service-role key in this client repository.
+The application shell uses a bottom navigation bar on compact layouts and a navigation rail on wide layouts. Both controls use the same destination definitions and route-branch indexes, so the responsive layout does not create duplicate navigation behavior.
 
-## Current scope
+## Backend and security boundary
 
-The current foundation provides startup composition, light/dark themes, five primary navigation destinations, optional Supabase client access, baseline tests, and CI. Authentication, data models, post creation, feeds, messaging, and profile workflows are intentionally not simulated with fake data; they should be implemented as separate product slices.
+Only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are accepted in the Flutter client. Production URLs must use HTTPS; plain HTTP is accepted only for local development. Never add a Supabase secret or service-role key to the client.
+
+A publishable key does not authorize access by itself. Before real user data is exposed, enable and test Row Level Security on every exposed table and define explicit policies for storage buckets. Authentication, database schema, realtime subscriptions, and feature repositories are not yet implemented by the foundation.
+
+## Quality gates
+
+Pull requests run:
+
+1. Locked dependency resolution.
+2. Dart formatting validation.
+3. Flutter static analysis with infos treated as failures.
+4. Widget and configuration tests.
+5. Android debug APK build.
+6. Web release build.
+
+The CI build checks compile the actual platform targets, not only the Dart test bundle.
