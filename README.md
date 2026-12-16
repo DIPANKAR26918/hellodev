@@ -46,6 +46,8 @@ Email/password authentication is implemented. In the Supabase Dashboard:
 
 When email confirmation is enabled, a new account must confirm its email before signing in. Password recovery opens the in-app reset screen after the user follows the email link.
 
+See [docs/supabase-setup.md](docs/supabase-setup.md) for the redirect allow-list, email delivery, and migration-history checks.
+
 ## Developer identity
 
 A profile is created automatically when a new Supabase Auth user is inserted. It stores a public username, display name, short bio, avatar URL, GitHub link, website, and tech stack. Email addresses remain in Supabase Auth and are not copied into the public profile table.
