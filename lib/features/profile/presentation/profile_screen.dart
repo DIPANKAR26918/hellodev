@@ -257,19 +257,17 @@ class _ProfileLink extends StatelessWidget {
             width: 84,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(
             child: SelectableText(
               value ?? 'Not added yet',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: value == null
-                        ? colors.onSurfaceVariant
-                        : colors.primary,
-                  ),
+                color: value == null ? colors.onSurfaceVariant : colors.primary,
+              ),
             ),
           ),
         ],
@@ -316,8 +314,8 @@ class _ProfileMessage extends StatelessWidget {
                 description,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 18),
               OutlinedButton(

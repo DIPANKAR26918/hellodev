@@ -26,7 +26,8 @@ GoRouter buildAppRouter({
 
       final hasSession = supabaseClient.auth.currentSession != null;
       final location = state.matchedLocation;
-      final isPublicAuthRoute = location == AppRoutes.auth ||
+      final isPublicAuthRoute =
+          location == AppRoutes.auth ||
           location == AppRoutes.signUp ||
           location == AppRoutes.forgotPassword;
 

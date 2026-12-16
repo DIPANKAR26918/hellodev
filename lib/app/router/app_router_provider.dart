@@ -10,8 +10,9 @@ import 'app_router.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  final refreshListenable =
-      client == null ? null : _AuthStateRefreshListenable(client);
+  final refreshListenable = client == null
+      ? null
+      : _AuthStateRefreshListenable(client);
   final router = buildAppRouter(
     supabaseClient: client,
     refreshListenable: refreshListenable,

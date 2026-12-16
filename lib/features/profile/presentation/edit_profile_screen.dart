@@ -16,9 +16,8 @@ class EditProfileScreen extends ConsumerWidget {
     final profile = ref.watch(currentDeveloperProfileProvider);
     return profile.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => const Center(
-        child: Text('Your profile could not be loaded.'),
-      ),
+      error: (_, _) =>
+          const Center(child: Text('Your profile could not be loaded.')),
       data: (value) => value == null
           ? const Center(child: Text('No developer profile was found.'))
           : _EditProfileForm(profile: value),
@@ -37,17 +36,22 @@ class _EditProfileForm extends ConsumerStatefulWidget {
 
 class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   final _formKey = GlobalKey<FormState>();
-  late final _displayNameController =
-      TextEditingController(text: widget.profile.displayName);
-  late final _usernameController =
-      TextEditingController(text: widget.profile.username);
+  late final _displayNameController = TextEditingController(
+    text: widget.profile.displayName,
+  );
+  late final _usernameController = TextEditingController(
+    text: widget.profile.username,
+  );
   late final _bioController = TextEditingController(text: widget.profile.bio);
-  late final _githubController =
-      TextEditingController(text: widget.profile.githubUrl ?? '');
-  late final _websiteController =
-      TextEditingController(text: widget.profile.websiteUrl ?? '');
-  late final _stackController =
-      TextEditingController(text: widget.profile.techStack.join(', '));
+  late final _githubController = TextEditingController(
+    text: widget.profile.githubUrl ?? '',
+  );
+  late final _websiteController = TextEditingController(
+    text: widget.profile.websiteUrl ?? '',
+  );
+  late final _stackController = TextEditingController(
+    text: widget.profile.techStack.join(', '),
+  );
   bool _isSaving = false;
 
   @override
@@ -102,9 +106,9 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
 
       ref.invalidate(currentDeveloperProfileProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Profile updated.')));
         context.go(AppRoutes.profile);
       }
     } catch (_) {

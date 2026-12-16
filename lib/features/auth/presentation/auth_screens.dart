@@ -255,8 +255,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Username',
                   prefixText: '@ ',
-                  helperText:
-                      '3–20 characters · letters, numbers, underscores',
+                  helperText: '3–20 characters · letters, numbers, underscores',
                 ),
                 validator: validateUsername,
               ),
@@ -406,8 +405,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   FormSubmitButton(
                     label: 'Send reset link',
                     isLoading: _isLoading,
-                    onPressed:
-                        repository == null || _isLoading ? null : _submit,
+                    onPressed: repository == null || _isLoading
+                        ? null
+                        : _submit,
                   ),
                 ],
               ),

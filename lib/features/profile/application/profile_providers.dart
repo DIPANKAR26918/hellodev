@@ -9,8 +9,9 @@ final profileRepositoryProvider = Provider<ProfileRepository?>((ref) {
   return client == null ? null : ProfileRepository(client);
 });
 
-final currentDeveloperProfileProvider =
-    FutureProvider<DeveloperProfile?>((ref) async {
+final currentDeveloperProfileProvider = FutureProvider<DeveloperProfile?>((
+  ref,
+) async {
   final repository = ref.watch(profileRepositoryProvider);
   return repository?.fetchCurrentProfile();
 });
