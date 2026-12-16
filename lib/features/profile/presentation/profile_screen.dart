@@ -30,7 +30,7 @@ class ProfileScreen extends ConsumerWidget {
     final profileAsync = ref.watch(currentDeveloperProfileProvider);
     return profileAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _ProfileMessage(
+      error: (error, stackTrace) => _ProfileMessage(
         title: 'Could not load your profile.',
         description: 'Check your connection and try again.',
         onRetry: () => ref.invalidate(currentDeveloperProfileProvider),

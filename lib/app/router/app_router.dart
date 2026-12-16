@@ -30,9 +30,9 @@ GoRouter buildAppRouter({
           location == AppRoutes.signUp ||
           location == AppRoutes.forgotPassword;
 
-      if (location == AppRoutes.updatePassword) {
-        return hasSession ? null : AppRoutes.auth;
-      }
+      // Keep recovery links routable while Supabase exchanges the deep-link
+      // token for a recovery session. The password update remains server-guarded.
+      if (location == AppRoutes.updatePassword) return null;
       if (!hasSession && !isPublicAuthRoute) {
         return AppRoutes.auth;
       }
