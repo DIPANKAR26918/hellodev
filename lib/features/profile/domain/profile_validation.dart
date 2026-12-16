@@ -48,7 +48,7 @@ abstract final class ProfileValidation {
       return null;
     }
 
-    final candidate = trimmed.contains('://') ? trimmed : 'https://' + trimmed;
+    final candidate = trimmed.contains('://') ? trimmed : 'https://$trimmed';
     final uri = Uri.tryParse(candidate);
     if (uri == null ||
         !uri.hasAuthority ||

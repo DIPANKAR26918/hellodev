@@ -65,9 +65,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         context.go(AppRoutes.entry);
       } else {
         final verificationRoute =
-            AppRoutes.authVerificationSent +
-            '?email=' +
-            Uri.encodeQueryComponent(email);
+            '${AppRoutes.authVerificationSent}?email=${Uri.encodeQueryComponent(email)}';
         context.go(verificationRoute);
       }
     } on AuthException catch (error) {

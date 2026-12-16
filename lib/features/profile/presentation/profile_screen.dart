@@ -179,7 +179,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '@' + profile.username,
+                              '@${profile.username}',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: colors.primary,
                                 fontWeight: FontWeight.w600,
