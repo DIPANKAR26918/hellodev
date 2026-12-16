@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/create/presentation/create_screen.dart';
@@ -6,13 +5,11 @@ import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../shell/app_shell.dart';
 import 'app_route_error_screen.dart';
 import 'app_routes.dart';
-import '../shell/app_shell.dart';
 
-GoRouter buildAppRouter({
-  String initialLocation = AppRoutes.feed,
-}) {
+GoRouter buildAppRouter({String initialLocation = AppRoutes.feed}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [

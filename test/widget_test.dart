@@ -6,9 +6,7 @@ import 'package:hellodev/app/router/app_router.dart';
 
 void main() {
   testWidgets('boots on Feed with the primary navigation', (tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: HelloDevApp()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
     await tester.pumpAndSettle();
 
     expect(find.text('HelloDev'), findsOneWidget);
@@ -24,9 +22,7 @@ void main() {
   testWidgets('navigates to Explore from the bottom navigation', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: HelloDevApp()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Explore'));
@@ -41,9 +37,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      const ProviderScope(child: HelloDevApp()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
@@ -56,9 +50,7 @@ void main() {
     final router = buildAppRouter(initialLocation: '/not-a-real-page');
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      MaterialApp.router(routerConfig: router),
-    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Page not found'), findsOneWidget);

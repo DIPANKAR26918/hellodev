@@ -5,12 +5,10 @@ abstract final class AppConfig {
   );
 
   static bool get hasSupabaseConfig =>
-      supabaseUrl.trim().isNotEmpty &&
-      supabasePublishableKey.trim().isNotEmpty;
+      supabaseUrl.trim().isNotEmpty && supabasePublishableKey.trim().isNotEmpty;
 
   static bool get hasAnySupabaseConfig =>
-      supabaseUrl.trim().isNotEmpty ||
-      supabasePublishableKey.trim().isNotEmpty;
+      supabaseUrl.trim().isNotEmpty || supabasePublishableKey.trim().isNotEmpty;
 
   static void validateSupabaseConfiguration({
     required String url,
@@ -31,14 +29,11 @@ abstract final class AppConfig {
 
     final uri = Uri.tryParse(normalizedUrl);
     if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
-      throw const FormatException(
-        'SUPABASE_URL must be a valid absolute URL.',
-      );
+      throw const FormatException('SUPABASE_URL must be a valid absolute URL.');
     }
 
-    final isLocalHost = uri.host == 'localhost' ||
-        uri.host == '127.0.0.1' ||
-        uri.host == '::1';
+    final isLocalHost =
+        uri.host == 'localhost' || uri.host == '127.0.0.1' || uri.host == '::1';
     final isSecure = uri.scheme == 'https';
     final isLocalDevelopment = uri.scheme == 'http' && isLocalHost;
 

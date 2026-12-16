@@ -4,10 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'app_routes.dart';
 
 class AppRouteErrorScreen extends StatelessWidget {
-  const AppRouteErrorScreen({
-    required this.location,
-    super.key,
-  });
+  const AppRouteErrorScreen({required this.location, super.key});
 
   final Uri location;
 

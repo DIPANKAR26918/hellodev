@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class AppShell extends StatelessWidget {
-  const AppShell({
-    required this.navigationShell,
-    super.key,
-  });
+  const AppShell({required this.navigationShell, super.key});
 
   static const _wideLayoutBreakpoint = 840.0;
 
@@ -43,8 +40,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useNavigationRail =
-            constraints.maxWidth >= _wideLayoutBreakpoint;
+        final useNavigationRail = constraints.maxWidth >= _wideLayoutBreakpoint;
 
         return Scaffold(
           appBar: AppBar(
@@ -73,9 +69,7 @@ class AppShell extends StatelessWidget {
                   ],
                 )
               : navigationShell,
-          bottomNavigationBar: useNavigationRail
-              ? null
-              : _buildNavigationBar(),
+          bottomNavigationBar: useNavigationRail ? null : _buildNavigationBar(),
         );
       },
     );

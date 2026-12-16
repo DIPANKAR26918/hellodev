@@ -11,27 +11,30 @@ abstract final class AppTheme {
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final background = isDark ? AppColors.darkCanvas : AppColors.lightCanvas;
     final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final mutedSurface =
-        isDark ? AppColors.darkMutedSurface : AppColors.lightMutedSurface;
+    final mutedSurface = isDark
+        ? AppColors.darkMutedSurface
+        : AppColors.lightMutedSurface;
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brand,
-      brightness: brightness,
-      surface: surface,
-    ).copyWith(
-      primary: AppColors.brand,
-      onPrimary: Colors.white,
-      primaryContainer:
-          isDark ? const Color(0xFF20346C) : const Color(0xFFE9EEFF),
-      onPrimaryContainer:
-          isDark ? const Color(0xFFDCE4FF) : AppColors.brandDark,
-      surface: surface,
-      onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
-      onSurfaceVariant:
-          isDark ? const Color(0xFFADB9CA) : AppColors.muted,
-      outline: border,
-      outlineVariant: border,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.brand,
+          brightness: brightness,
+          surface: surface,
+        ).copyWith(
+          primary: AppColors.brand,
+          onPrimary: Colors.white,
+          primaryContainer: isDark
+              ? const Color(0xFF20346C)
+              : const Color(0xFFE9EEFF),
+          onPrimaryContainer: isDark
+              ? const Color(0xFFDCE4FF)
+              : AppColors.brandDark,
+          surface: surface,
+          onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
+          onSurfaceVariant: isDark ? const Color(0xFFADB9CA) : AppColors.muted,
+          outline: border,
+          outlineVariant: border,
+        );
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -77,10 +80,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(
-            color: AppColors.brand,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: AppColors.brand, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -112,9 +112,7 @@ abstract final class AppTheme {
         backgroundColor: background,
         indicatorColor: AppColors.brand.withValues(alpha: 0.12),
         selectedIconTheme: const IconThemeData(color: AppColors.brand),
-        unselectedIconTheme: IconThemeData(
-          color: colorScheme.onSurfaceVariant,
-        ),
+        unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
         selectedLabelTextStyle: TextStyle(
           color: colorScheme.primary,
           fontWeight: FontWeight.w700,
