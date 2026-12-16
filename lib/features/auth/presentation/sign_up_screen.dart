@@ -49,7 +49,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final email = _emailController.text.trim();
 
     try {
-      final response = await ref.read(authServiceProvider).signUp(
+      final response = await ref
+          .read(authServiceProvider)
+          .signUp(
             displayName: _displayNameController.text,
             email: email,
             password: _passwordController.text,
@@ -62,7 +64,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       if (response.session != null) {
         context.go(AppRoutes.entry);
       } else {
-        final verificationRoute = AppRoutes.authVerificationSent +
+        final verificationRoute =
+            AppRoutes.authVerificationSent +
             '?email=' +
             Uri.encodeQueryComponent(email);
         context.go(verificationRoute);
@@ -130,9 +133,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                  onPressed: () => setState(
-                    () => _obscurePassword = !_obscurePassword,
-                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -193,9 +195,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               'By continuing, you agree to use HelloDev respectfully and keep your account details secure.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.45,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
             ),
           ],
         ),
@@ -205,7 +207,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         children: [
           const Text('Already have an account?'),
           TextButton(
-            onPressed: _isLoading ? null : () => context.go(AppRoutes.authSignIn),
+            onPressed: _isLoading
+                ? null
+                : () => context.go(AppRoutes.authSignIn),
             child: const Text('Sign in'),
           ),
         ],

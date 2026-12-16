@@ -15,12 +15,10 @@ abstract final class AppConfig {
   );
 
   static bool get hasSupabaseConfig =>
-      supabaseUrl.trim().isNotEmpty &&
-      supabasePublishableKey.trim().isNotEmpty;
+      supabaseUrl.trim().isNotEmpty && supabasePublishableKey.trim().isNotEmpty;
 
   static bool get hasAnySupabaseConfig =>
-      supabaseUrl.trim().isNotEmpty ||
-      supabasePublishableKey.trim().isNotEmpty;
+      supabaseUrl.trim().isNotEmpty || supabasePublishableKey.trim().isNotEmpty;
 
   static void validateSupabaseConfiguration({
     required String url,

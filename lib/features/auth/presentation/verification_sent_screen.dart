@@ -48,7 +48,8 @@ class _VerificationSentScreenState
     } catch (_) {
       if (mounted) {
         setState(
-          () => _errorMessage = 'We could not resend the email. Please try later.',
+          () => _errorMessage =
+              'We could not resend the email. Please try later.',
         );
       }
     } finally {
@@ -85,8 +86,8 @@ class _VerificationSentScreenState
                   widget.email,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),

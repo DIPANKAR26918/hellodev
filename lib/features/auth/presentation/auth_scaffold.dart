@@ -74,10 +74,7 @@ class AuthScaffold extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   content,
-                  if (footer != null) ...[
-                    const SizedBox(height: 24),
-                    footer!,
-                  ],
+                  if (footer != null) ...[const SizedBox(height: 24), footer!],
                 ],
               ),
             ),

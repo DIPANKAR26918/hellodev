@@ -114,7 +114,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     final profile = _profile;
     if (profile == null) {
-      return const Center(child: Text('Your developer profile is not available.'));
+      return const Center(
+        child: Text('Your developer profile is not available.'),
+      );
     }
 
     final initials = profile.displayName.trim().isEmpty
@@ -241,10 +243,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 20),
-                    Text(
-                      _errorMessage!,
-                      style: TextStyle(color: colors.error),
-                    ),
+                    Text(_errorMessage!, style: TextStyle(color: colors.error)),
                   ],
                   const SizedBox(height: 40),
                   OutlinedButton.icon(
@@ -293,9 +292,9 @@ class _ProfileLink extends StatelessWidget {
           Expanded(
             child: SelectableText(
               value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
         ],

@@ -129,9 +129,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               ),
             ),
       footer: TextButton.icon(
-        onPressed: _isLoading
-            ? null
-            : () => context.go(AppRoutes.authSignIn),
+        onPressed: _isLoading ? null : () => context.go(AppRoutes.authSignIn),
         icon: const Icon(Icons.arrow_back_rounded),
         label: const Text('Back to sign in'),
       ),

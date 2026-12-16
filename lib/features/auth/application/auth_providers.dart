@@ -6,7 +6,9 @@ import 'auth_service.dart';
 final authServiceProvider = Provider<AuthService>((ref) {
   final client = ref.watch(supabaseClientProvider);
   if (client == null) {
-    throw StateError('Supabase must be configured before using authentication.');
+    throw StateError(
+      'Supabase must be configured before using authentication.',
+    );
   }
 
   return AuthService(client);

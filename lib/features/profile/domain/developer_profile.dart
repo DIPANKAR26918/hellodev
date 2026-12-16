@@ -32,7 +32,9 @@ class DeveloperProfile {
       avatarUrl: map['avatar_url'] as String?,
       githubUrl: map['github_url'] as String?,
       websiteUrl: map['website_url'] as String?,
-      techStack: rawStack.map((item) => item.toString()).toList(growable: false),
+      techStack: rawStack
+          .map((item) => item.toString())
+          .toList(growable: false),
       onboardingCompleted: map['onboarding_completed'] as bool? ?? false,
     );
   }

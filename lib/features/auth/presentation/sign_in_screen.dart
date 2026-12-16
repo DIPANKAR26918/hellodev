@@ -42,7 +42,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
 
     try {
-      await ref.read(authServiceProvider).signIn(
+      await ref
+          .read(authServiceProvider)
+          .signIn(
             email: _emailController.text,
             password: _passwordController.text,
           );
@@ -101,9 +103,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                  onPressed: () => setState(
-                    () => _obscurePassword = !_obscurePassword,
-                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -148,9 +149,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('New to HelloDev?', style: Theme.of(context).textTheme.bodyMedium),
+          Text(
+            'New to HelloDev?',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
           TextButton(
-            onPressed: _isLoading ? null : () => context.go(AppRoutes.authSignUp),
+            onPressed: _isLoading
+                ? null
+                : () => context.go(AppRoutes.authSignUp),
             child: const Text('Create account'),
           ),
         ],

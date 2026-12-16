@@ -67,18 +67,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       }
 
       _existingProfile = profile;
-      final suggestedName = user.userMetadata?['display_name']?.toString() ??
+      final suggestedName =
+          user.userMetadata?['display_name']?.toString() ??
           user.email?.split('@').first ??
           '';
 
-      _displayNameController.text =
-          profile?.displayName ?? suggestedName;
+      _displayNameController.text = profile?.displayName ?? suggestedName;
 
       final storedUsername = profile?.username ?? '';
-      final isGeneratedUsername =
-          RegExp(r'^dev_[a-f0-9]{12}$').hasMatch(storedUsername);
-      _usernameController.text =
-          isGeneratedUsername ? '' : storedUsername;
+      final isGeneratedUsername = RegExp(
+        r'^dev_[a-f0-9]{12}$',
+      ).hasMatch(storedUsername);
+      _usernameController.text = isGeneratedUsername ? '' : storedUsername;
 
       _bioController.text = profile?.bio ?? '';
       _techStackController.text = profile?.techStack.join(', ') ?? '';
@@ -133,7 +133,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         return;
       }
 
-      await ref.read(profileRepositoryProvider).saveProfile(
+      await ref
+          .read(profileRepositoryProvider)
+          .saveProfile(
             userId: user.id,
             username: username,
             displayName: _displayNameController.text.trim(),
@@ -165,7 +167,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _errorMessage = 'We could not save your profile. Please try again.',
+          () => _errorMessage =
+              'We could not save your profile. Please try again.',
         );
       }
     } finally {
@@ -196,150 +199,150 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         child: _isLoadingProfile
             ? const Center(child: CircularProgressIndicator())
             : _errorMessage != null && _existingProfile == null
-                ? _LoadError(
-                    message: _errorMessage!,
-                    onRetry: () {
-                      setState(() {
-                        _isLoadingProfile = true;
-                        _errorMessage = null;
-                      });
-                      _loadProfile();
-                    },
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 560),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                isEditing
-                                    ? 'Keep your identity up to date.'
-                                    : 'Make your work recognisable.',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.7,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Your profile is how other builders discover what you work with and what you are building.',
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.5,
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                              _ProfileField(
-                                controller: _usernameController,
-                                label: 'Username',
-                                hint: 'your_handle',
-                                prefixText: '@',
-                                textInputAction: TextInputAction.next,
-                                validator: (value) =>
-                                    ProfileValidation.usernameError(value ?? ''),
-                              ),
-                              const SizedBox(height: 16),
-                              _ProfileField(
-                                controller: _displayNameController,
-                                label: 'Display name',
-                                hint: 'How people should call you',
-                                textCapitalization: TextCapitalization.words,
-                                textInputAction: TextInputAction.next,
-                                validator: (value) =>
-                                    ProfileValidation.displayNameError(value ?? ''),
-                              ),
-                              const SizedBox(height: 16),
-                              _ProfileField(
-                                controller: _bioController,
-                                label: 'Short bio',
-                                hint: 'What are you interested in building?',
-                                maxLines: 3,
-                                maxLength: 280,
-                                validator: (value) =>
-                                    ProfileValidation.bioError(value ?? ''),
-                              ),
-                              const SizedBox(height: 16),
-                              _ProfileField(
-                                controller: _techStackController,
-                                label: 'Tech stack',
-                                hint: 'Flutter, Dart, Supabase',
-                                helperText: 'Separate technologies with commas.',
-                                textInputAction: TextInputAction.next,
-                              ),
-                              const SizedBox(height: 16),
-                              _ProfileField(
-                                controller: _githubController,
-                                label: 'GitHub profile',
-                                hint: 'github.com/yourname',
-                                keyboardType: TextInputType.url,
-                                textInputAction: TextInputAction.next,
-                                validator: (value) =>
-                                    ProfileValidation.urlError(value ?? ''),
-                              ),
-                              const SizedBox(height: 16),
-                              _ProfileField(
-                                controller: _websiteController,
-                                label: 'Personal website',
-                                hint: 'yourdomain.dev',
-                                keyboardType: TextInputType.url,
-                                textInputAction: TextInputAction.done,
-                                validator: (value) =>
-                                    ProfileValidation.urlError(value ?? ''),
-                              ),
-                              if (_errorMessage != null) ...[
-                                const SizedBox(height: 16),
-                                Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: colors.errorContainer,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    _errorMessage!,
-                                    style: TextStyle(
-                                      color: colors.onErrorContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 24),
-                              FilledButton(
-                                onPressed: _isSaving ? null : _save,
-                                child: _isSaving
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        isEditing
-                                            ? 'Save changes'
-                                            : 'Finish profile',
-                                      ),
-                              ),
-                              if (!isEditing) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  'You can edit these details later from your profile.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ],
+            ? _LoadError(
+                message: _errorMessage!,
+                onRetry: () {
+                  setState(() {
+                    _isLoadingProfile = true;
+                    _errorMessage = null;
+                  });
+                  _loadProfile();
+                },
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            isEditing
+                                ? 'Keep your identity up to date.'
+                                : 'Make your work recognisable.',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.7,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Your profile is how other builders discover what you work with and what you are building.',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          _ProfileField(
+                            controller: _usernameController,
+                            label: 'Username',
+                            hint: 'your_handle',
+                            prefixText: '@',
+                            textInputAction: TextInputAction.next,
+                            validator: (value) =>
+                                ProfileValidation.usernameError(value ?? ''),
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileField(
+                            controller: _displayNameController,
+                            label: 'Display name',
+                            hint: 'How people should call you',
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) =>
+                                ProfileValidation.displayNameError(value ?? ''),
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileField(
+                            controller: _bioController,
+                            label: 'Short bio',
+                            hint: 'What are you interested in building?',
+                            maxLines: 3,
+                            maxLength: 280,
+                            validator: (value) =>
+                                ProfileValidation.bioError(value ?? ''),
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileField(
+                            controller: _techStackController,
+                            label: 'Tech stack',
+                            hint: 'Flutter, Dart, Supabase',
+                            helperText: 'Separate technologies with commas.',
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileField(
+                            controller: _githubController,
+                            label: 'GitHub profile',
+                            hint: 'github.com/yourname',
+                            keyboardType: TextInputType.url,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) =>
+                                ProfileValidation.urlError(value ?? ''),
+                          ),
+                          const SizedBox(height: 16),
+                          _ProfileField(
+                            controller: _websiteController,
+                            label: 'Personal website',
+                            hint: 'yourdomain.dev',
+                            keyboardType: TextInputType.url,
+                            textInputAction: TextInputAction.done,
+                            validator: (value) =>
+                                ProfileValidation.urlError(value ?? ''),
+                          ),
+                          if (_errorMessage != null) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: colors.errorContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                _errorMessage!,
+                                style: TextStyle(
+                                  color: colors.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          FilledButton(
+                            onPressed: _isSaving ? null : _save,
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    isEditing
+                                        ? 'Save changes'
+                                        : 'Finish profile',
+                                  ),
+                          ),
+                          if (!isEditing) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'You can edit these details later from your profile.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
+                ),
+              ),
       ),
     );
   }

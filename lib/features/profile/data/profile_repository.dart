@@ -47,20 +47,17 @@ class ProfileRepository {
   }) async {
     final row = await _client
         .from('profiles')
-        .upsert(
-          {
-            'id': userId,
-            'username': username,
-            'display_name': displayName,
-            'bio': bio,
-            'avatar_url': avatarUrl,
-            'github_url': githubUrl,
-            'website_url': websiteUrl,
-            'tech_stack': techStack,
-            'onboarding_completed': true,
-          },
-          onConflict: 'id',
-        )
+        .upsert({
+          'id': userId,
+          'username': username,
+          'display_name': displayName,
+          'bio': bio,
+          'avatar_url': avatarUrl,
+          'github_url': githubUrl,
+          'website_url': websiteUrl,
+          'tech_stack': techStack,
+          'onboarding_completed': true,
+        }, onConflict: 'id')
         .select()
         .single();
 
