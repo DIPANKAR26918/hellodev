@@ -42,6 +42,9 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Print formatter-normalized source (temporary)
+        run: dart format --output=show lib/core/config/app_config.dart lib/features/auth/application/auth_providers.dart lib/features/auth/presentation/auth_scaffold.dart lib/features/auth/presentation/forgot_password_screen.dart lib/features/auth/presentation/sign_in_screen.dart lib/features/auth/presentation/sign_up_screen.dart lib/features/auth/presentation/update_password_screen.dart lib/features/auth/presentation/verification_sent_screen.dart lib/features/profile/data/profile_repository.dart lib/features/profile/domain/developer_profile.dart lib/features/profile/presentation/profile_screen.dart lib/features/profile/presentation/profile_setup_screen.dart
+
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
