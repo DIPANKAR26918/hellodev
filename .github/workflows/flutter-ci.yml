@@ -31,9 +31,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Capture generated lockfile for repository pinning
-        run: base64 -w0 pubspec.lock
-
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
