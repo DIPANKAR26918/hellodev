@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+*.hprof
 .DS_Store
 .atom/
 .build/
@@ -30,7 +31,10 @@ coverage/
 doc/api/
 **/ios/Flutter/.last_build_id
 
-# Android build outputs and local signing material
+# Android generated files and local signing material
+/android/.gradle/
+/android/local.properties
+/android/captures/
 /android/app/debug
 /android/app/profile
 /android/app/release
@@ -38,10 +42,21 @@ doc/api/
 *.jks
 *.keystore
 
-# iOS generated build configuration
+# iOS generated files
 /ios/Flutter/Generated.xcconfig
 /ios/Flutter/flutter_export_environment.sh
+/ios/Flutter/ephemeral/
+/ios/Pods/
+/ios/.symlinks/
 /ios/ServiceDefinitions.json
+
+# macOS generated files
+/macos/Flutter/ephemeral/
+/macos/Pods/
+
+# Linux / Windows generated build files
+/linux/flutter/ephemeral/
+/windows/flutter/ephemeral/
 
 # Local secrets and environment files
 .env

@@ -4,13 +4,18 @@ import '../config/app_config.dart';
 
 abstract final class AppBootstrap {
   static Future<void> initialize() async {
+    AppConfig.validateSupabaseConfiguration(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+    );
+
     if (!AppConfig.hasSupabaseConfig) {
       return;
     }
 
     await Supabase.initialize(
-      url: AppConfig.supabaseUrl,
-      publishableKey: AppConfig.supabasePublishableKey,
+      url: AppConfig.supabaseUrl.trim(),
+      publishableKey: AppConfig.supabasePublishableKey.trim(),
     );
   }
 }
