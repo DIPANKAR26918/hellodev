@@ -74,9 +74,7 @@ final GoRouter appRouter = GoRouter(
   ],
   errorBuilder: (context, _) {
     return const Scaffold(
-      body: Center(
-        child: Text('This page could not be found.'),
-      ),
+      body: Center(child: Text('This page could not be found.')),
     );
   },
 );

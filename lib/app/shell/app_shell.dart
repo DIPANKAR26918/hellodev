@@ -32,9 +32,9 @@ class AppShell extends StatelessWidget {
             Text(
               'HelloDev',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                  ),
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
             ),
           ],
         ),

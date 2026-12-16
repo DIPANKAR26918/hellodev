@@ -11,21 +11,24 @@ abstract final class AppTheme {
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final background = isDark ? AppColors.darkCanvas : AppColors.lightCanvas;
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brand,
-      brightness: brightness,
-      surface: surface,
-    ).copyWith(
-      primary: AppColors.brand,
-      onPrimary: Colors.white,
-      primaryContainer:
-          isDark ? const Color(0xFF20346C) : const Color(0xFFE9EEFF),
-      onPrimaryContainer:
-          isDark ? const Color(0xFFDCE4FF) : AppColors.brandDark,
-      surface: surface,
-      onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
-      outline: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.brand,
+          brightness: brightness,
+          surface: surface,
+        ).copyWith(
+          primary: AppColors.brand,
+          onPrimary: Colors.white,
+          primaryContainer: isDark
+              ? const Color(0xFF20346C)
+              : const Color(0xFFE9EEFF),
+          onPrimaryContainer: isDark
+              ? const Color(0xFFDCE4FF)
+              : AppColors.brandDark,
+          surface: surface,
+          onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
+          outline: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        );
 
     return ThemeData(
       useMaterial3: true,
