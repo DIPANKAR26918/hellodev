@@ -3,10 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hellodev/app/app.dart';
 import 'package:hellodev/app/router/app_router.dart';
+import 'package:hellodev/app/router/app_routes.dart';
+import 'package:hellodev/core/providers/supabase_client_provider.dart';
+import 'package:hellodev/features/auth/presentation/auth_screens.dart';
+
+Widget _app() {
+  return ProviderScope(
+    overrides: [supabaseClientProvider.overrideWithValue(null)],
+    child: const HelloDevApp(),
+  );
+}
 
 void main() {
   testWidgets('boots on Feed with the primary navigation', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
+    await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     expect(find.text('HelloDev'), findsOneWidget);
@@ -22,7 +32,7 @@ void main() {
   testWidgets('navigates to Explore from the bottom navigation', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
+    await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Explore'));
@@ -37,7 +47,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: HelloDevApp()));
+    await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
@@ -59,5 +69,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Build in public.'), findsOneWidget);
+  });
+
+  testWidgets('auth screen presents email sign-in and account creation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [supabaseClientProvider.overrideWithValue(null)],
+        child: const MaterialApp(home: SignInScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+  });
+
+  test('auth route constants remain stable', () {
+    expect(AppRoutes.editProfile, '/profile/edit');
+    expect(AppRoutes.auth, '/auth');
+    expect(AppRoutes.signUp, '/auth/sign-up');
+    expect(AppRoutes.updatePassword, '/reset-password');
   });
 }
