@@ -156,6 +156,7 @@ class SocialPost {
     required this.isFollowing,
     required this.createdAt,
     this.topics = const <String>[],
+    this.topicSlugs = const <String>[],
   });
 
   final String id;
@@ -178,6 +179,7 @@ class SocialPost {
   final bool isFollowing;
   final DateTime createdAt;
   final List<String> topics;
+  final List<String> topicSlugs;
 
   bool get isVideo =>
       media.any((item) => item.mediaType == SocialMediaType.video);
@@ -251,6 +253,16 @@ class SocialComment {
           DateTime.now(),
     );
   }
+}
+
+class FeedPreferences {
+  const FeedPreferences({
+    required this.defaultFeedMode,
+    required this.experimentVariant,
+  });
+
+  final String defaultFeedMode;
+  final String experimentVariant;
 }
 
 class SocialCreator {

@@ -293,6 +293,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   itemBuilder: (context) => [
                     if (!widget.isOwnPost)
                       const PopupMenuItem(
+                        value: 'not_interested',
+                        child: Text('Not interested'),
+                      ),
+                    if (!widget.isOwnPost)
+                      const PopupMenuItem(
                         value: 'report',
                         child: Text('Report post'),
                       ),
@@ -521,6 +526,21 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     if (repository == null) return;
     if (value == 'copy') {
       await _copyReference();
+      return;
+    }
+    if (value == 'not_interested') {
+      try {
+        await repository.markNotInterested(widget.post.id);
+        ref.invalidate(recommendedFeedProvider);
+        ref.invalidate(latestFeedProvider);
+        ref.invalidate(homeFeedProvider(false));
+        ref.invalidate(homeFeedProvider(true));
+        ref.invalidate(reelsFeedProvider);
+        ref.invalidate(popularReelsProvider);
+        _showMessage('This post will no longer appear in your feeds.');
+      } catch (_) {
+        _showMessage('Could not update your feed preferences.');
+      }
       return;
     }
     if (value == 'mute') {

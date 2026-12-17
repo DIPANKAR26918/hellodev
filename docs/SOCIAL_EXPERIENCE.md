@@ -50,10 +50,10 @@ Explore starts with searchable creators and technology topics. Ranking should on
 
 **Trust & Safety (v1):** a moderator-only report and appeal workflow, private moderation audit log, timed account restrictions, content hiding, block/follow cleanup, muted accounts and keywords, comment permissions, report status and private-by-default defaults for newly created profiles. Age-specific defaults remain deferred until an age-assurance and guardian process exists.
 
+**Recommendation Quality (v1):** curated topic follows, explicit “Not interested” suppression, persistent For You / Latest / Following controls, a freshness- and affinity-aware ranker with creator diversity, and a stable chronological holdout for measuring ranking quality. Feed delivery and linked engagement are recorded separately; delivery is not treated as a verified view or impression.
+
 ## Deliberate next milestones
 
 **Remaining creator integrations:** deeper editing tools and external cross-posting are deferred until they have a full implementation. Cross-posting requires approved platform APIs, OAuth consent and secure token handling.
-
-**Recommendation quality:** topic follows, explicit “Not interested”, chronological feed controls, fresh-content balancing and measured ranking experiments.
 
 This avoids shipping the appearance of a large platform with non-functional buttons or fake social proof. Each surface should be connected to real data and access controls before it is advertised as available.

@@ -15,12 +15,23 @@ class FeedScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
-  bool _followingOnly = false;
+  String? _selectedFeedMode;
 
   @override
   Widget build(BuildContext context) {
     final stories = ref.watch(storiesProvider);
-    final posts = ref.watch(homeFeedProvider(_followingOnly));
+    final preferences = ref.watch(feedPreferencesProvider);
+    final savedMode = preferences.when(
+      data: (value) => value.defaultFeedMode,
+      loading: () => 'recommended',
+      error: (error, stackTrace) => 'recommended',
+    );
+    final feedMode = _selectedFeedMode ?? savedMode;
+    final AsyncValue<List<SocialPost>> posts = switch (feedMode) {
+      'latest' => ref.watch(latestFeedProvider),
+      'following' => ref.watch(homeFeedProvider(true)),
+      _ => ref.watch(recommendedFeedProvider),
+    };
     final reels = ref.watch(popularReelsProvider);
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
 
@@ -52,18 +63,24 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ),
               SliverToBoxAdapter(
                 child: _FeedModeSelector(
-                  followingOnly: _followingOnly,
-                  onChanged: (value) => setState(() => _followingOnly = value),
+                  selectedMode: feedMode,
+                  onChanged: _changeFeedMode,
+                  onTune: () => context.go(AppRoutes.explore),
                 ),
               ),
               SliverToBoxAdapter(
                 child: _SectionHeading(
-                  title: _followingOnly
-                      ? 'From your circle'
-                      : 'Developer updates',
-                  subtitle: _followingOnly
-                      ? 'The newest work from people you follow.'
-                      : 'Build logs, project drops and ideas from the community.',
+                  title: switch (feedMode) {
+                    'latest' => 'Latest from the community',
+                    'following' => 'From your circle',
+                    _ => 'Picked for your interests',
+                  },
+                  subtitle: switch (feedMode) {
+                    'latest' =>
+                      'A chronological stream of recent developer updates.',
+                    'following' => 'The newest work from people you follow.',
+                    _ => 'Fresh work, followed topics and creators you enjoy.',
+                  },
                 ),
               ),
               posts.when(
@@ -76,26 +93,32 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     title: 'Your feed could not load.',
                     description: 'Check your connection and try refreshing.',
                     actionLabel: 'Retry',
-                    onAction: () =>
-                        ref.invalidate(homeFeedProvider(_followingOnly)),
+                    onAction: () => _retryFeed(feedMode),
                   ),
                 ),
                 data: (items) {
                   if (items.isEmpty) {
                     return SliverToBoxAdapter(
                       child: _FeedEmptyState(
-                        title: _followingOnly
-                            ? 'Your circle is quiet for now.'
-                            : 'The first post is waiting to be shared.',
-                        description: _followingOnly
-                            ? 'Follow developers whose work you want to keep up with, or switch to For you to discover public updates.'
-                            : 'Share a build log, a project, a screen recording or a useful lesson. Real work makes a better community.',
-                        actionLabel: _followingOnly
+                        title: switch (feedMode) {
+                          'following' => 'Your circle is quiet for now.',
+                          'latest' => 'No recent updates yet.',
+                          _ => 'Your feed is ready to learn your interests.',
+                        },
+                        description: switch (feedMode) {
+                          'following' =>
+                            'Follow developers whose work you want to keep up with.',
+                          'latest' =>
+                            'New posts from the community will appear here as they are published.',
+                          _ =>
+                            'Follow topics in Explore and tell HelloDev what you do not want to see.',
+                        },
+                        actionLabel: feedMode == 'following'
                             ? 'Explore builders'
-                            : 'Create your first post',
-                        onAction: () => context.go(
-                          _followingOnly ? AppRoutes.explore : AppRoutes.create,
-                        ),
+                            : feedMode == 'latest'
+                            ? 'Explore topics'
+                            : 'Choose topics',
+                        onAction: () => context.go(AppRoutes.explore),
                       ),
                     );
                   }
@@ -121,15 +144,70 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
+  Future<void> _changeFeedMode(String mode) async {
+    setState(() => _selectedFeedMode = mode);
+    try {
+      await ref.read(socialRepositoryProvider)?.updateDefaultFeedMode(mode);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save your feed preference.')),
+      );
+    }
+  }
+
+  void _retryFeed(String mode) {
+    switch (mode) {
+      case 'latest':
+        ref.invalidate(latestFeedProvider);
+        break;
+      case 'following':
+        ref.invalidate(homeFeedProvider(true));
+        break;
+      default:
+        ref.invalidate(recommendedFeedProvider);
+        break;
+    }
+  }
+
   Future<void> _refresh() async {
     ref.invalidate(storiesProvider);
     ref.invalidate(popularReelsProvider);
-    ref.invalidate(homeFeedProvider(_followingOnly));
-    await Future.wait([
-      ref.read(storiesProvider.future),
-      ref.read(popularReelsProvider.future),
-      ref.read(homeFeedProvider(_followingOnly).future),
-    ]);
+    final mode =
+        _selectedFeedMode ??
+        ref
+            .read(feedPreferencesProvider)
+            .when(
+              data: (value) => value.defaultFeedMode,
+              loading: () => 'recommended',
+              error: (error, stackTrace) => 'recommended',
+            );
+    switch (mode) {
+      case 'latest':
+        ref.invalidate(latestFeedProvider);
+        await Future.wait([
+          ref.read(storiesProvider.future),
+          ref.read(popularReelsProvider.future),
+          ref.read(latestFeedProvider.future),
+        ]);
+        break;
+      case 'following':
+        ref.invalidate(homeFeedProvider(true));
+        await Future.wait([
+          ref.read(storiesProvider.future),
+          ref.read(popularReelsProvider.future),
+          ref.read(homeFeedProvider(true).future),
+        ]);
+        break;
+      default:
+        ref.invalidate(recommendedFeedProvider);
+        await Future.wait([
+          ref.read(storiesProvider.future),
+          ref.read(popularReelsProvider.future),
+          ref.read(recommendedFeedProvider.future),
+        ]);
+        break;
+    }
   }
 }
 
@@ -254,33 +332,45 @@ class _StoriesSection extends StatelessWidget {
 
 class _FeedModeSelector extends StatelessWidget {
   const _FeedModeSelector({
-    required this.followingOnly,
+    required this.selectedMode,
     required this.onChanged,
+    required this.onTune,
   });
 
-  final bool followingOnly;
-  final ValueChanged<bool> onChanged;
+  final String selectedMode;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onTune;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(17, 7, 17, 17),
       child: Row(
         children: [
           _ModeTab(
             label: 'For you',
-            selected: !followingOnly,
-            onTap: () => onChanged(false),
+            selected: selectedMode == 'recommended',
+            onTap: () => onChanged('recommended'),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 7),
+          _ModeTab(
+            label: 'Latest',
+            selected: selectedMode == 'latest',
+            onTap: () => onChanged('latest'),
+          ),
+          const SizedBox(width: 7),
           _ModeTab(
             label: 'Following',
-            selected: followingOnly,
-            onTap: () => onChanged(true),
+            selected: selectedMode == 'following',
+            onTap: () => onChanged('following'),
           ),
           const Spacer(),
-          Icon(Icons.tune_rounded, color: colors.onSurfaceVariant, size: 19),
+          IconButton(
+            tooltip: 'Tune topics',
+            onPressed: onTune,
+            icon: const Icon(Icons.tune_rounded, size: 19),
+            visualDensity: VisualDensity.compact,
+          ),
         ],
       ),
     );

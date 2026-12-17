@@ -6,6 +6,7 @@ import 'package:tusc/tusc.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../create/domain/creator_tools_models.dart';
+import '../domain/feed_ranker.dart';
 import '../domain/social_models.dart';
 
 class SocialRepository {
@@ -32,6 +33,7 @@ class SocialRepository {
     if (userId == null) return const [];
 
     final followedIds = await _fetchFollowingIds(userId);
+    final queryLimit = limit * 3 > 100 ? 100 : limit * 3;
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
         'likes_count, comments_count, reposts_count, views_count, created_at, '
@@ -55,7 +57,7 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else if (format != null) {
       rows = await _client
           .from('posts')
@@ -63,7 +65,7 @@ class SocialRepository {
           .eq('post_format', format)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else if (followingOnly) {
       rows = await _client
           .from('posts')
@@ -71,19 +73,36 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else {
       rows = await _client
           .from('posts')
           .select(selectColumns)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     }
 
     if (rows.isEmpty) return const [];
 
-    final postIds = rows
+    final candidatePostIds = rows
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
+    final hiddenRows = await _client
+        .from('user_post_feedback')
+        .select('post_id')
+        .eq('user_id', userId)
+        .inFilter('post_id', candidatePostIds);
+    final hiddenPostIds = hiddenRows
+        .map((row) => row['post_id'] as String)
+        .toSet();
+    final visibleRows = rows
+        .where((row) => !hiddenPostIds.contains(row['id']))
+        .take(limit)
+        .toList(growable: false);
+    if (visibleRows.isEmpty) return const [];
+
+    final postIds = visibleRows
         .map((row) => row['id'] as String)
         .toList(growable: false);
     final likedIds = await _fetchPostIds(
@@ -109,7 +128,7 @@ class SocialRepository {
     );
 
     return Future.wait(
-      rows.map((rawRow) async {
+      visibleRows.map((rawRow) async {
         final row = Map<String, dynamic>.from(rawRow);
         final authorValue = row['author'];
         final author = authorValue is Map
@@ -152,8 +171,18 @@ class SocialRepository {
                   .map((item) {
                     final topicValue = item['topic'];
                     if (topicValue is! Map<String, dynamic>) return null;
-                    final topic = topicValue;
-                    return topic['label'] as String?;
+                    return topicValue['label'] as String?;
+                  })
+                  .whereType<String>()
+                  .toList(growable: false)
+            : const <String>[];
+        final topicSlugs = rawTopics is List
+            ? rawTopics
+                  .whereType<Map<String, dynamic>>()
+                  .map((item) {
+                    final topicValue = item['topic'];
+                    if (topicValue is! Map<String, dynamic>) return null;
+                    return topicValue['slug'] as String?;
                   })
                   .whereType<String>()
                   .toList(growable: false)
@@ -187,9 +216,190 @@ class SocialRepository {
               )?.toLocal() ??
               DateTime.now(),
           topics: topicLabels,
+          topicSlugs: topicSlugs,
         );
       }),
     );
+  }
+
+  Future<void> toggleTopicFollow(
+    String topicId, {
+    required bool currentlyFollowing,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in to follow topics.');
+    }
+
+    if (currentlyFollowing) {
+      await _client
+          .from('user_topic_follows')
+          .delete()
+          .eq('user_id', userId)
+          .eq('topic_id', topicId);
+      return;
+    }
+
+    await _client.from('user_topic_follows').insert({
+      'user_id': userId,
+      'topic_id': topicId,
+    });
+  }
+
+  Future<FeedPreferences> fetchFeedPreferences() async {
+    final userId = _userId;
+    if (userId == null) {
+      return const FeedPreferences(
+        defaultFeedMode: 'recommended',
+        experimentVariant: 'balanced_v1',
+      );
+    }
+
+    final row = await _client
+        .from('feed_experiment_assignments')
+        .select('default_feed_mode, variant')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    return FeedPreferences(
+      defaultFeedMode: row?['default_feed_mode'] as String? ?? 'recommended',
+      experimentVariant: row?['variant'] as String? ?? 'balanced_v1',
+    );
+  }
+
+  Future<void> updateDefaultFeedMode(String mode) async {
+    const allowedModes = {'recommended', 'latest', 'following'};
+    if (!allowedModes.contains(mode)) {
+      throw ArgumentError.value(mode, 'mode');
+    }
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in to change feed preferences.');
+    }
+
+    await _client
+        .from('feed_experiment_assignments')
+        .update({'default_feed_mode': mode})
+        .eq('user_id', userId);
+  }
+
+  Future<void> markNotInterested(String postId) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in to manage your feed.');
+    }
+
+    await _client.from('user_post_feedback').upsert({
+      'user_id': userId,
+      'post_id': postId,
+      'feedback': 'not_interested',
+    }, onConflict: 'user_id,post_id');
+  }
+
+  Future<List<SocialPost>> fetchLatestPosts({int limit = 30}) async {
+    final posts = await fetchPosts(limit: limit);
+    await _recordFeedDelivery(
+      posts,
+      feedMode: 'latest',
+      rankingVariant: 'latest_control_v1',
+    );
+    return posts;
+  }
+
+  Future<List<SocialPost>> fetchFollowingPosts({int limit = 30}) async {
+    final posts = await fetchPosts(followingOnly: true, limit: limit);
+    await _recordFeedDelivery(
+      posts,
+      feedMode: 'following',
+      rankingVariant: 'following_chronological_v1',
+    );
+    return posts;
+  }
+
+  Future<List<SocialPost>> fetchRecommendedPosts({int limit = 30}) async {
+    final userId = _userId;
+    if (userId == null) return const [];
+
+    final preferences = await fetchFeedPreferences();
+    final candidates = await fetchPosts(limit: 60);
+
+    if (preferences.experimentVariant == 'chronological_control_v1') {
+      final chronological = candidates.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final selected = chronological.take(limit).toList(growable: false);
+      await _recordFeedDelivery(
+        selected,
+        feedMode: 'recommended',
+        rankingVariant: 'chronological_control_v1',
+      );
+      return selected;
+    }
+
+    final followedRows = await _client
+        .from('user_topic_follows')
+        .select('topic_id')
+        .eq('user_id', userId);
+    final topicIds = followedRows
+        .map((row) => row['topic_id'] as String)
+        .toList(growable: false);
+    final followedTopicSlugs = topicIds.isEmpty
+        ? <String>{}
+        : (await _client
+                  .from('creator_topics')
+                  .select('slug')
+                  .inFilter('id', topicIds))
+              .map((row) => row['slug'] as String)
+              .toSet();
+
+    final ranked = FeedRanker.rank(
+      posts: candidates,
+      followedTopicSlugs: followedTopicSlugs,
+      now: DateTime.now(),
+      limit: limit,
+    );
+    await _recordFeedDelivery(
+      ranked.posts,
+      feedMode: 'recommended',
+      rankingVariant: 'balanced_v1',
+      scores: ranked.scores,
+    );
+    return ranked.posts;
+  }
+
+  Future<void> _recordFeedDelivery(
+    List<SocialPost> posts, {
+    required String feedMode,
+    required String rankingVariant,
+    Map<String, double> scores = const <String, double>{},
+  }) async {
+    final userId = _userId;
+    if (userId == null || posts.isEmpty) return;
+
+    final rows = <Map<String, dynamic>>[];
+    for (var index = 0; index < posts.length && index < 100; index++) {
+      final post = posts[index];
+      rows.add({
+        'user_id': userId,
+        'post_id': post.id,
+        'feed_mode': feedMode,
+        'ranking_variant': rankingVariant,
+        'position': index + 1,
+        'ranking_score': scores[post.id] ?? 0,
+      });
+    }
+
+    try {
+      await _client
+          .from('feed_delivery_events')
+          .upsert(
+            rows,
+            onConflict:
+                'user_id,post_id,feed_mode,ranking_variant,delivered_on',
+            ignoreDuplicates: true,
+          );
+    } catch (_) {
+      // Analytics are best-effort and must never interrupt feed rendering.
+    }
   }
 
   Future<List<SocialPost>> fetchReels({bool popular = false}) {
@@ -664,9 +874,24 @@ class SocialRepository {
         .from('creator_topics')
         .select('id, slug, label, sort_order')
         .eq('is_active', true)
-        .order('sort_order');
+        .order('sort_order', ascending: true);
+    final userId = _userId;
+    final followedRows = userId == null
+        ? const <Map<String, dynamic>>[]
+        : await _client
+              .from('user_topic_follows')
+              .select('topic_id')
+              .eq('user_id', userId);
+    final followedIds = followedRows
+        .map((row) => row['topic_id'] as String)
+        .toSet();
+
     return rows
-        .map((row) => CreatorTopic.fromMap(Map<String, dynamic>.from(row)))
+        .map((row) {
+          final values = Map<String, dynamic>.from(row);
+          values['is_followed'] = followedIds.contains(values['id']);
+          return CreatorTopic.fromMap(values);
+        })
         .toList(growable: false);
   }
 
