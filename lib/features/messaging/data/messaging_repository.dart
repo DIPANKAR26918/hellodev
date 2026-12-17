@@ -10,8 +10,30 @@ class MessagingRepository {
   MessagingRepository(this._client);
 
   final SupabaseClient _client;
+  final Map<String, ({String url, DateTime expiresAt})> _signedMediaUrls = {};
 
   static const _mediaBucket = 'hellodev-media';
+
+  Future<String?> _signedMediaUrl(String path) async {
+    final cached = _signedMediaUrls[path];
+    if (cached != null &&
+        cached.expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)))) {
+      return cached.url;
+    }
+
+    try {
+      final url = await _client.storage
+          .from(_mediaBucket)
+          .createSignedUrl(path, 3600);
+      _signedMediaUrls[path] = (
+        url: url,
+        expiresAt: DateTime.now().add(const Duration(minutes: 55)),
+      );
+      return url;
+    } catch (_) {
+      return null;
+    }
+  }
 
   String? get currentUserId => _client.auth.currentUser?.id;
   String? get _userId => currentUserId;
@@ -208,14 +230,15 @@ class MessagingRepository {
           'username, display_name, avatar_url)',
         )
         .eq('conversation_id', conversationId)
-        .order('created_at', ascending: true)
+        .order('created_at', ascending: false)
         .limit(200);
 
     if (rows.isEmpty) return const [];
 
     final rawMessages = rows
         .map((row) => Map<String, dynamic>.from(row))
-        .toList(growable: false);
+        .toList(growable: true)
+      ..reverse();
     final messageIds = rawMessages.map((row) => row['id'] as String).toList();
 
     final results = await Future.wait([
@@ -260,16 +283,9 @@ class MessagingRepository {
         final senderId = row['sender_id'] as String;
         final receipts = receiptsByMessage[id] ?? const [];
         final mediaPath = row['media_path'] as String?;
-        String? mediaUrl;
-        if (mediaPath != null && mediaPath.isNotEmpty) {
-          try {
-            mediaUrl = await _client.storage
-                .from(_mediaBucket)
-                .createSignedUrl(mediaPath, 3600);
-          } catch (_) {
-            mediaUrl = null;
-          }
-        }
+        final mediaUrl = mediaPath == null || mediaPath.isEmpty
+            ? null
+            : await _signedMediaUrl(mediaPath);
 
         return ChatMessage.fromMap(
           row,
@@ -290,11 +306,30 @@ class MessagingRepository {
 
   Stream<List<ChatMessage>> watchMessages(String conversationId) {
     final controller = StreamController<List<ChatMessage>>();
+    final watchedMessageIds = <String>{};
+
     Future<void> refresh() async {
       try {
-        controller.add(await fetchMessages(conversationId));
+        final items = await fetchMessages(conversationId);
+        watchedMessageIds
+          ..clear()
+          ..addAll(items.map((message) => message.id));
+        if (!controller.isClosed) controller.add(items);
       } catch (error, stackTrace) {
         if (!controller.isClosed) controller.addError(error, stackTrace);
+      }
+    }
+
+    void refreshForVisibleMessage(dynamic payload) {
+      final newRecord = payload.newRecord;
+      final oldRecord = payload.oldRecord;
+      final messageId = newRecord is Map
+          ? newRecord['message_id']
+          : oldRecord is Map
+          ? oldRecord['message_id']
+          : null;
+      if (messageId is String && watchedMessageIds.contains(messageId)) {
+        unawaited(refresh());
       }
     }
 
@@ -315,13 +350,13 @@ class MessagingRepository {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'message_reactions',
-          callback: (_) => unawaited(refresh()),
+          callback: refreshForVisibleMessage,
         )
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'message_receipts',
-          callback: (_) => unawaited(refresh()),
+          callback: refreshForVisibleMessage,
         )
         .subscribe();
 
@@ -362,8 +397,8 @@ class MessagingRepository {
     if (userId == null) throw const AuthException('Sign in to send media.');
 
     final size = await file.length();
-    if (size == 0 || size > 95 * 1024 * 1024) {
-      throw ArgumentError('Choose a non-empty image or video under 95 MB.');
+    if (size == 0 || size > 40 * 1024 * 1024) {
+      throw ArgumentError('Choose a non-empty image or video under 40 MB.');
     }
 
     final extension = file.path.split('.').last.toLowerCase();
