@@ -7,6 +7,13 @@ import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../application/creator_tools_providers.dart';
 
+class CreateScreen extends ConsumerStatefulWidget {
+  const CreateScreen({super.key});
+
+  @override
+  ConsumerState<CreateScreen> createState() => _CreateScreenState();
+}
+
 enum _CreateMode { post, reel, story }
 
 class _CreateScreenState extends ConsumerState<CreateScreen> {
