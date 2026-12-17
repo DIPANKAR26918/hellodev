@@ -1,16 +1,54 @@
 import 'dart:async';
 
+import 'package:cross_file/cross_file.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
+import 'chat_typing_session.dart';
 
 class MessagingRepository {
   MessagingRepository(this._client);
 
   final SupabaseClient _client;
+  final Map<String, ({String url, DateTime expiresAt})> _signedMediaUrls = {};
+
+  static const _mediaBucket = 'hellodev-media';
+
+  Future<String?> _signedMediaUrl(String path) async {
+    final cached = _signedMediaUrls[path];
+    if (cached != null &&
+        cached.expiresAt.isAfter(
+          DateTime.now().add(const Duration(minutes: 2)),
+        )) {
+      return cached.url;
+    }
+
+    try {
+      final url = await _client.storage
+          .from(_mediaBucket)
+          .createSignedUrl(path, 3600);
+      _signedMediaUrls[path] = (
+        url: url,
+        expiresAt: DateTime.now().add(const Duration(minutes: 55)),
+      );
+      return url;
+    } catch (_) {
+      return null;
+    }
+  }
 
   String? get currentUserId => _client.auth.currentUser?.id;
   String? get _userId => currentUserId;
+
+  ChatTypingSession? createTypingSession(String conversationId) {
+    final userId = _userId;
+    if (userId == null) return null;
+    return ChatTypingSession(
+      client: _client,
+      conversationId: conversationId,
+      userId: userId,
+    );
+  }
 
   Future<List<ChatConversation>> fetchConversations() async {
     final userId = _userId;
@@ -19,7 +57,7 @@ class MessagingRepository {
     final rows = await _client
         .from('conversation_members')
         .select(
-          'conversation_id, last_read_at, '
+          'conversation_id, last_read_at, muted_until, is_archived, member_role, '
           'conversation:conversations!inner('
           'id, conversation_type, title, created_by, last_message_at)',
         )
@@ -98,6 +136,10 @@ class MessagingRepository {
                 _ => 'New message',
               };
 
+        final mutedUntil = DateTime.tryParse(
+          row['muted_until'] as String? ?? '',
+        );
+
         return ChatConversation(
           id: conversationId,
           type: conversation['conversation_type'] as String? ?? 'direct',
@@ -107,6 +149,8 @@ class MessagingRepository {
           lastMessagePreview: preview,
           lastMessageAt: lastMessageAt,
           hasUnread: hasUnread,
+          currentUserRole: row['member_role'] as String? ?? 'member',
+          isMuted: mutedUntil != null && mutedUntil.isAfter(DateTime.now()),
         );
       }),
     );
@@ -182,26 +226,110 @@ class MessagingRepository {
     final rows = await _client
         .from('messages')
         .select(
-          'id, conversation_id, sender_id, body, message_type, created_at, deleted_at, '
+          'id, conversation_id, sender_id, body, message_type, media_path, '
+          'created_at, deleted_at, '
           'sender:profiles!messages_sender_id_fkey('
           'username, display_name, avatar_url)',
         )
         .eq('conversation_id', conversationId)
-        .order('created_at', ascending: true)
+        .order('created_at', ascending: false)
         .limit(200);
 
-    return rows
-        .map((row) => ChatMessage.fromMap(Map<String, dynamic>.from(row)))
+    if (rows.isEmpty) return const [];
+
+    final rawMessages = rows
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false)
+        .reversed
         .toList(growable: false);
+    final messageIds = rawMessages.map((row) => row['id'] as String).toList();
+
+    final results = await Future.wait([
+      _client
+          .from('message_receipts')
+          .select('message_id, user_id, delivered_at, read_at')
+          .inFilter('message_id', messageIds),
+      _client
+          .from('message_reactions')
+          .select('message_id, user_id, reaction')
+          .inFilter('message_id', messageIds),
+    ]);
+
+    final receiptRows = results[0];
+    final reactionRows = results[1];
+    final receiptsByMessage = <String, List<Map<String, dynamic>>>{};
+    for (final row in receiptRows) {
+      final item = Map<String, dynamic>.from(row);
+      (receiptsByMessage[item['message_id'] as String] ??= []).add(item);
+    }
+
+    final reactionsByMessage = <String, Map<String, int>>{};
+    final myReactionByMessage = <String, String>{};
+    final currentUserId = _userId;
+    for (final row in reactionRows) {
+      final item = Map<String, dynamic>.from(row);
+      final messageId = item['message_id'] as String;
+      final reaction = item['reaction'] as String;
+      final counts = reactionsByMessage.putIfAbsent(
+        messageId,
+        () => <String, int>{},
+      );
+      counts[reaction] = (counts[reaction] ?? 0) + 1;
+      if (item['user_id'] == currentUserId) {
+        myReactionByMessage[messageId] = reaction;
+      }
+    }
+
+    return Future.wait(
+      rawMessages.map((row) async {
+        final id = row['id'] as String;
+        final receipts = receiptsByMessage[id] ?? const [];
+        final mediaPath = row['media_path'] as String?;
+        final mediaUrl = mediaPath == null || mediaPath.isEmpty
+            ? null
+            : await _signedMediaUrl(mediaPath);
+
+        return ChatMessage.fromMap(
+          row,
+          mediaUrl: mediaUrl,
+          reactionCounts: reactionsByMessage[id] ?? const <String, int>{},
+          myReaction: myReactionByMessage[id],
+          deliveredCount: receipts
+              .where((receipt) => receipt['delivered_at'] != null)
+              .length,
+          readCount: receipts
+              .where((receipt) => receipt['read_at'] != null)
+              .length,
+          recipientCount: receipts.length,
+        );
+      }),
+    );
   }
 
   Stream<List<ChatMessage>> watchMessages(String conversationId) {
     final controller = StreamController<List<ChatMessage>>();
+    final watchedMessageIds = <String>{};
+
     Future<void> refresh() async {
       try {
-        controller.add(await fetchMessages(conversationId));
+        final items = await fetchMessages(conversationId);
+        watchedMessageIds
+          ..clear()
+          ..addAll(items.map((message) => message.id));
+        if (!controller.isClosed) controller.add(items);
       } catch (error, stackTrace) {
         if (!controller.isClosed) controller.addError(error, stackTrace);
+      }
+    }
+
+    void refreshForVisibleMessage(dynamic payload) {
+      final newRecord = payload.newRecord;
+      final oldRecord = payload.oldRecord;
+      final newMessageId = newRecord is Map ? newRecord['message_id'] : null;
+      final oldMessageId = oldRecord is Map ? oldRecord['message_id'] : null;
+      final messageId = newMessageId ?? oldMessageId;
+      if (messageId is String && watchedMessageIds.contains(messageId)) {
+        unawaited(refresh());
       }
     }
 
@@ -216,7 +344,19 @@ class MessagingRepository {
             column: 'conversation_id',
             value: conversationId,
           ),
-          callback: (payload) => unawaited(refresh()),
+          callback: (_) => unawaited(refresh()),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'message_reactions',
+          callback: refreshForVisibleMessage,
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'message_receipts',
+          callback: refreshForVisibleMessage,
         )
         .subscribe();
 
@@ -248,13 +388,267 @@ class MessagingRepository {
     });
   }
 
-  Future<void> markConversationRead(String conversationId) async {
+  Future<void> sendMediaMessage({
+    required String conversationId,
+    required XFile file,
+    String caption = '',
+  }) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to send media.');
+
+    final size = await file.length();
+    if (size == 0 || size > 40 * 1024 * 1024) {
+      throw ArgumentError('Choose a non-empty image or video under 40 MB.');
+    }
+
+    final extension = file.path.split('.').last.toLowerCase();
+    final mimeType =
+        file.mimeType ??
+        switch (extension) {
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          'gif' => 'image/gif',
+          'mp4' => 'video/mp4',
+          'mov' => 'video/quicktime',
+          'webm' => 'video/webm',
+          _ => '',
+        };
+    const supportedMimeTypes = {
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'video/mp4',
+      'video/quicktime',
+      'video/webm',
+    };
+    if (!supportedMimeTypes.contains(mimeType)) {
+      throw ArgumentError('This image or video format is not supported.');
+    }
+
+    final messageType = mimeType.startsWith('video/') ? 'video' : 'image';
+    final safeExtension = switch (mimeType) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      'image/gif' => 'gif',
+      'video/mp4' => 'mp4',
+      'video/quicktime' => 'mov',
+      'video/webm' => 'webm',
+      _ => extension,
+    };
+    final fileName = '${DateTime.now().microsecondsSinceEpoch}.$safeExtension';
+    final storagePath = '$userId/chat/$conversationId/$fileName';
+
+    await _client.storage
+        .from(_mediaBucket)
+        .uploadBinary(
+          storagePath,
+          await file.readAsBytes(),
+          fileOptions: FileOptions(contentType: mimeType, upsert: false),
+        );
+
+    try {
+      await _client.from('messages').insert({
+        'conversation_id': conversationId,
+        'sender_id': userId,
+        'message_type': messageType,
+        'body': caption.trim(),
+        'media_path': storagePath,
+      });
+    } catch (_) {
+      try {
+        await _client.storage.from(_mediaBucket).remove([storagePath]);
+      } catch (_) {
+        // Preserve the original database error if cleanup also fails.
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> markConversationRead(
+    String conversationId, {
+    List<String> messageIds = const [],
+  }) async {
     final userId = _userId;
     if (userId == null) return;
 
+    final now = DateTime.now().toUtc().toIso8601String();
+    if (messageIds.isNotEmpty) {
+      await _client
+          .from('message_receipts')
+          .update({'delivered_at': now, 'read_at': now})
+          .eq('user_id', userId)
+          .inFilter('message_id', messageIds)
+          .isFilter('read_at', null);
+    }
+
     await _client
         .from('conversation_members')
-        .update({'last_read_at': DateTime.now().toUtc().toIso8601String()})
+        .update({'last_read_at': now})
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId);
+  }
+
+  Future<void> toggleMessageReaction({
+    required String messageId,
+    required String reaction,
+  }) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to react.');
+    const allowed = {'👍', '❤️', '😂', '🔥', '🎉', '👀'};
+    if (!allowed.contains(reaction)) {
+      throw ArgumentError('Choose a supported reaction.');
+    }
+
+    final existing = await _client
+        .from('message_reactions')
+        .select('reaction')
+        .eq('message_id', messageId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (existing?['reaction'] == reaction) {
+      await _client
+          .from('message_reactions')
+          .delete()
+          .eq('message_id', messageId)
+          .eq('user_id', userId);
+      return;
+    }
+
+    if (existing != null) {
+      await _client
+          .from('message_reactions')
+          .delete()
+          .eq('message_id', messageId)
+          .eq('user_id', userId);
+    }
+
+    await _client.from('message_reactions').insert({
+      'message_id': messageId,
+      'user_id': userId,
+      'reaction': reaction,
+    });
+  }
+
+  Future<void> reportMessage({
+    required String messageId,
+    required String reason,
+    String details = '',
+  }) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to report content.');
+    const allowedReasons = {
+      'spam',
+      'harassment',
+      'hate',
+      'misinformation',
+      'copyright',
+      'other',
+    };
+    if (!allowedReasons.contains(reason)) {
+      throw ArgumentError('Choose a valid report reason.');
+    }
+
+    await _client.from('content_reports').insert({
+      'reporter_id': userId,
+      'target_type': 'message',
+      'target_id': messageId,
+      'reason': reason,
+      'details': details.trim(),
+    });
+  }
+
+  Future<void> renameGroup({
+    required String conversationId,
+    required String title,
+  }) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty || trimmed.length > 80) {
+      throw ArgumentError('Group names must contain 1–80 characters.');
+    }
+    await _client
+        .from('conversations')
+        .update({'title': trimmed})
+        .eq('id', conversationId);
+  }
+
+  Future<void> addConversationMembers({
+    required String conversationId,
+    required List<String> userIds,
+  }) async {
+    final ids = userIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return;
+    await _client.from('conversation_members').insert([
+      for (final id in ids)
+        {
+          'conversation_id': conversationId,
+          'user_id': id,
+          'member_role': 'member',
+        },
+    ]);
+  }
+
+  Future<void> removeConversationMember({
+    required String conversationId,
+    required String userId,
+  }) async {
+    await _client
+        .from('conversation_members')
+        .delete()
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId);
+  }
+
+  Future<void> leaveConversation(String conversationId) async {
+    final userId = _userId;
+    if (userId == null) return;
+
+    final ownMembership = await _client
+        .from('conversation_members')
+        .select('member_role')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (ownMembership == null) {
+      throw const AuthException('You are no longer a member of this group.');
+    }
+
+    if (ownMembership['member_role'] == 'admin') {
+      final otherMembers = await _client
+          .from('conversation_members')
+          .select('user_id')
+          .eq('conversation_id', conversationId)
+          .neq('user_id', userId)
+          .order('joined_at')
+          .limit(1);
+      if (otherMembers.isNotEmpty) {
+        final nextAdminId = otherMembers.first['user_id'] as String;
+        await _client.from('conversation_admin_handoffs').insert({
+          'conversation_id': conversationId,
+          'from_user_id': userId,
+          'to_user_id': nextAdminId,
+        });
+      }
+    }
+
+    await removeConversationMember(
+      conversationId: conversationId,
+      userId: userId,
+    );
+  }
+
+  Future<void> muteConversation(
+    String conversationId, {
+    required DateTime? mutedUntil,
+  }) async {
+    final userId = _userId;
+    if (userId == null) return;
+    await _client
+        .from('conversation_members')
+        .update({'muted_until': mutedUntil?.toUtc().toIso8601String()})
         .eq('conversation_id', conversationId)
         .eq('user_id', userId);
   }
@@ -262,7 +656,6 @@ class MessagingRepository {
   Future<void> archiveConversation(String conversationId) async {
     final userId = _userId;
     if (userId == null) return;
-
     await _client
         .from('conversation_members')
         .update({'is_archived': true})

@@ -39,6 +39,8 @@ class ChatConversation {
     required this.lastMessagePreview,
     required this.lastMessageAt,
     required this.hasUnread,
+    this.currentUserRole = 'member',
+    this.isMuted = false,
   });
 
   final String id;
@@ -49,8 +51,11 @@ class ChatConversation {
   final String lastMessagePreview;
   final DateTime? lastMessageAt;
   final bool hasUnread;
+  final String currentUserRole;
+  final bool isMuted;
 
   bool get isGroup => type == 'group';
+  bool get canManageMembers => currentUserRole == 'admin';
 }
 
 class ChatMessage {
@@ -65,6 +70,13 @@ class ChatMessage {
     required this.messageType,
     required this.createdAt,
     required this.isDeleted,
+    this.mediaPath,
+    this.mediaUrl,
+    this.reactionCounts = const <String, int>{},
+    this.myReaction,
+    this.deliveredCount = 0,
+    this.readCount = 0,
+    this.recipientCount = 0,
   });
 
   final String id;
@@ -77,8 +89,23 @@ class ChatMessage {
   final String messageType;
   final DateTime createdAt;
   final bool isDeleted;
+  final String? mediaPath;
+  final String? mediaUrl;
+  final Map<String, int> reactionCounts;
+  final String? myReaction;
+  final int deliveredCount;
+  final int readCount;
+  final int recipientCount;
 
-  factory ChatMessage.fromMap(Map<String, dynamic> map) {
+  factory ChatMessage.fromMap(
+    Map<String, dynamic> map, {
+    String? mediaUrl,
+    Map<String, int> reactionCounts = const <String, int>{},
+    String? myReaction,
+    int deliveredCount = 0,
+    int readCount = 0,
+    int recipientCount = 0,
+  }) {
     final rawSender = map['sender'];
     final sender = rawSender is Map
         ? Map<String, dynamic>.from(rawSender)
@@ -97,6 +124,15 @@ class ChatMessage {
           DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
           DateTime.now(),
       isDeleted: map['deleted_at'] != null,
+      mediaPath: map['media_path'] as String?,
+      mediaUrl: mediaUrl,
+      reactionCounts: reactionCounts,
+      myReaction: myReaction,
+      deliveredCount: deliveredCount,
+      readCount: readCount,
+      recipientCount: recipientCount,
     );
   }
+
+  bool get hasMedia => mediaPath != null && mediaUrl != null;
 }
