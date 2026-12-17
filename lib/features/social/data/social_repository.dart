@@ -39,7 +39,7 @@ class SocialRepository {
         'id, username, display_name, avatar_url), '
         'media:post_media('
         'id, storage_path, media_type, thumbnail_path, width, height, '
-        'duration_seconds, sort_order, alt_text, transcript), '
+        'duration_seconds, sort_order, alt_text, transcript, caption_tracks), '
         'topics:post_topic_tags(topic:creator_topics(slug, label))';
 
     final authors = followingOnly
@@ -327,6 +327,7 @@ class SocialRepository {
     List<String> topicSlugs = const <String>[],
     List<String> altTexts = const <String>[],
     List<String> transcripts = const <String>[],
+    List<List<SocialCaptionCue>> captionTracks = const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
   }) async {
@@ -421,6 +422,9 @@ class SocialRepository {
                 'transcript': i < transcripts.length
                     ? _trimToNull(transcripts[i])
                     : null,
+                'caption_tracks': i < captionTracks.length
+                    ? captionTracks[i].map((cue) => cue.toJson()).toList()
+                    : <Map<String, Object>>[],
                 'sort_order': i,
               },
           ]);
@@ -741,6 +745,7 @@ class SocialRepository {
     List<String> topicSlugs = const <String>[],
     List<String> altTexts = const <String>[],
     List<String> transcripts = const <String>[],
+    List<List<SocialCaptionCue>> captionTracks = const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
     DateTime? scheduledAt,
@@ -798,6 +803,9 @@ class SocialRepository {
           'transcript': index < transcripts.length
               ? transcripts[index].trim()
               : '',
+          'caption_tracks': index < captionTracks.length
+              ? captionTracks[index].map((cue) => cue.toJson()).toList()
+              : <Map<String, Object>>[],
         });
       }
 
