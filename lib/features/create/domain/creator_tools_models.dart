@@ -6,18 +6,21 @@ class CreatorTopic {
     required this.slug,
     required this.label,
     this.sortOrder = 0,
+    this.isFollowed = false,
   });
 
   final String id;
   final String slug;
   final String label;
   final int sortOrder;
+  final bool isFollowed;
 
   factory CreatorTopic.fromMap(Map<String, dynamic> map) => CreatorTopic(
     id: map['id'] as String,
     slug: map['slug'] as String,
     label: map['label'] as String,
     sortOrder: map['sort_order'] as int? ?? 0,
+    isFollowed: map['is_followed'] as bool? ?? false,
   );
 }
 
