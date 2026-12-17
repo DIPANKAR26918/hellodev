@@ -58,9 +58,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       ref.invalidate(postsFeedProvider);
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your post is live.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Your post is live.')));
       context.go(AppRoutes.feed);
     } catch (error) {
       if (mounted) {
@@ -72,9 +72,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
