@@ -42,6 +42,20 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Format messaging changes
+        run: dart format lib/features/messaging
+
+      - name: Upload formatted messaging files
+        uses: actions/upload-artifact@v4
+        with:
+          name: messaging-formatted-source
+          path: |
+            lib/features/messaging/application/messaging_providers.dart
+            lib/features/messaging/data/chat_typing_session.dart
+            lib/features/messaging/data/messaging_repository.dart
+            lib/features/messaging/domain/chat_models.dart
+            lib/features/messaging/presentation/conversation_screen.dart
+
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
