@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +6,7 @@ import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
+import '../../features/create/presentation/creator_video_editor_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
@@ -125,6 +126,23 @@ GoRouter buildAppRouter({
                     builder: (context, state) => CreatorDraftEditorScreen(
                       draftId: state.pathParameters['draftId']!,
                     ),
+                  ),
+                  GoRoute(
+                    path: AppRoutes.creatorVideoEditor,
+                    name: 'creator-video-editor',
+                    builder: (context, state) {
+                      final args = state.extra;
+                      if (args is! CreatorVideoEditorArgs) {
+                        return const Scaffold(
+                          body: Center(
+                            child: Text(
+                              'Choose a Reel video before opening the editor.',
+                            ),
+                          ),
+                        );
+                      }
+                      return CreatorVideoEditorScreen(args: args);
+                    },
                   ),
                 ],
               ),

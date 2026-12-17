@@ -39,7 +39,7 @@ class SocialRepository {
         'id, username, display_name, avatar_url), '
         'media:post_media('
         'id, storage_path, media_type, thumbnail_path, width, height, '
-        'duration_seconds, sort_order, alt_text, transcript), '
+        'duration_seconds, sort_order, alt_text, transcript, caption_tracks), '
         'topics:post_topic_tags(topic:creator_topics(slug, label))';
 
     final authors = followingOnly
@@ -327,6 +327,8 @@ class SocialRepository {
     List<String> topicSlugs = const <String>[],
     List<String> altTexts = const <String>[],
     List<String> transcripts = const <String>[],
+    List<List<SocialCaptionCue>> captionTracks =
+        const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
   }) async {
@@ -364,6 +366,11 @@ class SocialRepository {
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
       throw ArgumentError('A reel must contain one video.');
     }
+    _validateCaptionTracks(
+      format: format,
+      mediaFiles: mediaFiles,
+      captionTracks: captionTracks,
+    );
 
     final mediaPaths = <String>[];
     String? coverPath;
@@ -421,6 +428,9 @@ class SocialRepository {
                 'transcript': i < transcripts.length
                     ? _trimToNull(transcripts[i])
                     : null,
+                'caption_tracks': i < captionTracks.length
+                    ? captionTracks[i].map((cue) => cue.toJson()).toList()
+                    : <Map<String, Object>>[],
                 'sort_order': i,
               },
           ]);
@@ -741,6 +751,8 @@ class SocialRepository {
     List<String> topicSlugs = const <String>[],
     List<String> altTexts = const <String>[],
     List<String> transcripts = const <String>[],
+    List<List<SocialCaptionCue>> captionTracks =
+        const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
     DateTime? scheduledAt,
@@ -757,6 +769,11 @@ class SocialRepository {
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
       throw ArgumentError('A Reel must contain exactly one video.');
     }
+    _validateCaptionTracks(
+      format: format,
+      mediaFiles: mediaFiles,
+      captionTracks: captionTracks,
+    );
     if (format == 'post' && mediaFiles.any(_isVideo)) {
       throw ArgumentError('Video files must be published as Reels.');
     }
@@ -798,6 +815,9 @@ class SocialRepository {
           'transcript': index < transcripts.length
               ? transcripts[index].trim()
               : '',
+          'caption_tracks': index < captionTracks.length
+              ? captionTracks[index].map((cue) => cue.toJson()).toList()
+              : <Map<String, Object>>[],
         });
       }
 
@@ -1038,6 +1058,42 @@ class SocialRepository {
     );
     await completer.future;
     return objectName;
+  }
+
+  void _validateCaptionTracks({
+    required String format,
+    required List<XFile> mediaFiles,
+    required List<List<SocialCaptionCue>> captionTracks,
+  }) {
+    if (captionTracks.length > mediaFiles.length) {
+      throw ArgumentError('Subtitle tracks must match the selected media.');
+    }
+
+    for (var index = 0; index < captionTracks.length; index++) {
+      final cues = captionTracks[index];
+      if (cues.isEmpty) continue;
+      if (format != 'reel' || !_isVideo(mediaFiles[index])) {
+        throw ArgumentError('Timed subtitles are only supported on Reels.');
+      }
+      if (cues.length > 250) {
+        throw ArgumentError('A Reel can contain up to 250 subtitle cues.');
+      }
+
+      var previousEnd = -1;
+      for (final cue in cues) {
+        final text = cue.text.trim();
+        if (cue.startMs < 0 ||
+            cue.endMs <= cue.startMs ||
+            cue.startMs < previousEnd ||
+            text.isEmpty ||
+            text.length > 300) {
+          throw ArgumentError(
+            'Subtitle cues must be valid, ordered and non-overlapping.',
+          );
+        }
+        previousEnd = cue.endMs;
+      }
+    }
   }
 
   bool _isVideo(XFile file) {

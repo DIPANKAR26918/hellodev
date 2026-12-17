@@ -132,6 +132,8 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   int _likes = 0;
   int _reposts = 0;
   bool _busy = false;
+  String? _activeCaption;
+  bool _captionsEnabled = true;
 
   SocialMediaItem? get _video {
     for (final media in widget.post.media) {
@@ -152,6 +154,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
     final media = _video;
     if (media != null) {
       _controller = VideoPlayerController.networkUrl(Uri.parse(media.url));
+      _controller!.addListener(_updateActiveCaption);
       _initialize();
     }
   }
@@ -176,6 +179,22 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
     }
   }
 
+  void _updateActiveCaption() {
+    final positionMs = _controller?.value.position.inMilliseconds ?? 0;
+    String? nextCaption;
+    for (final cue
+        in _captionsEnabled
+            ? (_video?.captionTracks ?? const <SocialCaptionCue>[])
+            : const <SocialCaptionCue>[]) {
+      if (positionMs >= cue.startMs && positionMs < cue.endMs) {
+        nextCaption = cue.text;
+        break;
+      }
+    }
+    if (!mounted || nextCaption == _activeCaption) return;
+    setState(() => _activeCaption = nextCaption);
+  }
+
   Future<void> _initialize() async {
     try {
       await _controller!.initialize();
@@ -191,6 +210,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
 
   @override
   void dispose() {
+    _controller?.removeListener(_updateActiveCaption);
     _controller?.dispose();
     super.dispose();
   }
@@ -286,9 +306,59 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                 label: _muted ? 'Muted' : 'Sound',
                 onTap: _toggleMute,
               ),
+              if (_video?.captionTracks.isNotEmpty == true) ...[
+                const SizedBox(height: 20),
+                _ReelAction(
+                  icon: _captionsEnabled
+                      ? Icons.closed_caption_rounded
+                      : Icons.closed_caption_off_rounded,
+                  label: 'CC',
+                  active: _captionsEnabled,
+                  onTap: () {
+                    setState(() => _captionsEnabled = !_captionsEnabled);
+                    if (!_captionsEnabled) {
+                      setState(() => _activeCaption = null);
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ),
+        if (_activeCaption != null)
+          Positioned(
+            left: 22,
+            right: 92,
+            bottom: 165,
+            child: IgnorePointer(
+              child: Center(
+                child: Semantics(
+                  liveRegion: true,
+                  label: _activeCaption,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.68),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      _activeCaption!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           left: 16,
           right: 86,
