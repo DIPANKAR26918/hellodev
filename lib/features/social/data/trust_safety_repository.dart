@@ -165,7 +165,7 @@ class TrustSafetyRepository {
 
   Future<void> addMutedKeyword(String value) async {
     final keyword = value.trim().toLowerCase();
-    if (keyword.length < 2 || keyword.length > 40 || keyword.contains(RegExp(r'\\s'))) {
+    if (keyword.length < 2 || keyword.length > 40 || keyword.contains(RegExp(r'\s'))) {
       throw ArgumentError('Muted words must be 2–40 characters with no spaces.');
     }
     await _client.from('muted_keywords').insert({
