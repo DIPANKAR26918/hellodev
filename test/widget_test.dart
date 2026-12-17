@@ -60,7 +60,12 @@ void main() {
     final router = buildAppRouter(initialLocation: '/not-a-real-page');
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [supabaseClientProvider.overrideWithValue(null)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Page not found'), findsOneWidget);
