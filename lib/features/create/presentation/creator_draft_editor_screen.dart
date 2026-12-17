@@ -324,7 +324,7 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
     try {
       await repository.deleteCreatorDraft(draft.id);
       ref.invalidate(creatorDraftsProvider);
-      if (mounted) context.go(AppRoutes.creatorStudioPath);
+      if (mounted) context.go(AppRoutes.creatorStudioPath());
     } catch (_) {
       _message('Could not delete this draft.');
     } finally {
