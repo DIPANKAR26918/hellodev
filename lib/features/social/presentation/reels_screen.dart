@@ -182,9 +182,10 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   void _updateActiveCaption() {
     final positionMs = _controller?.value.position.inMilliseconds ?? 0;
     String? nextCaption;
-    for (final cue in _captionsEnabled
-        ? (_video?.captionTracks ?? const <SocialCaptionCue>[])
-        : const <SocialCaptionCue>[]) {
+    for (final cue
+        in _captionsEnabled
+            ? (_video?.captionTracks ?? const <SocialCaptionCue>[])
+            : const <SocialCaptionCue>[]) {
       if (positionMs >= cue.startMs && positionMs < cue.endMs) {
         nextCaption = cue.text;
         break;

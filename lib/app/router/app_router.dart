@@ -135,7 +135,9 @@ GoRouter buildAppRouter({
                       if (args is! CreatorVideoEditorArgs) {
                         return const Scaffold(
                           body: Center(
-                            child: Text('Choose a Reel video before opening the editor.'),
+                            child: Text(
+                              'Choose a Reel video before opening the editor.',
+                            ),
                           ),
                         );
                       }

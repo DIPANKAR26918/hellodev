@@ -49,9 +49,7 @@ class SocialCaptionCue {
     for (final item in value) {
       if (item is! Map) return const [];
       try {
-        final cue = SocialCaptionCue.fromMap(
-          Map<String, dynamic>.from(item),
-        );
+        final cue = SocialCaptionCue.fromMap(Map<String, dynamic>.from(item));
         if (cue.startMs < previousEnd) return const [];
         cues.add(cue);
         previousEnd = cue.endMs;

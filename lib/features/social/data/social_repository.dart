@@ -751,7 +751,8 @@ class SocialRepository {
     List<String> topicSlugs = const <String>[],
     List<String> altTexts = const <String>[],
     List<String> transcripts = const <String>[],
-    List<List<SocialCaptionCue>> captionTracks = const <List<SocialCaptionCue>>[],
+    List<List<SocialCaptionCue>> captionTracks =
+        const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
     DateTime? scheduledAt,

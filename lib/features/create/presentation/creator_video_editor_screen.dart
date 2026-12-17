@@ -284,25 +284,29 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                           ),
                         )
                       else
-                        for (var index = 0;
-                            index < _captionTracks.length;
-                            index++)
+                        for (
+                          var index = 0;
+                          index < _captionTracks.length;
+                          index++
+                        )
                           _cueTile(context, index),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: _isPlaying
                             ? null
                             : () => _trimmer.videoPlaybackControl(
-                                  startValue: _startValue,
-                                  endValue: _endValue,
-                                ),
+                                startValue: _startValue,
+                                endValue: _endValue,
+                              ),
                         icon: Icon(
                           _isPlaying
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
                         ),
                         label: Text(
-                          _isPlaying ? 'Playing selected clip' : 'Preview selection',
+                          _isPlaying
+                              ? 'Playing selected clip'
+                              : 'Preview selection',
                         ),
                       ),
                     ],
@@ -417,9 +421,9 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
             child: Text(
               '${_time(cue.startMs)} – ${_time(cue.endMs)}',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                color: colors.primary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -592,9 +596,7 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
 
   void _message(String value) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
   static String _seconds(int milliseconds) =>
