@@ -1229,10 +1229,7 @@ class _PostTypeChip extends StatelessWidget {
     final (label, icon) = switch (postType) {
       'build_log' => ('BUILD LOG', Icons.terminal_rounded),
       'technical_discussion' => ('DISCUSSION', Icons.forum_outlined),
-      'collaboration_request' => (
-        'COLLABORATION',
-        Icons.handshake_outlined,
-      ),
+      'collaboration_request' => ('COLLABORATION', Icons.handshake_outlined),
       _ => ('PROJECT SHOWCASE', Icons.rocket_launch_outlined),
     };
     final colors = Theme.of(context).colorScheme;

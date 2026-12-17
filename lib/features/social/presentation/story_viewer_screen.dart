@@ -339,9 +339,7 @@ class _StoryMediaState extends State<_StoryMedia> {
     } else if (oldWidget.isPaused != widget.isPaused) {
       final controller = _controller;
       if (controller != null && controller.value.isInitialized) {
-        unawaited(
-          widget.isPaused ? controller.pause() : controller.play(),
-        );
+        unawaited(widget.isPaused ? controller.pause() : controller.play());
       }
     }
   }

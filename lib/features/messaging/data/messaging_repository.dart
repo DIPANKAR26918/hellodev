@@ -115,7 +115,8 @@ class MessagingRepository {
             .neq('sender_id', userId)
             .gt(
               'created_at',
-              (lastReadAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true))
+              (lastReadAt ??
+                      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true))
                   .toUtc()
                   .toIso8601String(),
             )

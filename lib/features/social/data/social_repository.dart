@@ -834,14 +834,13 @@ class SocialRepository {
     final userId = _userId;
     if (userId == null) return;
 
-    await _client.from('story_views').upsert(
-      {
-        'story_id': storyId,
-        'viewer_id': userId,
-      },
-      onConflict: 'story_id,viewer_id',
-      ignoreDuplicates: true,
-    );
+    await _client
+        .from('story_views')
+        .upsert(
+          {'story_id': storyId, 'viewer_id': userId},
+          onConflict: 'story_id,viewer_id',
+          ignoreDuplicates: true,
+        );
   }
 
   Future<void> submitPostReport(String postId, String reason) async {

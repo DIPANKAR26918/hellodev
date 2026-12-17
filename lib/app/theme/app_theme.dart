@@ -14,9 +14,7 @@ abstract final class AppTheme {
     final mutedSurface = isDark
         ? AppColors.darkMutedSurface
         : AppColors.lightMutedSurface;
-    final blueWash = isDark
-        ? AppColors.darkBlueWash
-        : AppColors.lightBlueWash;
+    final blueWash = isDark ? AppColors.darkBlueWash : AppColors.lightBlueWash;
 
     final colorScheme =
         ColorScheme.fromSeed(
@@ -233,9 +231,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titleTextStyle: TextStyle(
           color: colorScheme.onSurface,
           fontSize: 20,

@@ -99,11 +99,10 @@ class InboxScreen extends ConsumerWidget {
                         indent: 72,
                         color: colors.outlineVariant,
                       ),
-                      itemBuilder: (context, index) =>
-                          _ConversationTile(
-                            conversation: items[index],
-                            currentUserId: currentUserId,
-                          ),
+                      itemBuilder: (context, index) => _ConversationTile(
+                        conversation: items[index],
+                        currentUserId: currentUserId,
+                      ),
                     );
                   },
                 ),

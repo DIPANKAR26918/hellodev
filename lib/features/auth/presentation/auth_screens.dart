@@ -165,6 +165,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       queryParameters: from == null ? null : {'from': from},
     ).toString();
   }
+
   final _displayNameController = TextEditingController();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
