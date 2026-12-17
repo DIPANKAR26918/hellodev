@@ -346,8 +346,11 @@ class SocialRepository {
     if (topicSlugs.length > 5 || topicSlugs.toSet().length != topicSlugs.length) {
       throw ArgumentError('Choose up to five unique topics.');
     }
-    if (coverFile != null && _isVideo(coverFile)) {
-      throw ArgumentError('A Reel cover must be an image.');
+    if (coverFile != null && (format != 'reel' || _isVideo(coverFile))) {
+      throw ArgumentError('A custom cover is only supported for Reels and must be an image.');
+    }
+    if (format == 'post' && mediaFiles.any(_isVideo)) {
+      throw ArgumentError('Video files must be published as Reels.');
     }
     if (mediaFiles.length > maxPostMedia) {
       throw ArgumentError(
@@ -744,6 +747,12 @@ class SocialRepository {
     }
     if (format == 'post' && mediaFiles.any(_isVideo)) {
       throw ArgumentError('Video files must be published as Reels.');
+    }
+    if (scheduledAt != null && caption.trim().isEmpty) {
+      throw ArgumentError('Add a caption before scheduling this post.');
+    }
+    if (coverFile != null && mediaFiles.isEmpty) {
+      throw ArgumentError('Choose the Reel video before adding a cover.');
     }
     if (mediaFiles.length > maxPostMedia ||
         topicSlugs.length > 5 ||
