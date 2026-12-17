@@ -201,67 +201,97 @@ class _FeedHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 28, 0, 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showArtwork = constraints.maxWidth >= 560;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(2, 26, 0, 20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'THE DEVELOPER COMMUNITY',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.05,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Community',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.9,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 5),
                     Text(
-                      'THE DEVELOPER COMMUNITY',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.15,
+                      'Ideas, experiments and progress from people who build.',
+                      maxLines: showArtwork ? 2 : 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.45,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 9),
-                Text(
-                  'Community',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1.0,
+              ),
+              if (showArtwork) ...[
+                const SizedBox(width: 8),
+                Container(
+                  width: 138,
+                  height: 92,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.outlineVariant),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Ideas, experiments and progress from people who build.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.45,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.asset(
+                      'assets/images/community-illustration.webp',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    ),
                   ),
                 ),
               ],
-            ),
+              const SizedBox(width: 5),
+              IconButton(
+                tooltip: 'Refresh feed',
+                onPressed: onRefresh,
+                style: IconButton.styleFrom(
+                  backgroundColor: colors.surface,
+                  side: BorderSide(color: colors.outlineVariant),
+                  fixedSize: const Size(42, 42),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: 'Refresh feed',
-            onPressed: onRefresh,
-            style: IconButton.styleFrom(
-              backgroundColor: colors.surface,
-              side: BorderSide(color: colors.outlineVariant),
-              fixedSize: const Size(42, 42),
-            ),
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -299,10 +329,11 @@ class _ComposerPrompt extends StatelessWidget {
                     color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(
-                    Icons.terminal_rounded,
-                    color: colors.onPrimaryContainer,
-                    size: 22,
+                  child: Image.asset(
+                    'assets/icons/code.webp',
+                    width: 23,
+                    height: 23,
+                    fit: BoxFit.contain,
                   ),
                 ),
                 const SizedBox(width: 12),

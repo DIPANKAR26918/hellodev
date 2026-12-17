@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hellodev/app/app.dart';
 import 'package:hellodev/app/router/app_router.dart';
 import 'package:hellodev/app/router/app_routes.dart';
+import 'package:hellodev/app/theme/app_theme.dart';
 import 'package:hellodev/core/providers/supabase_client_provider.dart';
 import 'package:hellodev/features/auth/presentation/auth_screens.dart';
 
@@ -92,6 +93,11 @@ void main() {
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
+  });
+
+  test('light and dark themes use the bundled Lato family', () {
+    expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Lato');
+    expect(AppTheme.dark.textTheme.bodyMedium?.fontFamily, 'Lato');
   });
 
   test('auth route constants remain stable', () {

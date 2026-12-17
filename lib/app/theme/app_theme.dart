@@ -51,9 +51,11 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Lato',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
       textTheme: baseTextTheme.apply(
+        fontFamily: 'Lato',
         bodyColor: colorScheme.onSurface,
         displayColor: colorScheme.onSurface,
       ),

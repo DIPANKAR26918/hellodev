@@ -381,7 +381,14 @@ class _PostLink extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 18, color: colors.onPrimaryContainer),
+                child: icon == Icons.code_rounded
+                    ? Image.asset(
+                        'assets/icons/code.webp',
+                        width: 19,
+                        height: 19,
+                        fit: BoxFit.contain,
+                      )
+                    : Icon(icon, size: 18, color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 10),
               Expanded(
