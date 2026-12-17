@@ -27,8 +27,8 @@ final conversationMessagesProvider =
       return repository.watchMessages(conversationId);
     });
 
-final chatTypingSessionProvider =
-    Provider.autoDispose.family<ChatTypingSession?, String>((ref, conversationId) {
+final chatTypingSessionProvider = Provider.autoDispose
+    .family<ChatTypingSession?, String>((ref, conversationId) {
       final repository = ref.watch(messagingRepositoryProvider);
       final session = repository?.createTypingSession(conversationId);
       if (session == null) return null;

@@ -42,7 +42,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final messagesProvider = conversationMessagesProvider(widget.conversationId);
+    final messagesProvider = conversationMessagesProvider(
+      widget.conversationId,
+    );
     final messages = ref.watch(messagesProvider);
     final conversations = ref.watch(conversationsProvider);
     final typingSession = ref.watch(
@@ -124,7 +126,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           builder: (context, snapshot) {
             final typingIds = snapshot.data ?? const <String>{};
             if (typingIds.isEmpty) return const SizedBox.shrink();
-            final names = conversation?.members
+            final names =
+                conversation?.members
                     .where((member) => typingIds.contains(member.userId))
                     .map((member) => member.displayName)
                     .toList(growable: false) ??
@@ -132,8 +135,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             final label = names.isEmpty
                 ? 'Someone is typing…'
                 : names.length == 1
-                    ? '${names.first} is typing…'
-                    : '${names.take(2).join(', ')} are typing…';
+                ? '${names.first} is typing…'
+                : '${names.take(2).join(', ')} are typing…';
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(18, 7, 18, 5),
@@ -141,9 +144,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             );
           },
@@ -185,8 +188,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       _typingAnnounced = true;
       unawaited(
         ref
-            .read(chatTypingSessionProvider(widget.conversationId))
-            ?.setTyping(true) ??
+                .read(chatTypingSessionProvider(widget.conversationId))
+                ?.setTyping(true) ??
             Future<void>.value(),
       );
     }
@@ -201,8 +204,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _typingAnnounced = false;
     unawaited(
       ref
-          .read(chatTypingSessionProvider(widget.conversationId))
-          ?.setTyping(false) ??
+              .read(chatTypingSessionProvider(widget.conversationId))
+              ?.setTyping(false) ??
           Future<void>.value(),
     );
   }
@@ -335,9 +338,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         mutedUntil: mutedUntil,
       );
       ref.invalidate(conversationsProvider);
-      _showMessage(mutedUntil == null
-          ? 'Conversation unmuted.'
-          : 'Conversation notifications muted.');
+      _showMessage(
+        mutedUntil == null
+            ? 'Conversation unmuted.'
+            : 'Conversation notifications muted.',
+      );
     } catch (error) {
       _showMessage(_friendlyChatError(error));
     }
@@ -370,9 +375,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _friendlyChatError(Object error) {
@@ -410,8 +415,8 @@ class _ConversationHeader extends StatelessWidget {
     final subtitle = conversation == null
         ? 'Your messages'
         : conversation!.isGroup
-            ? '${conversation!.members.length} members'
-            : 'Direct conversation';
+        ? '${conversation!.members.length} members'
+        : 'Direct conversation';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 9, 10, 10),
@@ -441,16 +446,16 @@ class _ConversationHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -580,8 +585,9 @@ class _MessageBubble extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(bottom: 13),
           child: Column(
-            crossAxisAlignment:
-                isOwn ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: isOwn
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
               if (showSender && !isOwn)
                 Padding(
@@ -616,16 +622,15 @@ class _MessageBubble extends StatelessWidget {
                         url: message.mediaUrl!,
                         isVideo: message.messageType == 'video',
                       ),
-                      if (message.body.isNotEmpty)
-                        const SizedBox(height: 8),
+                      if (message.body.isNotEmpty) const SizedBox(height: 8),
                     ],
                     if (message.body.isNotEmpty || !message.hasMedia)
                       Text(
                         message.isDeleted
                             ? 'Message deleted'
                             : message.body.isEmpty
-                                ? 'Attachment unavailable'
-                                : message.body,
+                            ? 'Attachment unavailable'
+                            : message.body,
                         style: TextStyle(
                           color: foreground.withValues(
                             alpha: message.isDeleted ? 0.65 : 1,
@@ -653,8 +658,8 @@ class _MessageBubble extends StatelessWidget {
                             message.readCount > 0
                                 ? Icons.done_all_rounded
                                 : message.deliveredCount > 0
-                                    ? Icons.done_all_rounded
-                                    : Icons.done_rounded,
+                                ? Icons.done_all_rounded
+                                : Icons.done_rounded,
                             size: 13,
                             color: foreground.withValues(
                               alpha: message.readCount > 0 ? 1 : 0.65,
@@ -786,7 +791,8 @@ class _ChatMediaPreview extends StatelessWidget {
         width: 240,
         height: 220,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _mediaUnavailable(context),
+        errorBuilder: (context, error, stackTrace) =>
+            _mediaUnavailable(context),
       ),
     );
   }
@@ -904,8 +910,7 @@ class _GroupManagementSheet extends ConsumerStatefulWidget {
       _GroupManagementSheetState();
 }
 
-class _GroupManagementSheetState
-    extends ConsumerState<_GroupManagementSheet> {
+class _GroupManagementSheetState extends ConsumerState<_GroupManagementSheet> {
   late final TextEditingController _titleController;
   final _searchController = TextEditingController();
   late List<ChatParticipant> _members;
@@ -951,16 +956,16 @@ class _GroupManagementSheetState
           children: [
             Text(
               'Group settings',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
             Text(
               '${_members.length} members',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             if (_isAdmin) ...[
               const SizedBox(height: 14),
@@ -989,9 +994,9 @@ class _GroupManagementSheetState
             const SizedBox(height: 12),
             Text(
               'Members',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Expanded(
@@ -1003,11 +1008,13 @@ class _GroupManagementSheetState
                       leading: CircleAvatar(
                         backgroundColor: colors.primaryContainer,
                         foregroundColor: colors.onPrimaryContainer,
-                        backgroundImage: member.avatarUrl == null ||
+                        backgroundImage:
+                            member.avatarUrl == null ||
                                 member.avatarUrl!.isEmpty
                             ? null
                             : NetworkImage(member.avatarUrl!),
-                        child: member.avatarUrl == null ||
+                        child:
+                            member.avatarUrl == null ||
                                 member.avatarUrl!.isEmpty
                             ? Text(
                                 member.displayName.isEmpty
@@ -1020,8 +1027,8 @@ class _GroupManagementSheetState
                       subtitle: Text(
                         '@${member.username}${member.role == 'admin' ? ' · admin' : ''}',
                       ),
-                      trailing: _isAdmin &&
-                              member.userId != widget.currentUserId
+                      trailing:
+                          _isAdmin && member.userId != widget.currentUserId
                           ? IconButton(
                               tooltip: 'Remove member',
                               onPressed: _busy
@@ -1030,16 +1037,16 @@ class _GroupManagementSheetState
                               icon: const Icon(Icons.person_remove_outlined),
                             )
                           : member.userId == widget.currentUserId
-                              ? const Text('You')
-                              : null,
+                          ? const Text('You')
+                          : null,
                     ),
                   if (_isAdmin) ...[
                     const Divider(height: 26),
                     Text(
                       'Add developers',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -1094,17 +1101,19 @@ class _GroupManagementSheetState
                                   contentPadding: EdgeInsets.zero,
                                   leading: CircleAvatar(
                                     backgroundColor: colors.primaryContainer,
-                                    backgroundImage: creator.avatarUrl == null ||
+                                    backgroundImage:
+                                        creator.avatarUrl == null ||
                                             creator.avatarUrl!.isEmpty
                                         ? null
                                         : NetworkImage(creator.avatarUrl!),
-                                    child: creator.avatarUrl == null ||
+                                    child:
+                                        creator.avatarUrl == null ||
                                             creator.avatarUrl!.isEmpty
                                         ? Text(
                                             creator.displayName.isEmpty
                                                 ? 'D'
                                                 : creator.displayName[0]
-                                                    .toUpperCase(),
+                                                      .toUpperCase(),
                                           )
                                         : null,
                                   ),
@@ -1218,7 +1227,9 @@ class _GroupManagementSheetState
         conversationId: widget.conversation.id,
         userId: member.userId,
       );
-      setState(() => _members.removeWhere((item) => item.userId == member.userId));
+      setState(
+        () => _members.removeWhere((item) => item.userId == member.userId),
+      );
       ref.invalidate(conversationsProvider);
       _showMessage('Member removed.');
     } catch (_) {
@@ -1266,9 +1277,9 @@ class _GroupManagementSheetState
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -1292,17 +1303,17 @@ class _ChatEmptyState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'Start the conversation.',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 5),
             Text(
               'Share an idea, ask a question or talk about a project.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -1328,10 +1339,7 @@ class _ChatErrorState extends StatelessWidget {
             const SizedBox(height: 10),
             const Text('Messages could not be loaded.'),
             const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       ),

@@ -17,7 +17,9 @@ class MessagingRepository {
   Future<String?> _signedMediaUrl(String path) async {
     final cached = _signedMediaUrls[path];
     if (cached != null &&
-        cached.expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)))) {
+        cached.expiresAt.isAfter(
+          DateTime.now().add(const Duration(minutes: 2)),
+        )) {
       return cached.url;
     }
 
@@ -323,12 +325,8 @@ class MessagingRepository {
     void refreshForVisibleMessage(dynamic payload) {
       final newRecord = payload.newRecord;
       final oldRecord = payload.oldRecord;
-      final newMessageId = newRecord is Map
-          ? newRecord['message_id']
-          : null;
-      final oldMessageId = oldRecord is Map
-          ? oldRecord['message_id']
-          : null;
+      final newMessageId = newRecord is Map ? newRecord['message_id'] : null;
+      final oldMessageId = oldRecord is Map ? oldRecord['message_id'] : null;
       final messageId = newMessageId ?? oldMessageId;
       if (messageId is String && watchedMessageIds.contains(messageId)) {
         unawaited(refresh());
@@ -404,16 +402,18 @@ class MessagingRepository {
     }
 
     final extension = file.path.split('.').last.toLowerCase();
-    final mimeType = file.mimeType ?? switch (extension) {
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      'gif' => 'image/gif',
-      'mp4' => 'video/mp4',
-      'mov' => 'video/quicktime',
-      'webm' => 'video/webm',
-      _ => '',
-    };
+    final mimeType =
+        file.mimeType ??
+        switch (extension) {
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          'gif' => 'image/gif',
+          'mp4' => 'video/mp4',
+          'mov' => 'video/quicktime',
+          'webm' => 'video/webm',
+          _ => '',
+        };
     const supportedMimeTypes = {
       'image/jpeg',
       'image/png',
@@ -438,8 +438,7 @@ class MessagingRepository {
       'video/webm' => 'webm',
       _ => extension,
     };
-    final fileName =
-        '${DateTime.now().microsecondsSinceEpoch}.$safeExtension';
+    final fileName = '${DateTime.now().microsecondsSinceEpoch}.$safeExtension';
     final storagePath = '$userId/chat/$conversationId/$fileName';
 
     await _client.storage
@@ -649,9 +648,7 @@ class MessagingRepository {
     if (userId == null) return;
     await _client
         .from('conversation_members')
-        .update({
-          'muted_until': mutedUntil?.toUtc().toIso8601String(),
-        })
+        .update({'muted_until': mutedUntil?.toUtc().toIso8601String()})
         .eq('conversation_id', conversationId)
         .eq('user_id', userId);
   }

@@ -41,20 +41,14 @@ class ChatTypingSession {
         .onPresenceLeave((_) => _emitTypingUsers())
         .subscribe((status, error) async {
           if (status != RealtimeSubscribeStatus.subscribed || _disposed) return;
-          await _channel.track({
-            'user_id': userId,
-            'typing': false,
-          });
+          await _channel.track({'user_id': userId, 'typing': false});
         });
   }
 
   Future<void> setTyping(bool isTyping) async {
     if (_disposed) return;
     try {
-      await _channel.track({
-        'user_id': userId,
-        'typing': isTyping,
-      });
+      await _channel.track({'user_id': userId, 'typing': isTyping});
     } catch (_) {
       // A temporary socket reconnect should not block message sending.
     }
