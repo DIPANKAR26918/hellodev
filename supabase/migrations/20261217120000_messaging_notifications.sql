@@ -146,7 +146,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.conversation_members own_member
@@ -165,7 +165,7 @@ as $
     where other_member.conversation_id = target_conversation_id
       and other_member.user_id <> (select auth.uid())
   );
-$;
+$$;
 
 create or replace function public.can_manage_conversation_members(
   target_conversation_id uuid
@@ -175,14 +175,14 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.conversations c
     where c.id = target_conversation_id
       and c.created_by = (select auth.uid())
   ) or public.is_conversation_admin(target_conversation_id);
-$;
+$$;
 
 revoke all on function public.is_conversation_admin(uuid) from public, anon;
 revoke all on function public.can_manage_conversation_members(uuid) from public, anon;
@@ -376,7 +376,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if old.status = 'pending' and new.status = 'accepted' then
     insert into public.notifications (
@@ -387,14 +387,14 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.notify_post_like()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   target_author uuid;
 begin
