@@ -14,6 +14,7 @@ import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/social/presentation/notifications_screen.dart';
+import '../../features/social/presentation/safety_center_screen.dart';
 import '../../features/social/presentation/reels_screen.dart';
 import '../../features/social/presentation/story_viewer_screen.dart';
 import '../shell/app_shell.dart';
@@ -67,6 +68,11 @@ GoRouter buildAppRouter({
         path: AppRoutes.updatePassword,
         name: 'update-password',
         builder: (context, state) => const UpdatePasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.safetyCenter,
+        name: 'safety-center',
+        builder: (context, state) => const SafetyCenterScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
