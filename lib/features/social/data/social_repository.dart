@@ -539,7 +539,9 @@ class SocialRepository {
     required String userId,
     required List<String> postIds,
   }) async {
-    if (postIds.isEmpty) {\n      return const {};\n    }
+    if (postIds.isEmpty) {
+      return const {};
+    }
     final rows = await _client
         .from(table)
         .select(column)
