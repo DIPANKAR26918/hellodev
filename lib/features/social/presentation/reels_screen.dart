@@ -337,13 +337,13 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
               const SizedBox(height: 8),
               const Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.music_note_rounded,
                     color: Colors.white70,
                     size: 15,
                   ),
-                  const SizedBox(width: 4),
-                  const Flexible(
+                  SizedBox(width: 4),
+                  Flexible(
                     child: Text(
                       'Original audio · HelloDev',
                       maxLines: 1,
