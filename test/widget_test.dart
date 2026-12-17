@@ -103,44 +103,46 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('unknown routes provide a working path back to Home', (
-    tester,
-  ) async {
-    final router = buildAppRouter(initialLocation: '/not-a-real-page');
-    addTearDown(router.dispose);
+  testWidgets(
+    'unknown routes provide a working path back to Home',
+    (tester) async {
+      final router = buildAppRouter(initialLocation: '/not-a-real-page');
+      addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [supabaseClientProvider.overrideWithValue(null)],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await _pumpReady(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [supabaseClientProvider.overrideWithValue(null)],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await _pumpReady(tester);
 
-    expect(find.text('Page not found'), findsOneWidget);
+      expect(find.text('Page not found'), findsOneWidget);
 
-    await tester.tap(find.text('Back to Feed'));
-    await _pumpReady(tester);
+      await tester.tap(find.text('Back to Feed'));
+      await _pumpReady(tester);
 
-    expect(find.text('Your developer circle'), findsOneWidget);
-  });
+      expect(find.text('Your developer circle'), findsOneWidget);
+    },
+  );
 
-  testWidgets('auth screen presents email sign-in and account creation', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [supabaseClientProvider.overrideWithValue(null)],
-        child: const MaterialApp(home: SignInScreen()),
-      ),
-    );
-    await _pumpReady(tester);
+  testWidgets(
+    'auth screen presents email sign-in and account creation',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [supabaseClientProvider.overrideWithValue(null)],
+          child: const MaterialApp(home: SignInScreen()),
+        ),
+      );
+      await _pumpReady(tester);
 
-    expect(find.text('Welcome back.'), findsOneWidget);
-    expect(find.text('Email address'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Create account'), findsOneWidget);
-  });
+      expect(find.text('Welcome back.'), findsOneWidget);
+      expect(find.text('Email address'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
+      expect(find.text('Create account'), findsOneWidget);
+    },
+  );
 
   test('light and dark themes use the bundled Lato family', () {
     expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Lato');
