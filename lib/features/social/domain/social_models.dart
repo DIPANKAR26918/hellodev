@@ -255,35 +255,6 @@ class SocialComment {
   }
 }
 
-class CreatorTopic {
-  const CreatorTopic({
-    required this.id,
-    required this.slug,
-    required this.label,
-    required this.sortOrder,
-    required this.isFollowed,
-  });
-
-  final String id;
-  final String slug;
-  final String label;
-  final int sortOrder;
-  final bool isFollowed;
-
-  factory CreatorTopic.fromMap(
-    Map<String, dynamic> map, {
-    required bool isFollowed,
-  }) {
-    return CreatorTopic(
-      id: map['id'] as String,
-      slug: map['slug'] as String,
-      label: map['label'] as String,
-      sortOrder: map['sort_order'] as int? ?? 0,
-      isFollowed: isFollowed,
-    );
-  }
-}
-
 class FeedPreferences {
   const FeedPreferences({
     required this.defaultFeedMode,
