@@ -10,11 +10,8 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
   static const notificationsRoute = 'notifications';
   static const conversation = 'conversation/:conversationId';
-  static const notifications = '/notifications';
-  static const conversation = 'conversation/:conversationId';
 
   static String storyViewerPath(String storyId) => '/story/$storyId';
-  static String conversationPath(String id) => '/inbox/conversation/$id';
   static String conversationPath(String conversationId) =>
       '/inbox/conversation/$conversationId';
 
