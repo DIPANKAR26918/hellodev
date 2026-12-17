@@ -139,7 +139,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     maxLength: 500,
                     onChanged: (value) => _altTexts[index] = value,
                     decoration: InputDecoration(
-                      labelText: 'Alt text · ' + _media[index].name,
+                      labelText: 'Alt text · ${_media[index].name}',
                       hintText: 'Describe what appears in this media.',
                       counterText: '',
                     ),
@@ -170,7 +170,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   label: Text(
                     _coverFile == null
                         ? 'Choose Reel cover image'
-                        : 'Cover: ' + _coverFile!.name,
+                        : 'Cover: ${_coverFile!.name}',
                   ),
                 ),
                 if (_coverFile != null)
@@ -261,8 +261,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   onChanged: _publishing
                       ? null
                       : (value) {
-                          if (value != null)
+                          if (value != null) {
                             setState(() => _visibility = value);
+                          }
                         },
                 ),
                 const SizedBox(height: 14),
@@ -295,7 +296,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'Uploading ' + (_progress * 100).round().toString() + '%',
+                  'Uploading ${(_progress * 100).round()}%',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -390,8 +391,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           break;
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showMessage('Could not open media picker. Please try again.');
+      }
     }
   }
 
@@ -482,8 +484,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       );
       context.go(AppRoutes.feed);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showMessage('Could not publish. Check your connection and try again.');
+      }
     } finally {
       if (mounted) {
         setState(() {
