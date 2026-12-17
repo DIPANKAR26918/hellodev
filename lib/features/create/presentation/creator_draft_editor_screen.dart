@@ -492,6 +492,14 @@ class _MediaInfo extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
+                      if (item.captionTracks.isNotEmpty)
+                        Text(
+                          '${item.captionTracks.length} timed subtitle cues',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       if (item.transcript.isNotEmpty)
                         Text(
                           'Transcript: ${item.transcript}',
