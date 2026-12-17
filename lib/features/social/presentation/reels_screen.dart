@@ -133,6 +133,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   int _reposts = 0;
   bool _busy = false;
   String? _activeCaption;
+  bool _captionsEnabled = true;
 
   SocialMediaItem? get _video {
     for (final media in widget.post.media) {
@@ -181,7 +182,9 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   void _updateActiveCaption() {
     final positionMs = _controller?.value.position.inMilliseconds ?? 0;
     String? nextCaption;
-    for (final cue in _video?.captionTracks ?? const <SocialCaptionCue>[]) {
+    for (final cue in _captionsEnabled
+        ? (_video?.captionTracks ?? const <SocialCaptionCue>[])
+        : const <SocialCaptionCue>[]) {
       if (positionMs >= cue.startMs && positionMs < cue.endMs) {
         nextCaption = cue.text;
         break;
@@ -302,6 +305,22 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                 label: _muted ? 'Muted' : 'Sound',
                 onTap: _toggleMute,
               ),
+              if (_video?.captionTracks.isNotEmpty == true) ...[
+                const SizedBox(height: 20),
+                _ReelAction(
+                  icon: _captionsEnabled
+                      ? Icons.closed_caption_rounded
+                      : Icons.closed_caption_off_rounded,
+                  label: 'CC',
+                  active: _captionsEnabled,
+                  onTap: () {
+                    setState(() => _captionsEnabled = !_captionsEnabled);
+                    if (!_captionsEnabled) {
+                      setState(() => _activeCaption = null);
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ),
