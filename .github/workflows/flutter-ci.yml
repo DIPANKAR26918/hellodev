@@ -44,9 +44,10 @@ jobs:
 
       - name: Format Dart sources and restore the standard workflow
         run: |
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
           dart format lib test
-          git fetch origin main
-          git checkout FETCH_HEAD -- .github/workflows/flutter-ci.yml
+          git checkout origin/main -- .github/workflows/flutter-ci.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lib .github/workflows/flutter-ci.yml
