@@ -39,12 +39,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
               ),
               SliverToBoxAdapter(child: _StoriesSection(stories: stories)),
-              SliverToBoxAdapter(
-                child: _FeedModeSelector(
-                  followingOnly: _followingOnly,
-                  onChanged: (value) => setState(() => _followingOnly = value),
-                ),
-              ),
               reels.when(
                 loading: () =>
                     const SliverToBoxAdapter(child: SizedBox(height: 4)),
@@ -55,6 +49,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     : SliverToBoxAdapter(
                         child: _ReelsSpotlight(posts: items.take(8).toList()),
                       ),
+              ),
+              SliverToBoxAdapter(
+                child: _FeedModeSelector(
+                  followingOnly: _followingOnly,
+                  onChanged: (value) => setState(() => _followingOnly = value),
+                ),
               ),
               SliverToBoxAdapter(
                 child: _SectionHeading(
