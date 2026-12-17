@@ -521,9 +521,9 @@ class _FeedEmptyState extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 7),
               Text(
@@ -535,10 +535,7 @@ class _FeedEmptyState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-              FilledButton(
-                onPressed: onAction,
-                child: Text(actionLabel),
-              ),
+              FilledButton(onPressed: onAction, child: Text(actionLabel)),
             ],
           ),
         ),
