@@ -41,6 +41,7 @@ class ProfileRepository {
     required String? githubUrl,
     required String? websiteUrl,
     required List<String> techStack,
+    required bool isPrivate,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -56,6 +57,7 @@ class ProfileRepository {
           'github_url': githubUrl,
           'website_url': websiteUrl,
           'tech_stack': techStack,
+          'is_private': isPrivate,
         })
         .eq('id', userId)
         .select()

@@ -4,32 +4,43 @@ import 'package:go_router/go_router.dart';
 import '../router/app_routes.dart';
 
 class AppShell extends StatelessWidget {
-  const AppShell({required this.navigationShell, super.key});
+  const AppShell({
+    required this.navigationShell,
+    this.isImmersive = false,
+    super.key,
+  });
 
   static const _wideLayoutBreakpoint = 840.0;
+  static const _reelsBranchIndex = 3;
 
   final StatefulNavigationShell navigationShell;
+  final bool isImmersive;
 
   static const _items = <_NavigationItem>[
     _NavigationItem(
-      label: 'Feed',
+      label: 'Home',
       icon: Icons.home_outlined,
       selectedIcon: Icons.home_rounded,
     ),
     _NavigationItem(
       label: 'Explore',
-      icon: Icons.explore_outlined,
-      selectedIcon: Icons.explore_rounded,
+      icon: Icons.search_rounded,
+      selectedIcon: Icons.search_rounded,
     ),
     _NavigationItem(
       label: 'Create',
-      icon: Icons.add_circle_outline_rounded,
-      selectedIcon: Icons.add_circle_rounded,
+      icon: Icons.add_box_outlined,
+      selectedIcon: Icons.add_box_rounded,
+    ),
+    _NavigationItem(
+      label: 'Reels',
+      icon: Icons.play_circle_outline_rounded,
+      selectedIcon: Icons.play_circle_fill_rounded,
     ),
     _NavigationItem(
       label: 'Inbox',
-      icon: Icons.forum_outlined,
-      selectedIcon: Icons.forum_rounded,
+      icon: Icons.send_outlined,
+      selectedIcon: Icons.send_rounded,
     ),
     _NavigationItem(
       label: 'Profile',
@@ -42,86 +53,108 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useNavigationRail = constraints.maxWidth >= _wideLayoutBreakpoint;
+        final immersive =
+            isImmersive || navigationShell.currentIndex == _reelsBranchIndex;
+        final useNavigationRail =
+            !immersive && constraints.maxWidth >= _wideLayoutBreakpoint;
 
         return Scaffold(
-          appBar: AppBar(
-            toolbarHeight: 66,
-            titleSpacing: useNavigationRail ? 28 : 18,
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const _BrandMark(),
-                const SizedBox(width: 11),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'HelloDev',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
+          appBar: immersive
+              ? null
+              : AppBar(
+                  toolbarHeight: 66,
+                  titleSpacing: useNavigationRail ? 28 : 18,
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _BrandMark(),
+                      const SizedBox(width: 11),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'HelloDev',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                          Text(
+                            'A social space for builders',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      'A social space for builders',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.05,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            actions: [
-              if (useNavigationRail)
-                Padding(
-                  padding: const EdgeInsets.only(right: 24),
-                  child: FilledButton.icon(
-                    onPressed: () => context.go(AppRoutes.create),
-                    icon: const Icon(Icons.add_rounded, size: 19),
-                    label: const Text('Create post'),
+                    ],
                   ),
-                )
-              else ...[
-                IconButton(
-                  tooltip: 'Create a post',
-                  onPressed: () => context.go(AppRoutes.create),
-                  icon: const Icon(Icons.add_box_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Your profile',
-                  onPressed: () => context.go(AppRoutes.profile),
-                  icon: const Icon(Icons.account_circle_outlined),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(
-                height: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-          ),
-          body: useNavigationRail
-              ? Row(
-                  children: [
-                    _buildNavigationRail(constraints.maxWidth),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
+                  actions: [
+                    if (useNavigationRail) ...[
+                      IconButton(
+                        tooltip: 'Activity',
+                        onPressed: () => context.go(AppRoutes.notifications),
+                        icon: const Icon(Icons.notifications_none_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Messages',
+                        onPressed: () => context.go(AppRoutes.inbox),
+                        icon: const Icon(Icons.send_outlined),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, right: 24),
+                        child: FilledButton.icon(
+                          onPressed: () => context.go(AppRoutes.create),
+                          icon: const Icon(Icons.add_rounded, size: 19),
+                          label: const Text('Create'),
+                        ),
+                      ),
+                    ] else ...[
+                      IconButton(
+                        tooltip: 'Activity',
+                        onPressed: () => context.go(AppRoutes.notifications),
+                        icon: const Icon(Icons.notifications_none_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Messages',
+                        onPressed: () => context.go(AppRoutes.inbox),
+                        icon: const Icon(Icons.send_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Create',
+                        onPressed: () => context.go(AppRoutes.create),
+                        icon: const Icon(Icons.add_box_outlined),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(
+                      height: 1,
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
-                    Expanded(child: navigationShell),
-                  ],
-                )
-              : navigationShell,
-          bottomNavigationBar: useNavigationRail ? null : _buildNavigationBar(),
+                  ),
+                ),
+          body: immersive
+              ? navigationShell
+              : useNavigationRail
+                  ? Row(
+                      children: [
+                        _buildNavigationRail(constraints.maxWidth),
+                        VerticalDivider(
+                          width: 1,
+                          thickness: 1,
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                        Expanded(child: navigationShell),
+                      ],
+                    )
+                  : navigationShell,
+          bottomNavigationBar:
+              immersive || useNavigationRail ? null : _buildNavigationBar(),
         );
       },
     );

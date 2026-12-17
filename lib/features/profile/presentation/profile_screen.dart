@@ -269,6 +269,26 @@ class _ProfileHero extends StatelessWidget {
               height: 1.6,
             ),
           ),
+          if (profile.isPrivate) ...[
+            const SizedBox(height: 13),
+            Row(
+              children: [
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  'Private account',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.86),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 19),
           OutlinedButton.icon(
             onPressed: () => context.go(AppRoutes.editProfile),

@@ -1,0 +1,194 @@
+enum SocialMediaType { image, video }
+
+enum SocialPostFormat { post, reel }
+
+class SocialMediaItem {
+  const SocialMediaItem({
+    required this.id,
+    required this.storagePath,
+    required this.mediaType,
+    required this.url,
+    this.thumbnailUrl,
+    this.width,
+    this.height,
+    this.durationSeconds,
+  });
+
+  final String id;
+  final String storagePath;
+  final SocialMediaType mediaType;
+  final String url;
+  final String? thumbnailUrl;
+  final int? width;
+  final int? height;
+  final double? durationSeconds;
+
+  factory SocialMediaItem.fromMap(
+    Map<String, dynamic> map, {
+    required String url,
+    String? thumbnailUrl,
+  }) {
+    return SocialMediaItem(
+      id: map['id'] as String,
+      storagePath: map['storage_path'] as String,
+      mediaType: map['media_type'] == 'video'
+          ? SocialMediaType.video
+          : SocialMediaType.image,
+      url: url,
+      thumbnailUrl: thumbnailUrl,
+      width: map['width'] as int?,
+      height: map['height'] as int?,
+      durationSeconds: (map['duration_seconds'] as num?)?.toDouble(),
+    );
+  }
+}
+
+class SocialPost {
+  const SocialPost({
+    required this.id,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorDisplayName,
+    required this.authorAvatarUrl,
+    required this.format,
+    required this.postType,
+    required this.title,
+    required this.caption,
+    required this.media,
+    required this.likesCount,
+    required this.commentsCount,
+    required this.repostsCount,
+    required this.viewsCount,
+    required this.isLiked,
+    required this.isSaved,
+    required this.isReposted,
+    required this.isFollowing,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String authorId;
+  final String authorUsername;
+  final String authorDisplayName;
+  final String? authorAvatarUrl;
+  final SocialPostFormat format;
+  final String postType;
+  final String? title;
+  final String caption;
+  final List<SocialMediaItem> media;
+  final int likesCount;
+  final int commentsCount;
+  final int repostsCount;
+  final int viewsCount;
+  final bool isLiked;
+  final bool isSaved;
+  final bool isReposted;
+  final bool isFollowing;
+  final DateTime createdAt;
+
+  bool get isVideo => media.any((item) => item.mediaType == SocialMediaType.video);
+}
+
+class SocialStory {
+  const SocialStory({
+    required this.id,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorDisplayName,
+    required this.authorAvatarUrl,
+    required this.mediaType,
+    required this.mediaUrl,
+    required this.caption,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.isViewed,
+  });
+
+  final String id;
+  final String authorId;
+  final String authorUsername;
+  final String authorDisplayName;
+  final String? authorAvatarUrl;
+  final SocialMediaType mediaType;
+  final String mediaUrl;
+  final String caption;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final bool isViewed;
+}
+
+class SocialComment {
+  const SocialComment({
+    required this.id,
+    required this.postId,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorDisplayName,
+    required this.authorAvatarUrl,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String postId;
+  final String authorId;
+  final String authorUsername;
+  final String authorDisplayName;
+  final String? authorAvatarUrl;
+  final String body;
+  final DateTime createdAt;
+
+  factory SocialComment.fromMap(Map<String, dynamic> map) {
+    final rawAuthor = map['author'];
+    final author = rawAuthor is Map
+        ? Map<String, dynamic>.from(rawAuthor)
+        : const <String, dynamic>{};
+
+    return SocialComment(
+      id: map['id'] as String,
+      postId: map['post_id'] as String,
+      authorId: map['author_id'] as String,
+      authorUsername: (author['username'] as String?) ?? 'developer',
+      authorDisplayName: (author['display_name'] as String?) ?? 'Developer',
+      authorAvatarUrl: author['avatar_url'] as String?,
+      body: map['body'] as String? ?? '',
+      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal()
+          ?? DateTime.now(),
+    );
+  }
+}
+
+class SocialCreator {
+  const SocialCreator({
+    required this.id,
+    required this.username,
+    required this.displayName,
+    required this.bio,
+    required this.avatarUrl,
+    required this.isPrivate,
+    required this.isFollowing,
+  });
+
+  final String id;
+  final String username;
+  final String displayName;
+  final String bio;
+  final String? avatarUrl;
+  final bool isPrivate;
+  final bool isFollowing;
+
+  factory SocialCreator.fromMap(
+    Map<String, dynamic> map, {
+    required bool isFollowing,
+  }) {
+    return SocialCreator(
+      id: map['id'] as String,
+      username: map['username'] as String? ?? 'developer',
+      displayName: map['display_name'] as String? ?? 'Developer',
+      bio: map['bio'] as String? ?? '',
+      avatarUrl: map['avatar_url'] as String?,
+      isPrivate: map['is_private'] as bool? ?? false,
+      isFollowing: isFollowing,
+    );
+  }
+}

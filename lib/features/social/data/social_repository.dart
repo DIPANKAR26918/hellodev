@@ -1,0 +1,665 @@
+import 'dart:async';
+
+import 'package:cross_file/cross_file.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tusc/tusc.dart';
+
+import '../../../core/config/app_config.dart';
+import '../domain/social_models.dart';
+
+class SocialRepository {
+  SocialRepository(this._client);
+
+  static const mediaBucket = 'hellodev-media';
+  static const maxPostMedia = 10;
+  static const maxMediaBytes = 100 * 1024 * 1024;
+  static const tusChunkSize = 6 * 1024 * 1024;
+  static const _signedUrlLifetimeSeconds = 3600;
+
+  final SupabaseClient _client;
+
+  String? get currentUserId => _client.auth.currentUser?.id;
+  String? get _userId => currentUserId;
+
+  Future<List<SocialPost>> fetchPosts({
+    bool followingOnly = false,
+    String? format,
+    bool popular = false,
+    int limit = 30,
+  }) async {
+    final userId = _userId;
+    if (userId == null) return const [];
+
+    final followedIds = await _fetchFollowingIds(userId);
+    dynamic query = _client
+        .from('posts')
+        .select(
+          'id, author_id, post_type, post_format, visibility, title, body, '
+          'likes_count, comments_count, reposts_count, views_count, created_at, '
+          'author:profiles!posts_author_id_fkey('
+          'id, username, display_name, avatar_url), '
+          'media:post_media('
+          'id, storage_path, media_type, thumbnail_path, width, height, '
+          'duration_seconds, sort_order)',
+        );
+
+    if (format != null) query = query.eq('post_format', format);
+    if (followingOnly) {
+      final authors = <String>{userId, ...followedIds}.toList(growable: false);
+      query = query.inFilter('author_id', authors);
+    }
+
+    if (popular) {
+      query = query
+          .order('likes_count', ascending: false)
+          .order('created_at', ascending: false);
+    } else {
+      query = query.order('created_at', ascending: false);
+    }
+
+    final rows = await query.limit(limit);
+    if (rows.isEmpty) return const [];
+
+    final postIds = rows.map((row) => row['id'] as String).toList(growable: false);
+    final likedIds = await _fetchPostIds(
+      table: 'post_likes',
+      column: 'post_id',
+      userColumn: 'user_id',
+      userId: userId,
+      postIds: postIds,
+    );
+    final savedIds = await _fetchPostIds(
+      table: 'post_saves',
+      column: 'post_id',
+      userColumn: 'user_id',
+      userId: userId,
+      postIds: postIds,
+    );
+    final repostedIds = await _fetchPostIds(
+      table: 'post_reposts',
+      column: 'post_id',
+      userColumn: 'user_id',
+      userId: userId,
+      postIds: postIds,
+    );
+
+    return Future.wait(rows.map((rawRow) async {
+      final row = Map<String, dynamic>.from(rawRow);
+      final authorValue = row['author'];
+      final author = authorValue is Map
+          ? Map<String, dynamic>.from(authorValue)
+          : const <String, dynamic>{};
+      final rawMedia = row['media'];
+      final mediaRows = rawMedia is List
+          ? rawMedia.map((item) => Map<String, dynamic>.from(item as Map)).toList()
+          : <Map<String, dynamic>>[];
+
+      mediaRows.sort(
+        (a, b) => (a['sort_order'] as int? ?? 0)
+            .compareTo(b['sort_order'] as int? ?? 0),
+      );
+
+      final media = await Future.wait(mediaRows.map((item) async {
+        final path = item['storage_path'] as String;
+        final url = await _signedUrl(path);
+        final thumbnailPath = item['thumbnail_path'] as String?;
+        final thumbnailUrl = thumbnailPath == null
+            ? null
+            : await _signedUrl(thumbnailPath);
+
+        return SocialMediaItem.fromMap(
+          item,
+          url: url,
+          thumbnailUrl: thumbnailUrl,
+        );
+      }));
+
+      final authorId = row['author_id'] as String;
+      return SocialPost(
+        id: row['id'] as String,
+        authorId: authorId,
+        authorUsername: author['username'] as String? ?? 'developer',
+        authorDisplayName: author['display_name'] as String? ?? 'Developer',
+        authorAvatarUrl: author['avatar_url'] as String?,
+        format: row['post_format'] == 'reel'
+            ? SocialPostFormat.reel
+            : SocialPostFormat.post,
+        postType: row['post_type'] as String? ?? 'project_showcase',
+        title: row['title'] as String?,
+        caption: row['body'] as String? ?? '',
+        media: media,
+        likesCount: row['likes_count'] as int? ?? 0,
+        commentsCount: row['comments_count'] as int? ?? 0,
+        repostsCount: row['reposts_count'] as int? ?? 0,
+        viewsCount: row['views_count'] as int? ?? 0,
+        isLiked: likedIds.contains(row['id']),
+        isSaved: savedIds.contains(row['id']),
+        isReposted: repostedIds.contains(row['id']),
+        isFollowing: authorId == userId || followedIds.contains(authorId),
+        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal()
+            ?? DateTime.now(),
+      );
+    }));
+  }
+
+  Future<List<SocialPost>> fetchReels({bool popular = false}) {
+    return fetchPosts(format: 'reel', popular: popular, limit: 40);
+  }
+
+  Future<List<SocialStory>> fetchStories() async {
+    final userId = _userId;
+    if (userId == null) return const [];
+
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await _client
+        .from('stories')
+        .select(
+          'id, author_id, storage_path, media_type, caption, created_at, '
+          'expires_at, author:profiles!stories_author_id_fkey('
+          'id, username, display_name, avatar_url)',
+        )
+        .gt('expires_at', now)
+        .order('created_at', ascending: true)
+        .limit(100);
+
+    if (rows.isEmpty) return const [];
+
+    final storyIds = rows.map((row) => row['id'] as String).toList(growable: false);
+    final viewedRows = await _client
+        .from('story_views')
+        .select('story_id')
+        .eq('viewer_id', userId)
+        .inFilter('story_id', storyIds);
+    final viewedIds = viewedRows.map((row) => row['story_id'] as String).toSet();
+
+    return Future.wait(rows.map((rawRow) async {
+      final row = Map<String, dynamic>.from(rawRow);
+      final authorValue = row['author'];
+      final author = authorValue is Map
+          ? Map<String, dynamic>.from(authorValue)
+          : const <String, dynamic>{};
+      final path = row['storage_path'] as String;
+
+      return SocialStory(
+        id: row['id'] as String,
+        authorId: row['author_id'] as String,
+        authorUsername: author['username'] as String? ?? 'developer',
+        authorDisplayName: author['display_name'] as String? ?? 'Developer',
+        authorAvatarUrl: author['avatar_url'] as String?,
+        mediaType: row['media_type'] == 'video'
+            ? SocialMediaType.video
+            : SocialMediaType.image,
+        mediaUrl: await _signedUrl(path),
+        caption: row['caption'] as String? ?? '',
+        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal()
+            ?? DateTime.now(),
+        expiresAt: DateTime.tryParse(row['expires_at'] as String? ?? '')?.toLocal()
+            ?? DateTime.now(),
+        isViewed: viewedIds.contains(row['id']),
+      );
+    }));
+  }
+
+  Future<List<SocialComment>> fetchComments(String postId) async {
+    final rows = await _client
+        .from('post_comments')
+        .select(
+          'id, post_id, author_id, body, created_at, '
+          'author:profiles!post_comments_author_id_fkey('
+          'id, username, display_name, avatar_url)',
+        )
+        .eq('post_id', postId)
+        .order('created_at', ascending: true)
+        .limit(100);
+
+    return rows
+        .map((row) => SocialComment.fromMap(Map<String, dynamic>.from(row)))
+        .toList(growable: false);
+  }
+
+  Future<List<SocialCreator>> searchCreators(String query) async {
+    final userId = _userId;
+    if (userId == null || query.trim().isEmpty) return const [];
+
+    final safeQuery = query.trim().replaceAll('%', r'\%').replaceAll('_', r'\_');
+    final rows = await _client
+        .from('profiles')
+        .select('id, username, display_name, bio, avatar_url, is_private')
+        .ilike('username', '%$safeQuery%')
+        .neq('id', userId)
+        .limit(30);
+
+    if (rows.isEmpty) return const [];
+
+    final ids = rows.map((row) => row['id'] as String).toList(growable: false);
+    final following = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId)
+        .eq('status', 'accepted')
+        .inFilter('following_id', ids);
+    final followingIds =
+        following.map((row) => row['following_id'] as String).toSet();
+
+    return rows.map((row) {
+      return SocialCreator.fromMap(
+        Map<String, dynamic>.from(row),
+        isFollowing: followingIds.contains(row['id']),
+      );
+    }).toList(growable: false);
+  }
+
+  Future<void> publishPost({
+    required String caption,
+    required List<XFile> mediaFiles,
+    required String format,
+    required void Function(double progress) onProgress,
+    String postType = 'project_showcase',
+    String? title,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before publishing.');
+    }
+    if (format != 'post' && format != 'reel') {
+      throw ArgumentError.value(format, 'format');
+    }
+    if (caption.trim().isEmpty && mediaFiles.isEmpty) {
+      throw ArgumentError('Add text or media before publishing a post.');
+    }
+    if (mediaFiles.length > maxPostMedia) {
+      throw ArgumentError('A post can contain at most $maxPostMedia media items.');
+    }
+    if (format == 'reel' &&
+        (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
+      throw ArgumentError('A reel must contain one video.');
+    }
+
+    final mediaPaths = <String>[];
+    try {
+      for (var i = 0; i < mediaFiles.length; i++) {
+        final path = await _uploadMedia(
+          mediaFiles[i],
+          folder: format == 'reel' ? 'reels' : 'posts',
+          onProgress: (fileProgress) {
+            final total = mediaFiles.isEmpty ? 1 : mediaFiles.length;
+            onProgress((i + fileProgress) / total);
+          },
+        );
+        mediaPaths.add(path);
+      }
+
+      final row = await _client.from('posts').insert({
+        'author_id': userId,
+        'post_type': postType,
+        'post_format': format,
+        'title': _trimToNull(title),
+        'body': caption.trim(),
+        'visibility': 'public',
+      }).select('id').single();
+
+      final postId = row['id'] as String;
+      if (mediaPaths.isNotEmpty) {
+        try {
+          await _client.from('post_media').insert([
+            for (var i = 0; i < mediaPaths.length; i++)
+              {
+                'post_id': postId,
+                'storage_path': mediaPaths[i],
+                'media_type': _isVideo(mediaFiles[i]) ? 'video' : 'image',
+                'sort_order': i,
+              },
+          ]);
+        } catch (_) {
+          await _client.from('posts').delete().eq('id', postId);
+          rethrow;
+        }
+      }
+      onProgress(1);
+    } catch (_) {
+      if (mediaPaths.isNotEmpty) {
+        await _client.storage.from(mediaBucket).remove(mediaPaths);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> publishStory({
+    required XFile mediaFile,
+    required String caption,
+    required void Function(double progress) onProgress,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before publishing a story.');
+    }
+
+    final path = await _uploadMedia(
+      mediaFile,
+      folder: 'stories',
+      onProgress: onProgress,
+    );
+
+    try {
+      await _client.from('stories').insert({
+        'author_id': userId,
+        'storage_path': path,
+        'media_type': _isVideo(mediaFile) ? 'video' : 'image',
+        'caption': caption.trim(),
+      });
+      onProgress(1);
+    } catch (_) {
+      await _client.storage.from(mediaBucket).remove([path]);
+      rethrow;
+    }
+  }
+
+  Future<void> toggleLike(String postId, {required bool currentlyLiked}) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to like posts.');
+
+    if (currentlyLiked) {
+      await _client
+          .from('post_likes')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', userId);
+    } else {
+      await _client.from('post_likes').insert({
+        'post_id': postId,
+        'user_id': userId,
+      });
+    }
+  }
+
+  Future<void> toggleSave(String postId, {required bool currentlySaved}) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to save posts.');
+
+    if (currentlySaved) {
+      await _client
+          .from('post_saves')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', userId);
+    } else {
+      await _client.from('post_saves').insert({
+        'post_id': postId,
+        'user_id': userId,
+      });
+    }
+  }
+
+  Future<void> toggleRepost(String postId, {required bool currentlyReposted}) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to repost.');
+
+    if (currentlyReposted) {
+      await _client
+          .from('post_reposts')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', userId);
+    } else {
+      await _client.from('post_reposts').insert({
+        'post_id': postId,
+        'user_id': userId,
+      });
+    }
+  }
+
+  Future<void> addComment(String postId, String body) async {
+    final userId = _userId;
+    final trimmed = body.trim();
+    if (userId == null) throw const AuthException('Sign in to comment.');
+    if (trimmed.isEmpty || trimmed.length > 1000) {
+      throw ArgumentError('Comments must contain 1–1000 characters.');
+    }
+
+    await _client.from('post_comments').insert({
+      'post_id': postId,
+      'author_id': userId,
+      'body': trimmed,
+    });
+  }
+
+  Future<String> toggleFollow(String targetUserId) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to follow creators.');
+    if (targetUserId == userId) return 'self';
+
+    // Delete either an accepted follow or a pending private-account request.
+    final existing = await _client
+        .from('follows')
+        .select('status')
+        .eq('follower_id', userId)
+        .eq('following_id', targetUserId)
+        .maybeSingle();
+
+    if (existing != null) {
+      await _client
+          .from('follows')
+          .delete()
+          .eq('follower_id', userId)
+          .eq('following_id', targetUserId);
+      return 'none';
+    }
+
+    final profile = await _client
+        .from('profiles')
+        .select('is_private')
+        .eq('id', targetUserId)
+        .single();
+    final isPrivate = profile['is_private'] as bool? ?? false;
+
+    await _client.from('follows').insert({
+      'follower_id': userId,
+      'following_id': targetUserId,
+      'status': isPrivate ? 'pending' : 'accepted',
+    });
+    return isPrivate ? 'pending' : 'accepted';
+  }
+
+  Future<void> markStoryViewed(String storyId) async {
+    final userId = _userId;
+    if (userId == null) return;
+
+    final existing = await _client
+        .from('story_views')
+        .select('story_id')
+        .eq('story_id', storyId)
+        .eq('viewer_id', userId)
+        .maybeSingle();
+    if (existing != null) return;
+
+    await _client.from('story_views').insert({
+      'story_id': storyId,
+      'viewer_id': userId,
+    });
+  }
+
+  Future<void> submitPostReport(String postId, String reason) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to report content.');
+
+    await _client.from('content_reports').insert({
+      'reporter_id': userId,
+      'target_type': 'post',
+      'target_id': postId,
+      'reason': reason,
+    });
+  }
+
+  Future<void> blockUser(String targetUserId) async {
+    final userId = _userId;
+    if (userId == null) throw const AuthException('Sign in to block accounts.');
+    if (targetUserId == userId) return;
+
+    await _client.from('user_blocks').insert({
+      'blocker_id': userId,
+      'blocked_id': targetUserId,
+    });
+  }
+
+  Future<List<String>> _fetchFollowingIds(String userId) async {
+    final rows = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId)
+        .eq('status', 'accepted')
+        .limit(500);
+    return rows.map((row) => row['following_id'] as String).toList();
+  }
+
+  Future<Set<String>> _fetchPostIds({
+    required String table,
+    required String column,
+    required String userColumn,
+    required String userId,
+    required List<String> postIds,
+  }) async {
+    if (postIds.isEmpty) return const {};
+    final rows = await _client
+        .from(table)
+        .select(column)
+        .eq(userColumn, userId)
+        .inFilter(column, postIds);
+    return rows.map((row) => row[column] as String).toSet();
+  }
+
+  Future<String> _signedUrl(String path) {
+    return _client.storage
+        .from(mediaBucket)
+        .createSignedUrl(path, _signedUrlLifetimeSeconds);
+  }
+
+  Future<String> _uploadMedia(
+    XFile file, {
+    required String folder,
+    required void Function(double progress) onProgress,
+  }) async {
+    final userId = _userId;
+    final session = _client.auth.currentSession;
+    if (userId == null || session == null) {
+      throw const AuthException('Your session expired. Sign in again.');
+    }
+
+    final size = await file.length();
+    if (size <= 0 || size > maxMediaBytes) {
+      throw ArgumentError('Media must be between 1 byte and 100 MB.');
+    }
+
+    final mimeType = file.mimeType ?? _mimeTypeFromName(file.name);
+    final extension = _extensionFromName(file.name, mimeType);
+    final objectName =
+        '$userId/$folder/${DateTime.now().microsecondsSinceEpoch}.$extension';
+
+    if (size <= tusChunkSize) {
+      final bytes = await file.readAsBytes();
+      final storedPath = await _client.storage.from(mediaBucket).uploadBinary(
+            objectName,
+            bytes,
+            fileOptions: FileOptions(
+              contentType: mimeType,
+              cacheControl: '3600',
+              upsert: false,
+            ),
+          );
+      onProgress(1);
+      return storedPath;
+    }
+
+    final projectRef = Uri.parse(AppConfig.supabaseUrl).host.split('.').first;
+    final endpoint =
+        'https://$projectRef.storage.supabase.co/storage/v1/upload/resumable';
+    final client = TusClient(
+      url: endpoint,
+      file: file,
+      chunkSize: tusChunkSize,
+      headers: {
+        'Authorization': 'Bearer ${session.accessToken}',
+        'apikey': AppConfig.supabasePublishableKey,
+        'x-upsert': 'false',
+      },
+      metadata: {
+        'bucketName': mediaBucket,
+        'objectName': objectName,
+        'contentType': mimeType,
+        'cacheControl': '3600',
+      },
+    );
+
+    final completer = Completer<void>();
+    await client.startUpload(
+      onProgress: (count, total, response) {
+        onProgress(total <= 0 ? 0 : (count / total).clamp(0, 1).toDouble());
+      },
+      onComplete: (response) {
+        if (!completer.isCompleted) {
+          if (response.statusCode >= 200 && response.statusCode < 300) {
+            completer.complete();
+          } else {
+            completer.completeError(
+              StateError('Video upload failed with status ${response.statusCode}.'),
+            );
+          }
+        }
+      },
+      onTimeout: () {
+        if (!completer.isCompleted) {
+          completer.completeError(TimeoutException('Video upload timed out.'));
+        }
+      },
+      onError: (error) {
+        if (!completer.isCompleted) {
+          completer.completeError(StateError(error.toString()));
+        }
+      },
+    );
+    await completer.future;
+    return objectName;
+  }
+
+  bool _isVideo(XFile file) {
+    final mime = file.mimeType?.toLowerCase() ?? '';
+    final name = file.name.toLowerCase();
+    return mime.startsWith('video/') ||
+        name.endsWith('.mp4') ||
+        name.endsWith('.mov') ||
+        name.endsWith('.webm');
+  }
+
+  String _mimeTypeFromName(String fileName) {
+    final name = fileName.toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.gif')) return 'image/gif';
+    if (name.endsWith('.mp4')) return 'video/mp4';
+    if (name.endsWith('.mov')) return 'video/quicktime';
+    if (name.endsWith('.webm')) return 'video/webm';
+    return 'image/jpeg';
+  }
+
+  String _extensionFromName(String fileName, String mimeType) {
+    final name = fileName.trim();
+    final dot = name.lastIndexOf('.');
+    if (dot >= 0 && dot < name.length - 1) {
+      final extension = name.substring(dot + 1).toLowerCase();
+      if (RegExp(r'^[a-z0-9]{2,5}$').hasMatch(extension)) return extension;
+    }
+    return switch (mimeType) {
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      'image/gif' => 'gif',
+      'video/mp4' => 'mp4',
+      'video/quicktime' => 'mov',
+      'video/webm' => 'webm',
+      _ => 'jpg',
+    };
+  }
+
+  String? _trimToNull(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+}

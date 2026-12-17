@@ -8,6 +8,7 @@ class DeveloperProfile {
     required this.githubUrl,
     required this.websiteUrl,
     required this.techStack,
+    required this.isPrivate,
   });
 
   final String id;
@@ -18,6 +19,7 @@ class DeveloperProfile {
   final String? githubUrl;
   final String? websiteUrl;
   final List<String> techStack;
+  final bool isPrivate;
 
   factory DeveloperProfile.fromMap(Map<String, dynamic> map) {
     return DeveloperProfile(
@@ -31,6 +33,7 @@ class DeveloperProfile {
       techStack: (map['tech_stack'] as List<dynamic>? ?? const [])
           .map((item) => item.toString())
           .toList(growable: false),
+      isPrivate: map['is_private'] as bool? ?? false,
     );
   }
 }
