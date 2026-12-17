@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../application/creator_tools_providers.dart';
+import '../../social/domain/social_models.dart';
+import 'creator_video_editor_screen.dart';
 
 class CreateScreen extends ConsumerStatefulWidget {
   const CreateScreen({super.key});
@@ -24,6 +26,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   List<XFile> _media = const [];
   List<String> _altTexts = const [];
   List<String> _transcripts = const [];
+  List<SocialCaptionCue> _captionTracks = const [];
   List<String> _selectedTopics = const [];
   XFile? _coverFile;
   String _visibility = 'public';
@@ -105,6 +108,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                           _media = const [];
                           _altTexts = const [];
                           _transcripts = const [];
+                          _captionTracks = const [];
                           _coverFile = null;
                           _selectedTopics = const [];
                         });
@@ -181,6 +185,24 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                           ? null
                           : () => setState(() => _coverFile = null),
                       child: const Text('Remove cover'),
+                    ),
+                  ),
+              ],
+              if (_mode == _CreateMode.reel && _media.length == 1) ...[
+                OutlinedButton.icon(
+                  onPressed: _publishing ? null : _editReelVideo,
+                  icon: const Icon(Icons.tune_rounded),
+                  label: const Text('Trim video & add subtitles'),
+                ),
+                if (_captionTracks.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      '${_captionTracks.length} timed subtitle cues added',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
               ],
@@ -377,6 +399,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             _media = [file];
             _altTexts = [''];
             _transcripts = [''];
+            _captionTracks = const [];
             _coverFile = null;
           });
           break;
@@ -397,6 +420,25 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     }
   }
 
+  Future<void> _editReelVideo() async {
+    if (_media.length != 1 || !_isVideo(_media.single)) {
+      _showMessage('Choose one video before opening the Reel editor.');
+      return;
+    }
+    final result = await context.push<CreatorVideoEditResult>(
+      AppRoutes.creatorVideoEditorPath(),
+      extra: CreatorVideoEditorArgs(
+        videoFile: _media.single,
+        captionTracks: _captionTracks,
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _media = [result.videoFile];
+      _captionTracks = result.captionTracks;
+    });
+  }
+
   Future<void> _chooseCover() async {
     final file = await _picker.pickImage(source: ImageSource.gallery);
     if (file == null || !mounted) return;
@@ -408,6 +450,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _media = [..._media]..removeAt(index);
       _altTexts = [..._altTexts]..removeAt(index);
       _transcripts = [..._transcripts]..removeAt(index);
+      if (_media.isEmpty) _captionTracks = const [];
     });
   }
 
@@ -463,6 +506,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           topicSlugs: _selectedTopics,
           altTexts: _altTexts,
           transcripts: _transcripts,
+          captionTracks: _mode == _CreateMode.reel
+              ? [_captionTracks]
+              : const <List<SocialCaptionCue>>[],
           visibility: _visibility,
           coverFile: _mode == _CreateMode.reel ? _coverFile : null,
           onProgress: (value) {
@@ -562,6 +608,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         topicSlugs: _selectedTopics,
         altTexts: _altTexts,
         transcripts: _transcripts,
+        captionTracks: _mode == _CreateMode.reel
+            ? [_captionTracks]
+            : const <List<SocialCaptionCue>>[],
         visibility: _visibility,
         coverFile: _mode == _CreateMode.reel ? _coverFile : null,
         scheduledAt: scheduledAt,
@@ -596,6 +645,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     _media = const [];
     _altTexts = const [];
     _transcripts = const [];
+    _captionTracks = const [];
     _selectedTopics = const [];
     _coverFile = null;
   }
