@@ -185,10 +185,12 @@ as $
 $;
 
 revoke all on function public.is_conversation_admin(uuid) from public, anon;
-revoke all on function public.can_manage_conversation_members(uuid) from public, anon;\nrevoke all on function public.can_send_to_conversation(uuid) from public, anon;
+revoke all on function public.can_manage_conversation_members(uuid) from public, anon;
+revoke all on function public.can_send_to_conversation(uuid) from public, anon;
 grant execute on function public.is_conversation_member(uuid) to authenticated;
 grant execute on function public.is_conversation_admin(uuid) to authenticated;
-grant execute on function public.can_manage_conversation_members(uuid) to authenticated;\ngrant execute on function public.can_send_to_conversation(uuid) to authenticated;
+grant execute on function public.can_manage_conversation_members(uuid) to authenticated;
+grant execute on function public.can_send_to_conversation(uuid) to authenticated;
 
 alter table public.conversations enable row level security;
 revoke all on table public.conversations from anon, authenticated;
@@ -482,7 +484,8 @@ begin
 end;
 $$;
 
-revoke all on function public.notify_follow_event() from public, anon, authenticated;\nrevoke all on function public.notify_follow_accepted() from public, anon, authenticated;
+revoke all on function public.notify_follow_event() from public, anon, authenticated;
+revoke all on function public.notify_follow_accepted() from public, anon, authenticated;
 revoke all on function public.notify_post_like() from public, anon, authenticated;
 revoke all on function public.notify_post_comment() from public, anon, authenticated;
 revoke all on function public.notify_post_repost() from public, anon, authenticated;
