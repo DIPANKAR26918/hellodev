@@ -198,7 +198,6 @@ class AppShell extends StatelessWidget {
       destinations: [
         for (final item in _items)
           NavigationRailDestination(
-            key: ValueKey('navigation-${item.label.toLowerCase()}'),
             icon: Icon(item.icon),
             selectedIcon: Icon(item.selectedIcon),
             label: Text(item.label),
