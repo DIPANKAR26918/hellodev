@@ -40,13 +40,17 @@ Explore starts with searchable creators and technology topics. Ranking should on
 - Reports are insert-only for users; report review belongs in a privileged moderation workflow, never the public client.
 - Media paths must begin with the authenticated user's UUID. Clients do not receive a public bucket URL or any service credential.
 
+## Delivered milestones
+
+**Messaging depth (v1):** image/video chat attachments, recipient delivery/read receipts, typing presence, message reactions, group membership controls, notification mute controls, spam limits and in-chat abuse reporting.
+
+**Creator tools (v1):** private drafts, topic tagging, custom Reel covers, alt text, optional video transcripts, scheduled publishing, retryable failed schedules and a creator insights view based on recorded post/engagement counters. Scheduled publishing is processed by a private `pg_cron` worker. Creator analytics deliberately do not report post impressions because post-view tracking is not yet implemented.
+
 ## Deliberate next milestones
 
-**Messaging depth:** media/file attachments, delivery receipts, typing presence, message reactions, group invitations and membership management, notification controls, spam limits and abuse reporting inside chats.
+**Creator tools (v2):** timeline-based video trimming, time-coded closed captions/subtitle tracks, deeper edit-media workflows and external cross-post integrations after their APIs and permissions are implemented.
 
-**Creator tools:** drafts, video trim/cover selection, captions, topic tagging, scheduled publishing, creator analytics, cross-post controls and accessibility captions.
-
-**Trust and safety:** a privileged report-review queue, account restrictions, muted accounts/keywords, comment filters, appeals, rate limits, age-aware defaults and abuse detection.
+**Trust and safety:** a privileged report-review queue, account restrictions, muted accounts/keywords, comment filters, appeals, age-aware defaults and abuse detection.
 
 **Recommendation quality:** topic follows, explicit “Not interested”, chronological feed controls, fresh-content balancing and measured ranking experiments.
 

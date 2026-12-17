@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/create/presentation/create_screen.dart';
+import '../../features/create/presentation/creator_draft_editor_screen.dart';
+import '../../features/create/presentation/creator_studio_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
@@ -111,6 +113,20 @@ GoRouter buildAppRouter({
                 path: AppRoutes.create,
                 name: 'create',
                 builder: (context, state) => const CreateScreen(),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.creatorStudio,
+                    name: 'creator-studio',
+                    builder: (context, state) => const CreatorStudioScreen(),
+                  ),
+                  GoRoute(
+                    path: AppRoutes.creatorDraft,
+                    name: 'creator-draft',
+                    builder: (context, state) => CreatorDraftEditorScreen(
+                      draftId: state.pathParameters['draftId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

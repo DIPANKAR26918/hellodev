@@ -152,6 +152,8 @@ void main() {
     expect(AppRoutes.storyViewerPath('story-id'), '/story/story-id');
     expect(AppRoutes.reels, '/reels');
     expect(AppRoutes.notifications, '/notifications');
+    expect(AppRoutes.creatorStudioPath(), '/create/studio');
+    expect(AppRoutes.creatorDraftPath('draft-id'), '/create/draft/draft-id');
     expect(
       AppRoutes.conversationPath('conversation-id'),
       '/inbox/conversation/conversation-id',

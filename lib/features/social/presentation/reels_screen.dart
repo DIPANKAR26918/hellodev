@@ -206,13 +206,24 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
           child: ColoredBox(
             color: const Color(0xFF080A10),
             child: _ready && _controller != null
-                ? FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox(
-                      width: _controller!.value.size.width,
-                      height: _controller!.value.size.height,
-                      child: VideoPlayer(_controller!),
+                ? Semantics(
+                    label: _video?.transcript?.isNotEmpty == true
+                        ? _video!.transcript
+                        : 'Video content. ${_video?.altText ?? post.caption}',
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: _controller!.value.size.width,
+                        height: _controller!.value.size.height,
+                        child: VideoPlayer(_controller!),
+                      ),
                     ),
+                  )
+                : _video?.thumbnailUrl != null
+                ? Image.network(
+                    _video!.thumbnailUrl!,
+                    fit: BoxFit.cover,
+                    semanticLabel: _video!.altText,
                   )
                 : const Center(
                     child: CircularProgressIndicator(color: Colors.white),

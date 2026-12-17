@@ -2,6 +2,8 @@ abstract final class AppRoutes {
   static const feed = '/';
   static const explore = '/explore';
   static const create = '/create';
+  static const creatorStudio = 'studio';
+  static const creatorDraft = 'draft/:draftId';
   static const reels = '/reels';
   static const inbox = '/inbox';
   static const profile = '/profile';
@@ -14,6 +16,8 @@ abstract final class AppRoutes {
   static String storyViewerPath(String storyId) => '/story/$storyId';
   static String conversationPath(String conversationId) =>
       '/inbox/conversation/$conversationId';
+  static String creatorStudioPath() => '/create/studio';
+  static String creatorDraftPath(String draftId) => '/create/draft/$draftId';
 
   static const auth = '/auth';
   static const signUp = '/auth/sign-up';

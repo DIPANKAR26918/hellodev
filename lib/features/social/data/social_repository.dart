@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tusc/tusc.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../create/domain/creator_tools_models.dart';
 import '../domain/social_models.dart';
 
 class SocialRepository {
@@ -38,7 +39,8 @@ class SocialRepository {
         'id, username, display_name, avatar_url), '
         'media:post_media('
         'id, storage_path, media_type, thumbnail_path, width, height, '
-        'duration_seconds, sort_order)';
+        'duration_seconds, sort_order, alt_text, transcript), '
+        'topics:post_topic_tags(topic:creator_topics(slug, label))';
 
     final authors = followingOnly
         ? <String>{userId, ...followedIds}.toList(growable: false)
@@ -143,6 +145,20 @@ class SocialRepository {
           }),
         );
 
+        final rawTopics = row['topics'];
+        final topicLabels = rawTopics is List
+            ? rawTopics
+                  .whereType<Map<String, dynamic>>()
+                  .map((item) {
+                    final topicValue = item['topic'];
+                    if (topicValue is! Map<String, dynamic>) return null;
+                    final topic = topicValue;
+                    return topic['label'] as String?;
+                  })
+                  .whereType<String>()
+                  .toList(growable: false)
+            : const <String>[];
+
         final authorId = row['author_id'] as String;
         return SocialPost(
           id: row['id'] as String,
@@ -170,6 +186,7 @@ class SocialRepository {
                 row['created_at'] as String? ?? '',
               )?.toLocal() ??
               DateTime.now(),
+          topics: topicLabels,
         );
       }),
     );
@@ -307,6 +324,11 @@ class SocialRepository {
     required void Function(double progress) onProgress,
     String postType = 'project_showcase',
     String? title,
+    List<String> topicSlugs = const <String>[],
+    List<String> altTexts = const <String>[],
+    List<String> transcripts = const <String>[],
+    String visibility = 'public',
+    XFile? coverFile,
   }) async {
     final userId = _userId;
     if (userId == null) {
@@ -315,8 +337,23 @@ class SocialRepository {
     if (format != 'post' && format != 'reel') {
       throw ArgumentError.value(format, 'format');
     }
-    if (caption.trim().isEmpty && mediaFiles.isEmpty) {
-      throw ArgumentError('Add text or media before publishing a post.');
+    if (caption.trim().isEmpty) {
+      throw ArgumentError('A caption is required before publishing.');
+    }
+    if (visibility != 'public' && visibility != 'followers') {
+      throw ArgumentError.value(visibility, 'visibility');
+    }
+    if (topicSlugs.length > 5 ||
+        topicSlugs.toSet().length != topicSlugs.length) {
+      throw ArgumentError('Choose up to five unique topics.');
+    }
+    if (coverFile != null && (format != 'reel' || _isVideo(coverFile))) {
+      throw ArgumentError(
+        'A custom cover is only supported for Reels and must be an image.',
+      );
+    }
+    if (format == 'post' && mediaFiles.any(_isVideo)) {
+      throw ArgumentError('Video files must be published as Reels.');
     }
     if (mediaFiles.length > maxPostMedia) {
       throw ArgumentError(
@@ -329,6 +366,8 @@ class SocialRepository {
     }
 
     final mediaPaths = <String>[];
+    String? coverPath;
+    String? createdPostId;
     try {
       for (var i = 0; i < mediaFiles.length; i++) {
         final path = await _uploadMedia(
@@ -342,6 +381,14 @@ class SocialRepository {
         mediaPaths.add(path);
       }
 
+      if (coverFile != null) {
+        coverPath = await _uploadMedia(
+          coverFile,
+          folder: 'post-covers',
+          onProgress: (_) {},
+        );
+      }
+
       final row = await _client
           .from('posts')
           .insert({
@@ -350,12 +397,13 @@ class SocialRepository {
             'post_format': format,
             'title': _trimToNull(title),
             'body': caption.trim(),
-            'visibility': 'public',
+            'visibility': visibility,
           })
           .select('id')
           .single();
 
       final postId = row['id'] as String;
+      createdPostId = postId;
       if (mediaPaths.isNotEmpty) {
         try {
           await _client.from('post_media').insert([
@@ -364,6 +412,15 @@ class SocialRepository {
                 'post_id': postId,
                 'storage_path': mediaPaths[i],
                 'media_type': _isVideo(mediaFiles[i]) ? 'video' : 'image',
+                'thumbnail_path': i == 0 && coverPath != null
+                    ? coverPath
+                    : null,
+                'alt_text': i < altTexts.length
+                    ? _trimToNull(altTexts[i])
+                    : null,
+                'transcript': i < transcripts.length
+                    ? _trimToNull(transcripts[i])
+                    : null,
                 'sort_order': i,
               },
           ]);
@@ -372,10 +429,39 @@ class SocialRepository {
           rethrow;
         }
       }
+
+      if (topicSlugs.isNotEmpty) {
+        final topicRows = await _client
+            .from('creator_topics')
+            .select('id, slug')
+            .eq('is_active', true)
+            .inFilter('slug', topicSlugs);
+        if (topicRows.length != topicSlugs.length) {
+          throw ArgumentError(
+            'One or more selected topics are no longer available.',
+          );
+        }
+        await _client.from('post_topic_tags').insert([
+          for (final topic in topicRows)
+            {'post_id': postId, 'topic_id': topic['id']},
+        ]);
+      }
       onProgress(1);
     } catch (_) {
-      if (mediaPaths.isNotEmpty) {
-        await _client.storage.from(mediaBucket).remove(mediaPaths);
+      if (createdPostId != null) {
+        try {
+          await _client.from('posts').delete().eq('id', createdPostId);
+        } catch (_) {
+          // Preserve the original publishing error.
+        }
+      }
+      final cleanupPaths = <String>[...mediaPaths, ?coverPath];
+      if (cleanupPaths.isNotEmpty) {
+        try {
+          await _client.storage.from(mediaBucket).remove(cleanupPaths);
+        } catch (_) {
+          // Preserve the original publishing error.
+        }
       }
       rethrow;
     }
@@ -561,6 +647,272 @@ class SocialRepository {
       'blocker_id': userId,
       'blocked_id': targetUserId,
     });
+  }
+
+  Future<List<CreatorTopic>> fetchCreatorTopics() async {
+    final rows = await _client
+        .from('creator_topics')
+        .select('id, slug, label, sort_order')
+        .eq('is_active', true)
+        .order('sort_order');
+    return rows
+        .map((row) => CreatorTopic.fromMap(Map<String, dynamic>.from(row)))
+        .toList(growable: false);
+  }
+
+  Future<List<CreatorDraft>> fetchCreatorDrafts() async {
+    final rows = await _client
+        .from('creator_drafts')
+        .select(
+          'id, author_id, post_type, post_format, title, body, repository_url, '
+          'project_url, tech_stack, topic_slugs, visibility, media, status, '
+          'scheduled_at, published_post_id, attempt_count, last_error, '
+          'created_at, updated_at',
+        )
+        .order('updated_at', ascending: false)
+        .limit(100);
+
+    return Future.wait(
+      rows.map((raw) async {
+        final row = Map<String, dynamic>.from(raw);
+        final rawMedia = row['media'];
+        if (rawMedia is List) {
+          final hydrated = await Future.wait(
+            rawMedia.map((value) async {
+              if (value is! Map) return value;
+              final item = Map<String, dynamic>.from(value);
+              final path = item['storage_path'] as String?;
+              final thumbnailPath = item['thumbnail_path'] as String?;
+              item['url'] = path == null ? null : await _signedUrl(path);
+              item['thumbnail_url'] = thumbnailPath == null
+                  ? null
+                  : await _signedUrl(thumbnailPath);
+              return item;
+            }),
+          );
+          row['media'] = hydrated;
+        }
+        return CreatorDraft.fromMap(row);
+      }),
+    );
+  }
+
+  Future<CreatorDraft> fetchCreatorDraft(String draftId) async {
+    final row = await _client
+        .from('creator_drafts')
+        .select(
+          'id, author_id, post_type, post_format, title, body, repository_url, '
+          'project_url, tech_stack, topic_slugs, visibility, media, status, '
+          'scheduled_at, published_post_id, attempt_count, last_error, '
+          'created_at, updated_at',
+        )
+        .eq('id', draftId)
+        .single();
+
+    final map = Map<String, dynamic>.from(row);
+    final rawMedia = map['media'];
+    if (rawMedia is List) {
+      map['media'] = await Future.wait(
+        rawMedia.map((value) async {
+          if (value is! Map) return value;
+          final item = Map<String, dynamic>.from(value);
+          final path = item['storage_path'] as String?;
+          final thumbnailPath = item['thumbnail_path'] as String?;
+          item['url'] = path == null ? null : await _signedUrl(path);
+          item['thumbnail_url'] = thumbnailPath == null
+              ? null
+              : await _signedUrl(thumbnailPath);
+          return item;
+        }),
+      );
+    }
+    return CreatorDraft.fromMap(map);
+  }
+
+  Future<String> createCreatorDraft({
+    required String caption,
+    required List<XFile> mediaFiles,
+    required String format,
+    String postType = 'project_showcase',
+    String? title,
+    String? repositoryUrl,
+    String? projectUrl,
+    List<String> techStack = const <String>[],
+    List<String> topicSlugs = const <String>[],
+    List<String> altTexts = const <String>[],
+    List<String> transcripts = const <String>[],
+    String visibility = 'public',
+    XFile? coverFile,
+    DateTime? scheduledAt,
+    required void Function(double progress) onProgress,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before saving a draft.');
+    }
+    if (format != 'post' && format != 'reel') {
+      throw ArgumentError.value(format, 'format');
+    }
+    if (format == 'reel' &&
+        (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
+      throw ArgumentError('A Reel must contain exactly one video.');
+    }
+    if (format == 'post' && mediaFiles.any(_isVideo)) {
+      throw ArgumentError('Video files must be published as Reels.');
+    }
+    if (scheduledAt != null && caption.trim().isEmpty) {
+      throw ArgumentError('Add a caption before scheduling this post.');
+    }
+    if (coverFile != null && mediaFiles.isEmpty) {
+      throw ArgumentError('Choose the Reel video before adding a cover.');
+    }
+    if (mediaFiles.length > maxPostMedia ||
+        topicSlugs.length > 5 ||
+        techStack.length > 8) {
+      throw ArgumentError('The draft exceeds a supported selection limit.');
+    }
+    if (visibility != 'public' && visibility != 'followers') {
+      throw ArgumentError.value(visibility, 'visibility');
+    }
+    if (coverFile != null && _isVideo(coverFile)) {
+      throw ArgumentError('A Reel cover must be an image.');
+    }
+
+    final storedPaths = <String>[];
+    try {
+      final media = <Map<String, dynamic>>[];
+      for (var index = 0; index < mediaFiles.length; index++) {
+        final file = mediaFiles[index];
+        final path = await _uploadMedia(
+          file,
+          folder: 'creator-drafts',
+          onProgress: (value) =>
+              onProgress((index + value) / (mediaFiles.length + 1)),
+        );
+        storedPaths.add(path);
+        media.add({
+          'storage_path': path,
+          'media_type': _isVideo(file) ? 'video' : 'image',
+          'sort_order': index,
+          'alt_text': index < altTexts.length ? altTexts[index].trim() : '',
+          'transcript': index < transcripts.length
+              ? transcripts[index].trim()
+              : '',
+        });
+      }
+
+      String? coverPath;
+      if (coverFile != null) {
+        coverPath = await _uploadMedia(
+          coverFile,
+          folder: 'creator-drafts',
+          onProgress: (value) =>
+              onProgress((mediaFiles.length + value) / (mediaFiles.length + 1)),
+        );
+        storedPaths.add(coverPath);
+        if (media.isNotEmpty) {
+          media.first['thumbnail_path'] = coverPath;
+        }
+      }
+
+      final row = await _client
+          .from('creator_drafts')
+          .insert({
+            'author_id': userId,
+            'post_type': postType,
+            'post_format': format,
+            'title': _trimToNull(title),
+            'body': caption.trim(),
+            'repository_url': _trimToNull(repositoryUrl),
+            'project_url': _trimToNull(projectUrl),
+            'tech_stack': techStack,
+            'topic_slugs': topicSlugs,
+            'visibility': visibility,
+            'media': media,
+            'status': scheduledAt == null ? 'draft' : 'scheduled',
+            'scheduled_at': scheduledAt?.toUtc().toIso8601String(),
+          })
+          .select('id')
+          .single();
+      onProgress(1);
+      return row['id'] as String;
+    } catch (_) {
+      if (storedPaths.isNotEmpty) {
+        try {
+          await _client.storage.from(mediaBucket).remove(storedPaths);
+        } catch (_) {
+          // Keep the original error; an orphaned private object can be cleaned later.
+        }
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> updateCreatorDraft({
+    required String draftId,
+    required String caption,
+    String? title,
+    String? repositoryUrl,
+    String? projectUrl,
+    List<String>? techStack,
+    List<String>? topicSlugs,
+    String? visibility,
+    required DateTime? scheduledAt,
+  }) async {
+    final values = <String, dynamic>{
+      'body': caption.trim(),
+      'title': _trimToNull(title),
+      'repository_url': _trimToNull(repositoryUrl),
+      'project_url': _trimToNull(projectUrl),
+      'status': scheduledAt == null ? 'draft' : 'scheduled',
+      'scheduled_at': scheduledAt?.toUtc().toIso8601String(),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    if (techStack != null) values['tech_stack'] = techStack;
+    if (topicSlugs != null) values['topic_slugs'] = topicSlugs;
+    if (visibility != null) values['visibility'] = visibility;
+
+    await _client.from('creator_drafts').update(values).eq('id', draftId);
+  }
+
+  Future<void> deleteCreatorDraft(String draftId) async {
+    final row = await _client
+        .from('creator_drafts')
+        .select('media')
+        .eq('id', draftId)
+        .single();
+    final rawMedia = row['media'];
+    final paths = <String>[];
+    if (rawMedia is List) {
+      for (final value in rawMedia) {
+        if (value is Map) {
+          final item = Map<String, dynamic>.from(value);
+          final path = item['storage_path'] as String?;
+          final thumbnail = item['thumbnail_path'] as String?;
+          if (path != null) paths.add(path);
+          if (thumbnail != null) paths.add(thumbnail);
+        }
+      }
+    }
+    await _client.from('creator_drafts').delete().eq('id', draftId);
+    final uniquePaths = paths.toSet().toList(growable: false);
+    if (uniquePaths.isNotEmpty) {
+      await _client.storage.from(mediaBucket).remove(uniquePaths);
+    }
+  }
+
+  Future<String> publishCreatorDraft(String draftId) async {
+    return await _client.rpc<String>(
+      'publish_creator_draft',
+      params: {'p_draft_id': draftId},
+    );
+  }
+
+  Future<CreatorAnalytics> fetchCreatorAnalytics() async {
+    final result = await _client.rpc<Map<String, dynamic>>(
+      'get_creator_analytics',
+    );
+    return CreatorAnalytics.fromMap(result);
   }
 
   Future<List<String>> _fetchFollowingIds(String userId) async {

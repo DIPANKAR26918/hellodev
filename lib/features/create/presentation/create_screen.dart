@@ -5,8 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
-
-enum _CreateMode { post, reel, story }
+import '../application/creator_tools_providers.dart';
 
 class CreateScreen extends ConsumerStatefulWidget {
   const CreateScreen({super.key});
@@ -15,10 +14,20 @@ class CreateScreen extends ConsumerStatefulWidget {
   ConsumerState<CreateScreen> createState() => _CreateScreenState();
 }
 
+enum _CreateMode { post, reel, story }
+
 class _CreateScreenState extends ConsumerState<CreateScreen> {
   final _captionController = TextEditingController();
+  final _titleController = TextEditingController();
   final _picker = ImagePicker();
+
   List<XFile> _media = const [];
+  List<String> _altTexts = const [];
+  List<String> _transcripts = const [];
+  List<String> _selectedTopics = const [];
+  XFile? _coverFile;
+  String _visibility = 'public';
+
   _CreateMode _mode = _CreateMode.post;
   bool _modeFromRouteResolved = false;
   bool _publishing = false;
@@ -27,6 +36,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   @override
   void dispose() {
     _captionController.dispose();
+    _titleController.dispose();
     super.dispose();
   }
 
@@ -46,6 +56,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final topics = ref.watch(creatorTopicsProvider);
 
     return SafeArea(
       child: Align(
@@ -53,14 +64,28 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 38),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
             children: [
-              Text(
-                'Create',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.8,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Create',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.8,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.go(AppRoutes.creatorStudioPath()),
+                    icon: const Icon(
+                      Icons.dashboard_customize_outlined,
+                      size: 18,
+                    ),
+                    label: const Text('Creator Studio'),
+                  ),
+                ],
               ),
               const SizedBox(height: 5),
               Text(
@@ -78,6 +103,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         setState(() {
                           _mode = value;
                           _media = const [];
+                          _altTexts = const [];
+                          _transcripts = const [];
+                          _coverFile = null;
+                          _selectedTopics = const [];
                         });
                       },
               ),
@@ -88,7 +117,157 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 onPick: _publishing ? null : _pickMedia,
                 onRemove: _publishing ? null : _removeMedia,
               ),
+              if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Accessibility',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Describe the important visual information. Add a transcript for spoken video content.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                for (var index = 0; index < _media.length; index++) ...[
+                  TextField(
+                    key: ValueKey('alt-text-$index'),
+                    maxLength: 500,
+                    onChanged: (value) => _altTexts[index] = value,
+                    decoration: InputDecoration(
+                      labelText: 'Alt text · ${_media[index].name}',
+                      hintText: 'Describe what appears in this media.',
+                      counterText: '',
+                    ),
+                  ),
+                  if (_isVideo(_media[index])) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: ValueKey('transcript-$index'),
+                      minLines: 2,
+                      maxLines: 5,
+                      maxLength: 10000,
+                      onChanged: (value) => _transcripts[index] = value,
+                      decoration: const InputDecoration(
+                        labelText: 'Video transcript (optional)',
+                        hintText:
+                            'Add the spoken words for people who cannot hear the audio.',
+                        counterText: '',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                ],
+              ],
+              if (_mode == _CreateMode.reel) ...[
+                OutlinedButton.icon(
+                  onPressed: _publishing ? null : _chooseCover,
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text(
+                    _coverFile == null
+                        ? 'Choose Reel cover image'
+                        : 'Cover: ${_coverFile!.name}',
+                  ),
+                ),
+                if (_coverFile != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _publishing
+                          ? null
+                          : () => setState(() => _coverFile = null),
+                      child: const Text('Remove cover'),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 18),
+              if (_mode != _CreateMode.story) ...[
+                TextField(
+                  controller: _titleController,
+                  maxLength: 120,
+                  decoration: const InputDecoration(
+                    labelText: 'Title (optional)',
+                    hintText: 'Give your build a clear name',
+                    counterText: '',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Topics',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Choose up to five topics to help developers discover your work.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                topics.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, stack) => Text(
+                    'Topics could not be loaded. You can still save this draft.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                  data: (items) => Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final topic in items)
+                        FilterChip(
+                          label: Text(topic.label),
+                          selected: _selectedTopics.contains(topic.slug),
+                          onSelected: _publishing
+                              ? null
+                              : (selected) {
+                                  setState(() {
+                                    if (selected &&
+                                        _selectedTopics.length < 5) {
+                                      _selectedTopics = [
+                                        ..._selectedTopics,
+                                        topic.slug,
+                                      ];
+                                    } else {
+                                      _selectedTopics = _selectedTopics
+                                          .where((slug) => slug != topic.slug)
+                                          .toList(growable: false);
+                                    }
+                                  });
+                                },
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _visibility,
+                  decoration: const InputDecoration(labelText: 'Audience'),
+                  items: const [
+                    DropdownMenuItem(value: 'public', child: Text('Public')),
+                    DropdownMenuItem(
+                      value: 'followers',
+                      child: Text('Accepted followers'),
+                    ),
+                  ],
+                  onChanged: _publishing
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setState(() => _visibility = value);
+                          }
+                        },
+                ),
+                const SizedBox(height: 14),
+              ],
               TextField(
                 controller: _captionController,
                 minLines: 3,
@@ -103,7 +282,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     _CreateMode.post =>
                       'What did you build? What did you learn? What feedback would help?',
                     _CreateMode.reel =>
-                      'Explain the demo, the tool or the engineering idea behind this reel.',
+                      'Explain the demo, the tool or the engineering idea behind this Reel.',
                     _CreateMode.story =>
                       'A short thought for the next 24 hours.',
                   },
@@ -141,17 +320,31 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       ? 'Publishing…'
                       : switch (_mode) {
                           _CreateMode.post => 'Share post',
-                          _CreateMode.reel => 'Publish reel',
+                          _CreateMode.reel => 'Publish Reel',
                           _CreateMode.story => 'Share story',
                         },
                 ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
               ),
+              if (_mode != _CreateMode.story) ...[
+                const SizedBox(height: 9),
+                OutlinedButton.icon(
+                  onPressed: _publishing ? null : _saveDraft,
+                  icon: const Icon(Icons.save_outlined),
+                  label: const Text('Save draft'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _publishing ? null : _scheduleDraft,
+                  icon: const Icon(Icons.schedule_rounded),
+                  label: const Text('Schedule publishing'),
+                ),
+              ],
               const SizedBox(height: 11),
               Text(
                 _mode == _CreateMode.story
                     ? 'Stories disappear from the active story rail after 24 hours.'
-                    : 'Your media is stored privately. HelloDev generates short-lived viewing links for people allowed to see it.',
+                    : 'Your media remains in private storage. Only the selected audience can view the published post.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.onSurfaceVariant,
@@ -170,37 +363,51 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       switch (_mode) {
         case _CreateMode.post:
           final files = await _picker.pickMultiImage(limit: 10);
-          if (!mounted || files.isEmpty) {
-            return;
-          }
-          setState(() => _media = files);
+          if (!mounted || files.isEmpty) return;
+          setState(() {
+            _media = files;
+            _altTexts = List<String>.filled(files.length, '');
+            _transcripts = List<String>.filled(files.length, '');
+          });
           break;
         case _CreateMode.reel:
           final file = await _picker.pickVideo(source: ImageSource.gallery);
-          if (!mounted || file == null) {
-            return;
-          }
-          setState(() => _media = [file]);
+          if (!mounted || file == null) return;
+          setState(() {
+            _media = [file];
+            _altTexts = [''];
+            _transcripts = [''];
+            _coverFile = null;
+          });
           break;
         case _CreateMode.story:
           final file = await _picker.pickMedia();
-          if (!mounted || file == null) {
-            return;
-          }
-          setState(() => _media = [file]);
+          if (!mounted || file == null) return;
+          setState(() {
+            _media = [file];
+            _altTexts = [''];
+            _transcripts = [''];
+          });
           break;
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _showMessage('Could not open media picker. Please try again.');
       }
     }
   }
 
+  Future<void> _chooseCover() async {
+    final file = await _picker.pickImage(source: ImageSource.gallery);
+    if (file == null || !mounted) return;
+    setState(() => _coverFile = file);
+  }
+
   void _removeMedia(int index) {
     setState(() {
-      final next = [..._media]..removeAt(index);
-      _media = next;
+      _media = [..._media]..removeAt(index);
+      _altTexts = [..._altTexts]..removeAt(index);
+      _transcripts = [..._transcripts]..removeAt(index);
     });
   }
 
@@ -216,7 +423,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     }
     if (_mode == _CreateMode.reel &&
         (_media.length != 1 || !_isVideo(_media.first))) {
-      _showMessage('A reel needs one video file.');
+      _showMessage('A Reel needs one video file.');
       return;
     }
     if (_mode == _CreateMode.post && _media.any(_isVideo)) {
@@ -225,6 +432,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     }
     if (_mode == _CreateMode.story && _media.length != 1) {
       _showMessage('A story can contain one photo or video.');
+      return;
+    }
+    if (_mode != _CreateMode.story && _captionController.text.trim().isEmpty) {
+      _showMessage('Add a caption before publishing.');
       return;
     }
 
@@ -248,6 +459,12 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           caption: _captionController.text,
           mediaFiles: _media,
           format: _mode == _CreateMode.reel ? 'reel' : 'post',
+          title: _titleController.text,
+          topicSlugs: _selectedTopics,
+          altTexts: _altTexts,
+          transcripts: _transcripts,
+          visibility: _visibility,
+          coverFile: _mode == _CreateMode.reel ? _coverFile : null,
           onProgress: (value) {
             if (mounted) setState(() => _progress = value);
           },
@@ -256,19 +473,17 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ref.invalidate(homeFeedProvider(true));
         ref.invalidate(reelsFeedProvider);
         ref.invalidate(popularReelsProvider);
+        ref.invalidate(creatorAnalyticsProvider);
       }
-      if (!mounted) {
-        return;
-      }
-      _captionController.clear();
-      setState(() => _media = const []);
+      if (!mounted) return;
+      _resetComposer();
       _showMessage(
         _mode == _CreateMode.story
             ? 'Your story is live for the next 24 hours.'
             : 'Your update has been published.',
       );
       context.go(AppRoutes.feed);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _showMessage('Could not publish. Check your connection and try again.');
       }
@@ -280,6 +495,109 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         });
       }
     }
+  }
+
+  Future<void> _saveDraft() async {
+    await _createDraft();
+  }
+
+  Future<void> _scheduleDraft() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(hours: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
+    );
+    if (time == null || !mounted) return;
+    final scheduledAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (!scheduledAt.isAfter(DateTime.now())) {
+      _showMessage('Choose a future date and time.');
+      return;
+    }
+    await _createDraft(scheduledAt: scheduledAt);
+  }
+
+  Future<void> _createDraft({DateTime? scheduledAt}) async {
+    final repository = ref.read(socialRepositoryProvider);
+    if (repository == null) {
+      _showMessage('Sign in before saving drafts.');
+      return;
+    }
+    if (_mode == _CreateMode.reel &&
+        (_media.length != 1 || !_isVideo(_media.first))) {
+      _showMessage('A Reel draft needs exactly one video.');
+      return;
+    }
+    if (_mode == _CreateMode.post && _media.any(_isVideo)) {
+      _showMessage('Video files must be created as Reels.');
+      return;
+    }
+    if (scheduledAt != null && _captionController.text.trim().isEmpty) {
+      _showMessage('Add a caption before scheduling this post.');
+      return;
+    }
+
+    setState(() {
+      _publishing = true;
+      _progress = 0;
+    });
+    try {
+      await repository.createCreatorDraft(
+        caption: _captionController.text,
+        mediaFiles: _media,
+        format: _mode == _CreateMode.reel ? 'reel' : 'post',
+        title: _titleController.text,
+        topicSlugs: _selectedTopics,
+        altTexts: _altTexts,
+        transcripts: _transcripts,
+        visibility: _visibility,
+        coverFile: _mode == _CreateMode.reel ? _coverFile : null,
+        scheduledAt: scheduledAt,
+        onProgress: (value) {
+          if (mounted) setState(() => _progress = value);
+        },
+      );
+      ref.invalidate(creatorDraftsProvider);
+      if (!mounted) return;
+      _resetComposer();
+      _showMessage(
+        scheduledAt == null
+            ? 'Draft saved to Creator Studio.'
+            : 'Your post has been scheduled.',
+      );
+      context.go(AppRoutes.creatorStudioPath());
+    } catch (_) {
+      if (mounted) _showMessage('Could not save the draft. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _publishing = false;
+          _progress = 0;
+        });
+      }
+    }
+  }
+
+  void _resetComposer() {
+    _captionController.clear();
+    _titleController.clear();
+    _media = const [];
+    _altTexts = const [];
+    _transcripts = const [];
+    _selectedTopics = const [];
+    _coverFile = null;
   }
 
   bool _isVideo(XFile file) {
