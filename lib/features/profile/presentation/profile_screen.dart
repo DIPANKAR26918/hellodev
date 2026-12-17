@@ -425,7 +425,14 @@ class _ProfileLink extends StatelessWidget {
             color: colors.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: colors.onSurfaceVariant, size: 18),
+          child: label == 'GitHub'
+              ? Image.asset(
+                  'assets/icons/github.webp',
+                  width: 21,
+                  height: 21,
+                  fit: BoxFit.contain,
+                )
+              : Icon(icon, color: colors.onSurfaceVariant, size: 18),
         ),
         const SizedBox(width: 11),
         SizedBox(
