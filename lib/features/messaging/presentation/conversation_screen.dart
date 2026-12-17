@@ -10,6 +10,7 @@ import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/messaging_providers.dart';
+import '../data/messaging_repository.dart';
 import '../domain/chat_models.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
@@ -87,7 +88,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           onGroupSettings: conversation?.isGroup == true
               ? () => _openGroupSettings(conversation!, userId)
               : null,
-          onMute: () => _showMuteOptions(conversation?.isMuted ?? false),
+          onMute: _showMuteOptions,
         ),
         Expanded(
           child: messages.when(
@@ -159,7 +160,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _markMessagesRead(
-    dynamic repository,
+    MessagingRepository? repository,
     List<String> messageIds,
   ) async {
     if (repository == null) return;
@@ -277,7 +278,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
   }
 
-  Future<void> _showMuteOptions(bool isMuted) async {
+  Future<void> _showMuteOptions() async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -675,8 +676,7 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-              if (message.reactionCounts.isNotEmpty ||
-                  (!message.isDeleted && !isOwn))
+              if (!message.isDeleted)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
