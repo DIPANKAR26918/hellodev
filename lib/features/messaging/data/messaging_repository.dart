@@ -92,7 +92,7 @@ class MessagingRepository {
 
         final latestRows = await _client
             .from('messages')
-            .select('body, message_type, sender_id, created_at')
+            .select('body, message_type, sender_id, created_at, deleted_at')
             .eq('conversation_id', conversationId)
             .order('created_at', ascending: false)
             .limit(1);
@@ -108,14 +108,19 @@ class MessagingRepository {
               conversation['last_message_at'] as String? ??
               '',
         )?.toLocal();
-        final latestSender = latest?['sender_id'] as String?;
-        final hasUnread =
-            latest != null &&
-            latestSender != userId &&
-            (lastReadAt == null ||
-                DateTime.parse(
-                  latest['created_at'] as String,
-                ).isAfter(lastReadAt.toUtc()));
+        final unreadRows = await _client
+            .from('messages')
+            .select('id')
+            .eq('conversation_id', conversationId)
+            .neq('sender_id', userId)
+            .gt(
+              'created_at',
+              (lastReadAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true))
+                  .toUtc()
+                  .toIso8601String(),
+            )
+            .limit(1);
+        final hasUnread = unreadRows.isNotEmpty;
 
         final otherMembers = members.where((member) => member.userId != userId);
         final displayTitle =
@@ -127,6 +132,8 @@ class MessagingRepository {
         final messageType = latest?['message_type'] as String? ?? 'text';
         final preview = latest == null
             ? 'Start the conversation'
+            : latest['deleted_at'] != null
+            ? 'Message deleted'
             : messageBody.isNotEmpty
             ? messageBody
             : switch (messageType) {
