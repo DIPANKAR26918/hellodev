@@ -112,7 +112,7 @@ void main() {
 
     expect(find.text('Page not found'), findsOneWidget);
 
-    await tester.tap(find.text('Back to Home'));
+    await tester.tap(find.text('Back to Feed'));
     await tester.pumpAndSettle();
 
     expect(find.text('Your developer circle'), findsOneWidget);
