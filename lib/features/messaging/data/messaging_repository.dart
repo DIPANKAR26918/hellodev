@@ -569,6 +569,35 @@ class MessagingRepository {
   Future<void> leaveConversation(String conversationId) async {
     final userId = _userId;
     if (userId == null) return;
+
+    final ownMembership = await _client
+        .from('conversation_members')
+        .select('member_role')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (ownMembership == null) {
+      throw const AuthException('You are no longer a member of this group.');
+    }
+
+    if (ownMembership['member_role'] == 'admin') {
+      final otherMembers = await _client
+          .from('conversation_members')
+          .select('user_id')
+          .eq('conversation_id', conversationId)
+          .neq('user_id', userId)
+          .order('joined_at')
+          .limit(1);
+      if (otherMembers.isNotEmpty) {
+        final nextAdminId = otherMembers.first['user_id'] as String;
+        await _client
+            .from('conversation_members')
+            .update({'member_role': 'admin'})
+            .eq('conversation_id', conversationId)
+            .eq('user_id', nextAdminId);
+      }
+    }
+
     await removeConversationMember(
       conversationId: conversationId,
       userId: userId,
