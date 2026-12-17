@@ -22,6 +22,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
   int _index = 0;
   bool _resolvedInitialIndex = false;
   double _progress = 0;
+  Duration _activeDuration = const Duration(seconds: 5);
+  bool _storyPaused = false;
   Timer? _timer;
 
   @override
@@ -82,12 +84,23 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
                 _next(stories);
               }
             },
-            onLongPressStart: (_) => _timer?.cancel(),
-            onLongPressEnd: (_) => _startStoryTimer(),
+            onLongPressStart: (_) {
+              _timer?.cancel();
+              _timer = null;
+              setState(() => _storyPaused = true);
+            },
+            onLongPressEnd: (_) {
+              setState(() => _storyPaused = false);
+              _startStoryTimer(reset: false);
+            },
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _StoryMedia(story: story),
+                _StoryMedia(
+                  story: story,
+                  isPaused: _storyPaused,
+                  onDuration: _handleMediaDuration,
+                ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -201,19 +214,48 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
     );
   }
 
-  void _startStoryTimer() {
+  void _startStoryTimer({bool reset = true}) {
     _timer?.cancel();
-    _progress = 0;
+    if (reset) _progress = 0;
+    var previousTick = DateTime.now();
+
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      if (!mounted) return;
-      setState(() => _progress += 0.01);
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      final now = DateTime.now();
+      final elapsed = now.difference(previousTick);
+      previousTick = now;
+      final durationMs = _activeDuration.inMilliseconds;
+      if (durationMs <= 0) {
+        timer.cancel();
+        _timer = null;
+        final stories =
+            ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
+        _next(stories);
+        return;
+      }
+
+      setState(() {
+        _progress = (_progress + elapsed.inMilliseconds / durationMs)
+            .clamp(0.0, 1.0);
+      });
       if (_progress >= 1) {
         timer.cancel();
+        _timer = null;
         final stories =
             ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
         _next(stories);
       }
     });
+  }
+
+  void _handleMediaDuration(Duration duration) {
+    if (!mounted || duration <= Duration.zero) return;
+    _activeDuration = duration;
+    if (_timer != null) _startStoryTimer(reset: false);
   }
 
   void _previous(List<SocialStory> stories) {
@@ -225,6 +267,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
     setState(() {
       _index--;
       _progress = 0;
+      _activeDuration = const Duration(seconds: 5);
     });
     _markViewed(stories[_index]);
     _startStoryTimer();
@@ -239,6 +282,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
     setState(() {
       _index++;
       _progress = 0;
+      _activeDuration = const Duration(seconds: 5);
     });
     _markViewed(stories[_index]);
     _startStoryTimer();
@@ -256,9 +300,15 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
 }
 
 class _StoryMedia extends StatefulWidget {
-  const _StoryMedia({required this.story});
+  const _StoryMedia({
+    required this.story,
+    required this.isPaused,
+    required this.onDuration,
+  });
 
   final SocialStory story;
+  final bool isPaused;
+  final ValueChanged<Duration> onDuration;
 
   @override
   State<_StoryMedia> createState() => _StoryMediaState();
@@ -278,10 +328,18 @@ class _StoryMediaState extends State<_StoryMedia> {
   void didUpdateWidget(covariant _StoryMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.story.id != widget.story.id) {
-      _controller?.dispose();
+      final previousController = _controller;
       _controller = null;
+      if (previousController != null) unawaited(previousController.dispose());
       _ready = false;
       _initialize();
+    } else if (oldWidget.isPaused != widget.isPaused) {
+      final controller = _controller;
+      if (controller != null && controller.value.isInitialized) {
+        unawaited(
+          widget.isPaused ? controller.pause() : controller.play(),
+        );
+      }
     }
   }
 
@@ -293,9 +351,16 @@ class _StoryMediaState extends State<_StoryMedia> {
     _controller = controller;
     try {
       await controller.initialize();
-      await controller.setLooping(true);
-      await controller.play();
-      if (mounted) setState(() => _ready = true);
+      if (!mounted || !identical(_controller, controller)) {
+        await controller.dispose();
+        return;
+      }
+      await controller.setLooping(false);
+      widget.onDuration(controller.value.duration);
+      if (!widget.isPaused) await controller.play();
+      if (mounted && identical(_controller, controller)) {
+        setState(() => _ready = true);
+      }
     } catch (_) {
       if (mounted) setState(() => _ready = false);
     }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/theme/app_colors.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
 import '../domain/social_models.dart';
@@ -49,8 +50,10 @@ class StoriesStrip extends ConsumerWidget {
                   imageUrl: selected.authorAvatarUrl,
                   initial: _initial(selected.authorDisplayName),
                   viewed: items.every((story) => story.isViewed),
-                  onTap: () =>
-                      context.push(AppRoutes.storyViewerPath(selected.id)),
+                  onTap: () async {
+                    await context.push(AppRoutes.storyViewerPath(selected.id));
+                    if (context.mounted) ref.invalidate(storiesProvider);
+                  },
                 );
               },
             ),
@@ -83,7 +86,7 @@ class _StoryTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final ringColors = viewed
         ? [colors.outlineVariant, colors.outlineVariant]
-        : const [Color(0xFF6D5DFB), Color(0xFFFF6B8A), Color(0xFFFFB84D)];
+        : const [AppColors.brand, AppColors.accent, AppColors.brandDark];
 
     return SizedBox(
       width: 68,
@@ -205,6 +208,10 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   late int _likes = widget.post.likesCount;
   late int _reposts = widget.post.repostsCount;
   String? _followState;
+  bool _liking = false;
+  bool _saving = false;
+  bool _reposting = false;
+  bool _followingBusy = false;
 
   @override
   void didUpdateWidget(covariant SocialPostCard oldWidget) {
@@ -278,7 +285,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 ),
                 if (!widget.isOwnPost)
                   TextButton(
-                    onPressed: _follow,
+                    onPressed: _followingBusy ? null : _follow,
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -322,6 +329,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _PostTypeChip(postType: post.postType),
             ),
           ),
           if (post.title != null && post.title!.trim().isNotEmpty)
@@ -380,7 +394,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   label: _likes == 0 ? 'Like' : _formatCount(_likes),
                   active: _liked,
                   activeColor: const Color(0xFFE84A72),
-                  onTap: _toggleLike,
+                  onTap: _liking ? null : _toggleLike,
                 ),
                 const SizedBox(width: 19),
                 _EngagementButton(
@@ -395,13 +409,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   icon: Icons.repeat_rounded,
                   label: _reposts == 0 ? 'Repost' : _formatCount(_reposts),
                   active: _reposted,
-                  onTap: _toggleRepost,
+                  onTap: _reposting ? null : _toggleRepost,
                 ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Save post',
                   visualDensity: VisualDensity.compact,
-                  onPressed: _toggleSave,
+                  onPressed: _saving ? null : _toggleSave,
                   icon: Icon(
                     _saved
                         ? Icons.bookmark_rounded
@@ -427,10 +441,12 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   }
 
   Future<void> _toggleLike() async {
+    if (_liking) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) return;
     final wasLiked = _liked;
     setState(() {
+      _liking = true;
       _liked = !wasLiked;
       _likes = (_likes + (wasLiked ? -1 : 1)).clamp(0, 1 << 30).toInt();
     });
@@ -443,28 +459,38 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         _likes = widget.post.likesCount;
       });
       _showMessage('Could not update like. Try again.');
+    } finally {
+      if (mounted) setState(() => _liking = false);
     }
   }
 
   Future<void> _toggleSave() async {
+    if (_saving) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) return;
     final wasSaved = _saved;
-    setState(() => _saved = !wasSaved);
+    setState(() {
+      _saving = true;
+      _saved = !wasSaved;
+    });
     try {
       await repository.toggleSave(widget.post.id, currentlySaved: wasSaved);
     } catch (_) {
       if (!mounted) return;
       setState(() => _saved = wasSaved);
       _showMessage('Could not update saved posts.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _toggleRepost() async {
+    if (_reposting) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) return;
     final wasReposted = _reposted;
     setState(() {
+      _reposting = true;
       _reposted = !wasReposted;
       _reposts = (_reposts + (wasReposted ? -1 : 1)).clamp(0, 1 << 30).toInt();
     });
@@ -480,14 +506,18 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         _reposts = widget.post.repostsCount;
       });
       _showMessage('Could not repost this update.');
+    } finally {
+      if (mounted) setState(() => _reposting = false);
     }
   }
 
   Future<void> _follow() async {
+    if (_followingBusy) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null || widget.isOwnPost) return;
     final wasFollowing = _following;
     setState(() {
+      _followingBusy = true;
       _following = !wasFollowing;
       _followState = _following ? 'Following' : null;
     });
@@ -505,6 +535,8 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         _followState = null;
       });
       _showMessage('Could not update follow status.');
+    } finally {
+      if (mounted) setState(() => _followingBusy = false);
     }
   }
 
@@ -1177,6 +1209,50 @@ class _ReportReasonSheet extends StatelessWidget {
   }
 }
 
+class _PostTypeChip extends StatelessWidget {
+  const _PostTypeChip({required this.postType});
+
+  final String postType;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon) = switch (postType) {
+      'build_log' => ('BUILD LOG', Icons.terminal_rounded),
+      'technical_discussion' => ('DISCUSSION', Icons.forum_outlined),
+      'collaboration_request' => (
+        'COLLABORATION',
+        Icons.handshake_outlined,
+      ),
+      _ => ('PROJECT SHOWCASE', Icons.rocket_launch_outlined),
+    };
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: colors.onPrimaryContainer),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onPrimaryContainer,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.55,
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EngagementButton extends StatelessWidget {
   const _EngagementButton({
     required this.icon,
@@ -1188,7 +1264,7 @@ class _EngagementButton extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool active;
   final Color? activeColor;
 

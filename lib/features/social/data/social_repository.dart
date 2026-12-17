@@ -419,7 +419,7 @@ class SocialRepository {
           'id, username, display_name, avatar_url)',
         )
         .gt('expires_at', now)
-        .order('created_at', ascending: true)
+        .order('created_at', ascending: false)
         .limit(100);
 
     if (rows.isEmpty) return const [];
@@ -436,7 +436,7 @@ class SocialRepository {
         .map((row) => row['story_id'] as String)
         .toSet();
 
-    return Future.wait(
+    final stories = await Future.wait(
       rows.map((rawRow) async {
         final row = Map<String, dynamic>.from(rawRow);
         final authorValue = row['author'];
@@ -470,6 +470,8 @@ class SocialRepository {
         );
       }),
     );
+    stories.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return stories;
   }
 
   Future<List<SocialComment>> fetchComments(String postId) async {
@@ -832,18 +834,14 @@ class SocialRepository {
     final userId = _userId;
     if (userId == null) return;
 
-    final existing = await _client
-        .from('story_views')
-        .select('story_id')
-        .eq('story_id', storyId)
-        .eq('viewer_id', userId)
-        .maybeSingle();
-    if (existing != null) return;
-
-    await _client.from('story_views').insert({
-      'story_id': storyId,
-      'viewer_id': userId,
-    });
+    await _client.from('story_views').upsert(
+      {
+        'story_id': storyId,
+        'viewer_id': userId,
+      },
+      onConflict: 'story_id,viewer_id',
+      ignoreDuplicates: true,
+    );
   }
 
   Future<void> submitPostReport(String postId, String reason) async {
