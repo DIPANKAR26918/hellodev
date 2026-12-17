@@ -738,7 +738,7 @@ class _VideoPreviewState extends State<_VideoPreview> {
                 ? Semantics(
                     label: widget.media.transcript?.isNotEmpty == true
                         ? widget.media.transcript
-                        : 'Video content. ${widget.media.altText ?? ''},
+                        : 'Video content. ${widget.media.altText ?? ''}',
                     child: FittedBox(
                       fit: BoxFit.cover,
                       child: SizedBox(
