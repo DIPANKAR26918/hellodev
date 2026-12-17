@@ -237,8 +237,9 @@ class MessagingRepository {
 
     final rawMessages = rows
         .map((row) => Map<String, dynamic>.from(row))
-        .toList(growable: true)
-      ..reverse();
+        .toList(growable: false)
+        .reversed
+        .toList(growable: false);
     final messageIds = rawMessages.map((row) => row['id'] as String).toList();
 
     final results = await Future.wait([
@@ -280,7 +281,6 @@ class MessagingRepository {
     return Future.wait(
       rawMessages.map((row) async {
         final id = row['id'] as String;
-        final senderId = row['sender_id'] as String;
         final receipts = receiptsByMessage[id] ?? const [];
         final mediaPath = row['media_path'] as String?;
         final mediaUrl = mediaPath == null || mediaPath.isEmpty
