@@ -80,6 +80,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
             if (_query.isEmpty)
+              const SliverToBoxAdapter(child: _TopicInterestSection()),
+            if (_query.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
@@ -167,6 +169,95 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TopicInterestSection extends ConsumerWidget {
+  const _TopicInterestSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final topics = ref.watch(creatorTopicsProvider);
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Topics you follow',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Choose the technologies and areas you want in your For You feed.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 11),
+          topics.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            error: (error, stackTrace) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Topics could not load right now.',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => ref.invalidate(creatorTopicsProvider),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+            data: (items) => Wrap(
+              spacing: 8,
+              runSpacing: 7,
+              children: [
+                for (final topic in items)
+                  FilterChip(
+                    label: Text(topic.label),
+                    selected: topic.isFollowed,
+                    onSelected: (selected) async {
+                      final repository = ref.read(socialRepositoryProvider);
+                      if (repository == null) return;
+                      try {
+                        await repository.toggleTopicFollow(
+                          topic.id,
+                          currentlyFollowing: topic.isFollowed,
+                        );
+                        ref.invalidate(creatorTopicsProvider);
+                        ref.invalidate(recommendedFeedProvider);
+                      } catch (_) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Could not update followed topics.'),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
