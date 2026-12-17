@@ -8,6 +8,7 @@ abstract final class AppRoutes {
   static const reels = '/reels';
   static const inbox = '/inbox';
   static const profile = '/profile';
+  static const safetyCenter = '/safety';
   static const editProfile = '/profile/edit';
   static const storyViewer = 'story/:storyId';
   static const notifications = '/notifications';
