@@ -165,17 +165,23 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       switch (_mode) {
         case _CreateMode.post:
           final files = await _picker.pickMultiImage(limit: 10);
-          if (!mounted || files.isEmpty) {\n            return;\n          }
+          if (!mounted || files.isEmpty) {
+            return;
+          }
           setState(() => _media = files);
           break;
         case _CreateMode.reel:
           final file = await _picker.pickVideo(source: ImageSource.gallery);
-          if (!mounted || file == null) {\n            return;\n          }
+          if (!mounted || file == null) {
+            return;
+          }
           setState(() => _media = [file]);
           break;
         case _CreateMode.story:
           final file = await _picker.pickMedia();
-          if (!mounted || file == null) {\n            return;\n          }
+          if (!mounted || file == null) {
+            return;
+          }
           setState(() => _media = [file]);
           break;
       }
@@ -245,7 +251,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ref.invalidate(reelsFeedProvider);
         ref.invalidate(popularReelsProvider);
       }
-      if (!mounted) {\n        return;\n      }
+      if (!mounted) {
+        return;
+      }
       _captionController.clear();
       setState(() => _media = const []);
       _showMessage(
