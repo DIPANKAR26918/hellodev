@@ -12,6 +12,8 @@ class SocialMediaItem {
     this.width,
     this.height,
     this.durationSeconds,
+    this.altText,
+    this.transcript,
   });
 
   final String id;
@@ -22,6 +24,8 @@ class SocialMediaItem {
   final int? width;
   final int? height;
   final double? durationSeconds;
+  final String? altText;
+  final String? transcript;
 
   factory SocialMediaItem.fromMap(
     Map<String, dynamic> map, {
@@ -39,6 +43,8 @@ class SocialMediaItem {
       width: map['width'] as int?,
       height: map['height'] as int?,
       durationSeconds: (map['duration_seconds'] as num?)?.toDouble(),
+      altText: map['alt_text'] as String?,
+      transcript: map['transcript'] as String?,
     );
   }
 }
@@ -64,6 +70,7 @@ class SocialPost {
     required this.isReposted,
     required this.isFollowing,
     required this.createdAt,
+    this.topics = const <String>[],
   });
 
   final String id;
@@ -85,6 +92,7 @@ class SocialPost {
   final bool isReposted;
   final bool isFollowing;
   final DateTime createdAt;
+  final List<String> topics;
 
   bool get isVideo =>
       media.any((item) => item.mediaType == SocialMediaType.video);
