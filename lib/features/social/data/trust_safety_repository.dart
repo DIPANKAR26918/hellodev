@@ -72,6 +72,28 @@ class TrustSafetyRepository {
     return row['allow_comments_from'] as String? ?? 'everyone';
   }
 
+  Future<void> submitContentReport({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String details = '',
+  }) async {
+    if (!const {'post', 'profile', 'comment', 'story', 'message'}
+        .contains(targetType)) {
+      throw ArgumentError.value(targetType, 'targetType');
+    }
+    if (details.trim().length > 1000) {
+      throw ArgumentError('Report details must be 1000 characters or fewer.');
+    }
+    await _client.from('content_reports').insert({
+      'reporter_id': _requireUserId(),
+      'target_type': targetType,
+      'target_id': targetId,
+      'reason': reason,
+      'details': details.trim(),
+    });
+  }
+
   Future<List<UserContentReport>> fetchMyReports() async {
     final rows = await _client
         .from('content_reports')
