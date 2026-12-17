@@ -323,11 +323,13 @@ class MessagingRepository {
     void refreshForVisibleMessage(dynamic payload) {
       final newRecord = payload.newRecord;
       final oldRecord = payload.oldRecord;
-      final messageId = newRecord is Map
+      final newMessageId = newRecord is Map
           ? newRecord['message_id']
-          : oldRecord is Map
+          : null;
+      final oldMessageId = oldRecord is Map
           ? oldRecord['message_id']
           : null;
+      final messageId = newMessageId ?? oldMessageId;
       if (messageId is String && watchedMessageIds.contains(messageId)) {
         unawaited(refresh());
       }
