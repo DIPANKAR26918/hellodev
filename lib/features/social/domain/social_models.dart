@@ -1,5 +1,89 @@
 enum SocialMediaType { image, video }
 
+/// A single time-coded subtitle cue. Times are milliseconds from the start
+/// of the published video, not from the original source before trimming.
+class SocialCaptionCue {
+  const SocialCaptionCue({
+    required this.startMs,
+    required this.endMs,
+    required this.text,
+  });
+
+  final int startMs;
+  final int endMs;
+  final String text;
+
+  factory SocialCaptionCue.fromMap(Map<String, dynamic> map) {
+    final start = map['start_ms'];
+    final end = map['end_ms'];
+    final text = map['text'];
+    if (start is! num || end is! num || text is! String) {
+      throw const FormatException('Invalid subtitle cue.');
+    }
+    final cue = SocialCaptionCue(
+      startMs: start.toInt(),
+      endMs: end.toInt(),
+      text: text.trim(),
+    );
+    if (start != cue.startMs ||
+        end != cue.endMs ||
+        cue.startMs < 0 ||
+        cue.endMs <= cue.startMs ||
+        cue.text.isEmpty ||
+        cue.text.length > 300) {
+      throw const FormatException('Invalid subtitle cue.');
+    }
+    return cue;
+  }
+
+  Map<String, Object> toJson() => {
+    'start_ms': startMs,
+    'end_ms': endMs,
+    'text': text.trim(),
+  };
+
+  static List<SocialCaptionCue> parseList(Object? value) {
+    if (value is! List || value.length > 250) return const [];
+    final cues = <SocialCaptionCue>[];
+    var previousEnd = -1;
+    for (final item in value) {
+      if (item is! Map) return const [];
+      try {
+        final cue = SocialCaptionCue.fromMap(
+          Map<String, dynamic>.from(item),
+        );
+        if (cue.startMs < previousEnd) return const [];
+        cues.add(cue);
+        previousEnd = cue.endMs;
+      } on FormatException {
+        return const [];
+      }
+    }
+    return cues;
+  }
+
+  static List<SocialCaptionCue> trimToRange(
+    Iterable<SocialCaptionCue> source, {
+    required int startMs,
+    required int endMs,
+  }) {
+    final trimmed = <SocialCaptionCue>[];
+    for (final cue in source) {
+      final start = cue.startMs > startMs ? cue.startMs : startMs;
+      final end = cue.endMs < endMs ? cue.endMs : endMs;
+      if (end <= start) continue;
+      trimmed.add(
+        SocialCaptionCue(
+          startMs: start - startMs,
+          endMs: end - startMs,
+          text: cue.text,
+        ),
+      );
+    }
+    return trimmed;
+  }
+}
+
 enum SocialPostFormat { post, reel }
 
 class SocialMediaItem {
@@ -14,6 +98,7 @@ class SocialMediaItem {
     this.durationSeconds,
     this.altText,
     this.transcript,
+    this.captionTracks = const <SocialCaptionCue>[],
   });
 
   final String id;
@@ -26,6 +111,7 @@ class SocialMediaItem {
   final double? durationSeconds;
   final String? altText;
   final String? transcript;
+  final List<SocialCaptionCue> captionTracks;
 
   factory SocialMediaItem.fromMap(
     Map<String, dynamic> map, {
@@ -45,6 +131,7 @@ class SocialMediaItem {
       durationSeconds: (map['duration_seconds'] as num?)?.toDouble(),
       altText: map['alt_text'] as String?,
       transcript: map['transcript'] as String?,
+      captionTracks: SocialCaptionCue.parseList(map['caption_tracks']),
     );
   }
 }
