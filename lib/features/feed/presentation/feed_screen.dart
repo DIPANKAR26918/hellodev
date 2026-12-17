@@ -71,8 +71,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   hasScrollBody: false,
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                error: (error, stackTrace) => SliverFillRemaining(
-                  hasScrollBody: false,
+                error: (error, stackTrace) => SliverToBoxAdapter(
                   child: _FeedEmptyState(
                     title: 'Your feed could not load.',
                     description: 'Check your connection and try refreshing.',
@@ -83,8 +82,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
                 data: (items) {
                   if (items.isEmpty) {
-                    return SliverFillRemaining(
-                      hasScrollBody: false,
+                    return SliverToBoxAdapter(
                       child: _FeedEmptyState(
                         title: _followingOnly
                             ? 'Your circle is quiet for now.'
