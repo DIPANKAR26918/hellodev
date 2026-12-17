@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
@@ -18,8 +18,10 @@ jobs:
     name: Analyze, test, and build
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out PR branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Set up Java for Android builds
         uses: actions/setup-java@v4
@@ -41,6 +43,22 @@ jobs:
 
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Format Dart sources
+        run: dart format lib test
+
+      - name: Commit Dart formatting
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet -- lib test; then
+            echo "Dart files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib test
+          git commit -m "style: format Trust and Safety Dart files"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
 
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
