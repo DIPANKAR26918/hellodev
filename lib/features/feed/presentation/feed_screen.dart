@@ -114,12 +114,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                             : feedMode == 'latest'
                             ? 'Explore topics'
                             : 'Choose topics',
-                        onAction: () => context.go(
-                          feedMode == 'following' ||
-                                  feedMode == 'latest'
-                              ? AppRoutes.explore
-                              : AppRoutes.explore,
-                        ),
+                        onAction: () => context.go(AppRoutes.explore),
                       ),
                     );
                   }
@@ -161,10 +156,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     switch (mode) {
       case 'latest':
         ref.invalidate(latestFeedProvider);
+        break;
       case 'following':
         ref.invalidate(homeFeedProvider(true));
+        break;
       default:
         ref.invalidate(recommendedFeedProvider);
+        break;
     }
   }
 
@@ -185,6 +183,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ref.read(popularReelsProvider.future),
           ref.read(latestFeedProvider.future),
         ]);
+        break;
       case 'following':
         ref.invalidate(homeFeedProvider(true));
         await Future.wait([
@@ -192,6 +191,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ref.read(popularReelsProvider.future),
           ref.read(homeFeedProvider(true).future),
         ]);
+        break;
       default:
         ref.invalidate(recommendedFeedProvider);
         await Future.wait([
@@ -199,6 +199,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ref.read(popularReelsProvider.future),
           ref.read(recommendedFeedProvider.future),
         ]);
+        break;
     }
   }
 }
