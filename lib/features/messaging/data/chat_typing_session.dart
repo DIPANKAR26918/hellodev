@@ -27,7 +27,12 @@ class ChatTypingSession {
   late final RealtimeChannel _channel;
   bool _disposed = false;
 
-  Stream<Set<String>> get stream => _controller.stream;
+  Set<String> _latestTypingUsers = const {};
+
+  Stream<Set<String>> get stream async* {
+    yield _latestTypingUsers;
+    yield* _controller.stream;
+  }
 
   void connect() {
     _channel
@@ -70,6 +75,7 @@ class ChatTypingSession {
         }
       }
     }
+    _latestTypingUsers = typingUsers;
     _controller.add(typingUsers);
   }
 
