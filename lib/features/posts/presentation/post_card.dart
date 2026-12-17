@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../domain/developer_post.dart';
 
@@ -19,14 +20,18 @@ class DeveloperPostCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _AuthorAvatar(
                   name: post.authorDisplayName,
@@ -42,12 +47,12 @@ class DeveloperPostCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
-                        '@${post.authorUsername} · ${_relativeTime(post.createdAt)}',
+                        '@${post.authorUsername}  ·  ${_relativeTime(post.createdAt)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -58,76 +63,93 @@ class DeveloperPostCard extends StatelessWidget {
                   ),
                 ),
                 if (isOwnPost && onDelete != null)
-                  IconButton(
-                    tooltip: 'Delete post',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                  PopupMenuButton<_PostAction>(
+                    tooltip: 'Post options',
+                    onSelected: (action) {
+                      if (action == _PostAction.delete) onDelete!();
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
+                        value: _PostAction.delete,
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline_rounded, size: 19),
+                            SizedBox(width: 10),
+                            Text('Delete post'),
+                          ],
+                        ),
+                      ),
+                    ],
+                    icon: const Icon(Icons.more_horiz_rounded),
+                    padding: EdgeInsets.zero,
                   ),
               ],
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: Text(
-                post.type.label,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            const SizedBox(height: 16),
+            _PostTypeBadge(type: post.type),
             if (post.title != null && post.title!.isNotEmpty) ...[
               const SizedBox(height: 13),
               Text(
                 post.title!,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.35,
+                  height: 1.2,
                 ),
               ),
             ],
             const SizedBox(height: 9),
             SelectableText(
               post.body,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                height: 1.58,
+                color: colors.onSurface,
+              ),
             ),
             if (post.repositoryUrl != null || post.projectUrl != null) ...[
-              const SizedBox(height: 14),
-              const Divider(),
+              const SizedBox(height: 16),
               if (post.repositoryUrl != null)
-                _PostLink(label: 'Repository', url: post.repositoryUrl!),
+                _PostLink(
+                  label: 'SOURCE REPOSITORY',
+                  url: post.repositoryUrl!,
+                  icon: Icons.code_rounded,
+                ),
+              if (post.repositoryUrl != null && post.projectUrl != null)
+                const SizedBox(height: 8),
               if (post.projectUrl != null)
-                _PostLink(label: 'Live project', url: post.projectUrl!),
+                _PostLink(
+                  label: 'LIVE PROJECT',
+                  url: post.projectUrl!,
+                  icon: Icons.open_in_new_rounded,
+                ),
             ],
             if (post.techStack.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Icon(
+                    Icons.layers_outlined,
+                    size: 15,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'BUILT WITH',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 7,
                 runSpacing: 7,
                 children: [
                   for (final technology in post.techStack)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        technology,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                    _TechnologyChip(label: technology),
                 ],
               ),
             ],
@@ -162,6 +184,50 @@ class DeveloperPostCard extends StatelessWidget {
   }
 }
 
+enum _PostAction { delete }
+
+class _PostTypeBadge extends StatelessWidget {
+  const _PostTypeBadge({required this.type});
+
+  final DeveloperPostType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(_postTypeIcon(type), size: 14, color: colors.onPrimaryContainer),
+          const SizedBox(width: 6),
+          Text(
+            type.label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onPrimaryContainer,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _postTypeIcon(DeveloperPostType type) {
+    return switch (type) {
+      DeveloperPostType.buildLog => Icons.terminal_rounded,
+      DeveloperPostType.projectShowcase => Icons.rocket_launch_outlined,
+      DeveloperPostType.technicalDiscussion => Icons.forum_outlined,
+      DeveloperPostType.collaborationRequest => Icons.handshake_outlined,
+    };
+  }
+}
+
 class _AuthorAvatar extends StatelessWidget {
   const _AuthorAvatar({required this.name, required this.imageUrl});
 
@@ -174,29 +240,21 @@ class _AuthorAvatar extends StatelessWidget {
     final initial = name.trim().isEmpty ? 'D' : name.trim()[0].toUpperCase();
 
     return CircleAvatar(
-      radius: 21,
+      radius: 22,
       backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
       child: imageUrl == null || imageUrl!.isEmpty
-          ? Text(
-              initial,
-              style: TextStyle(
-                color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            )
+          ? Text(initial, style: const TextStyle(fontWeight: FontWeight.w800))
           : ClipOval(
               child: Image.network(
                 imageUrl!,
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Center(
                   child: Text(
                     initial,
-                    style: TextStyle(
-                      color: colors.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -205,42 +263,112 @@ class _AuthorAvatar extends StatelessWidget {
   }
 }
 
-class _PostLink extends StatelessWidget {
-  const _PostLink({required this.label, required this.url});
+class _TechnologyChip extends StatelessWidget {
+  const _TechnologyChip({required this.label});
 
   final String label;
-  final String url;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.link_rounded, size: 18, color: colors.primary),
-          const SizedBox(width: 7),
-          SizedBox(
-            width: 94,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _PostLink extends StatelessWidget {
+  const _PostLink({
+    required this.label,
+    required this.url,
+    required this.icon,
+  });
+
+  final String label;
+  final String url;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Material(
+      color: colors.surfaceContainerHighest.withValues(alpha: 0.42),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () async {
+          await Clipboard.setData(ClipboardData(text: url));
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Link copied to clipboard.')),
+          );
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: colors.onPrimaryContainer,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.65,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      url,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.copy_rounded,
+                size: 17,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
           ),
-          Expanded(
-            child: SelectableText(
-              url,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.primary),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
