@@ -186,8 +186,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     hintText: _type == DeveloperPostType.projectShowcase
                         ? 'What did you build?'
                         : 'Give your update a useful headline',
-                    helperText:
-                        _type == DeveloperPostType.projectShowcase
+                    helperText: _type == DeveloperPostType.projectShowcase
                         ? 'A project showcase needs a headline.'
                         : null,
                   ),
@@ -270,7 +269,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                             labelText: 'Tech stack',
                             hintText: 'Flutter, Dart, Supabase',
                             prefixIcon: Icon(Icons.layers_outlined),
-                            helperText: 'Separate technologies with commas. Up to 8.',
+                            helperText:
+                                'Separate technologies with commas. Up to 8.',
                           ),
                           validator: validateTechStack,
                         ),
@@ -327,7 +327,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.send_rounded),
-                    label: Text(_isPublishing ? 'Publishing…' : 'Publish to community'),
+                    label: Text(
+                      _isPublishing ? 'Publishing…' : 'Publish to community',
+                    ),
                   ),
                 ),
               ],

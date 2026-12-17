@@ -77,9 +77,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: _ComposerPrompt(
-              onTap: () => context.go(AppRoutes.create),
-            ),
+            child: _ComposerPrompt(onTap: () => context.go(AppRoutes.create)),
           ),
           SliverToBoxAdapter(
             child: _PostFilters(
@@ -601,11 +599,7 @@ class _FeedMessage extends StatelessWidget {
                     color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 30,
-                    color: colors.onPrimaryContainer,
-                  ),
+                  child: Icon(icon, size: 30, color: colors.onPrimaryContainer),
                 ),
                 const SizedBox(height: 18),
                 Text(
@@ -653,8 +647,11 @@ IconData _postTypeIcon(DeveloperPostType type) {
 String _postTypeDescription(DeveloperPostType type) {
   return switch (type) {
     DeveloperPostType.buildLog => 'Progress notes from work in motion.',
-    DeveloperPostType.projectShowcase => 'Projects, demos and things you shipped.',
-    DeveloperPostType.technicalDiscussion => 'Questions, ideas and engineering lessons.',
-    DeveloperPostType.collaborationRequest => 'Find people to build something with.',
+    DeveloperPostType.projectShowcase =>
+      'Projects, demos and things you shipped.',
+    DeveloperPostType.technicalDiscussion =>
+      'Questions, ideas and engineering lessons.',
+    DeveloperPostType.collaborationRequest =>
+      'Find people to build something with.',
   };
 }

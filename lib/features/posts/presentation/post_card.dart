@@ -290,11 +290,7 @@ class _TechnologyChip extends StatelessWidget {
 }
 
 class _PostLink extends StatelessWidget {
-  const _PostLink({
-    required this.label,
-    required this.url,
-    required this.icon,
-  });
+  const _PostLink({required this.label, required this.url, required this.icon});
 
   final String label;
   final String url;
@@ -328,11 +324,7 @@ class _PostLink extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: colors.onPrimaryContainer,
-                ),
+                child: Icon(icon, size: 18, color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 10),
               Expanded(
