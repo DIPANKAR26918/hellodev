@@ -15,10 +15,31 @@ Widget _app() {
   );
 }
 
+// These screens start with async providers that resolve to empty states when
+// Supabase is not configured. Pump a bounded number of frames rather than
+// pumpAndSettle: indeterminate progress indicators can otherwise keep widget
+// tests pumping until the global settle timeout expires.
+Future<void> _pumpReady(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump();
+}
+
+Future<void> _openDestination(
+  WidgetTester tester,
+  String destination,
+) async {
+  final target = find.byKey(ValueKey('navigation-$destination'));
+  expect(target, findsOneWidget);
+  await tester.ensureVisible(target);
+  await tester.tap(target);
+  await _pumpReady(tester);
+}
+
 void main() {
   testWidgets('boots on Home with social navigation', (tester) async {
     await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
     expect(find.text('HelloDev'), findsOneWidget);
     expect(find.text('Your developer circle'), findsOneWidget);
@@ -34,20 +55,18 @@ void main() {
 
   testWidgets('navigates to Explore from bottom navigation', (tester) async {
     await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
-    await tester.tap(find.text('Explore'));
-    await tester.pumpAndSettle();
+    await _openDestination(tester, 'explore');
 
     expect(find.text('Discover your next collaborator.'), findsOneWidget);
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
     await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
-    await tester.tap(find.text('Reels'));
-    await tester.pumpAndSettle();
+    await _openDestination(tester, 'reels');
 
     expect(
       find.text('Your next build could be the first reel.'),
@@ -55,31 +74,19 @@ void main() {
     );
     expect(find.byType(NavigationBar), findsNothing);
   });
+
   testWidgets('opens Inbox and Activity destinations', (tester) async {
     await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
-    await tester.tap(find.text('Inbox'));
-    await tester.pumpAndSettle();
+    await _openDestination(tester, 'inbox');
     expect(find.text('Good work starts conversations.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Activity'));
-    await tester.pumpAndSettle();
-    expect(find.text('You are all caught up.'), findsOneWidget);
-  });
+    final activityButton = find.byTooltip('Activity');
+    expect(activityButton, findsOneWidget);
+    await tester.tap(activityButton);
+    await _pumpReady(tester);
 
-  testWidgets('opens group-ready Inbox and Activity destinations', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Inbox'));
-    await tester.pumpAndSettle();
-    expect(find.text('Good work starts conversations.'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Activity'));
-    await tester.pumpAndSettle();
     expect(find.text('You are all caught up.'), findsOneWidget);
   });
 
@@ -90,7 +97,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -108,12 +115,12 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
     expect(find.text('Page not found'), findsOneWidget);
 
     await tester.tap(find.text('Back to Feed'));
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
     expect(find.text('Your developer circle'), findsOneWidget);
   });
@@ -127,7 +134,7 @@ void main() {
         child: const MaterialApp(home: SignInScreen()),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpReady(tester);
 
     expect(find.text('Welcome back.'), findsOneWidget);
     expect(find.text('Email address'), findsOneWidget);
@@ -147,11 +154,6 @@ void main() {
     expect(AppRoutes.updatePassword, '/reset-password');
     expect(AppRoutes.storyViewerPath('story-id'), '/story/story-id');
     expect(AppRoutes.reels, '/reels');
-    expect(AppRoutes.notifications, '/notifications');
-    expect(
-      AppRoutes.conversationPath('conversation-id'),
-      '/inbox/conversation/conversation-id',
-    );
     expect(AppRoutes.notifications, '/notifications');
     expect(
       AppRoutes.conversationPath('conversation-id'),
