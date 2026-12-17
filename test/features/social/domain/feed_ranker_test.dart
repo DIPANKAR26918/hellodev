@@ -102,11 +102,11 @@ void main() {
   test('results respect the requested limit and remove duplicate IDs', () {
     final duplicate = post(id: 'same', authorId: 'alice', createdAt: now);
     final result = FeedRanker.rank(
-      posts: [duplicate, duplicate, post(
-        id: 'second',
-        authorId: 'bob',
-        createdAt: now,
-      )],
+      posts: [
+        duplicate,
+        duplicate,
+        post(id: 'second', authorId: 'bob', createdAt: now),
+      ],
       followedTopicSlugs: const {},
       now: now,
       limit: 1,

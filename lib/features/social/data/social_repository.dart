@@ -222,7 +222,6 @@ class SocialRepository {
     );
   }
 
-
   Future<List<CreatorTopic>> fetchCreatorTopics() async {
     final userId = _userId;
     if (userId == null) return const [];
@@ -317,14 +316,11 @@ class SocialRepository {
       throw const AuthException('Sign in to manage your feed.');
     }
 
-    await _client.from('user_post_feedback').upsert(
-      {
-        'user_id': userId,
-        'post_id': postId,
-        'feedback': 'not_interested',
-      },
-      onConflict: 'user_id,post_id',
-    );
+    await _client.from('user_post_feedback').upsert({
+      'user_id': userId,
+      'post_id': postId,
+      'feedback': 'not_interested',
+    }, onConflict: 'user_id,post_id');
   }
 
   Future<List<SocialPost>> fetchLatestPosts({int limit = 30}) async {
@@ -420,12 +416,14 @@ class SocialRepository {
     }
 
     try {
-      await _client.from('feed_delivery_events').upsert(
-        rows,
-        onConflict:
-            'user_id,post_id,feed_mode,ranking_variant,delivered_on',
-        ignoreDuplicates: true,
-      );
+      await _client
+          .from('feed_delivery_events')
+          .upsert(
+            rows,
+            onConflict:
+                'user_id,post_id,feed_mode,ranking_variant,delivered_on',
+            ignoreDuplicates: true,
+          );
     } catch (_) {
       // Analytics are best-effort and must never interrupt feed rendering.
     }

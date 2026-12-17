@@ -189,9 +189,9 @@ class _TopicInterestSection extends ConsumerWidget {
         children: [
           Text(
             'Topics you follow',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           Text(

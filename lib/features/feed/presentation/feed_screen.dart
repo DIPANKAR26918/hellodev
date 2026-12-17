@@ -76,7 +76,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     _ => 'Picked for your interests',
                   },
                   subtitle: switch (feedMode) {
-                    'latest' => 'A chronological stream of recent developer updates.',
+                    'latest' =>
+                      'A chronological stream of recent developer updates.',
                     'following' => 'The newest work from people you follow.',
                     _ => 'Fresh work, followed topics and creators you enjoy.',
                   },
@@ -105,9 +106,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           _ => 'Your feed is ready to learn your interests.',
                         },
                         description: switch (feedMode) {
-                          'following' => 'Follow developers whose work you want to keep up with.',
-                          'latest' => 'New posts from the community will appear here as they are published.',
-                          _ => 'Follow topics in Explore and tell HelloDev what you do not want to see.',
+                          'following' =>
+                            'Follow developers whose work you want to keep up with.',
+                          'latest' =>
+                            'New posts from the community will appear here as they are published.',
+                          _ =>
+                            'Follow topics in Explore and tell HelloDev what you do not want to see.',
                         },
                         actionLabel: feedMode == 'following'
                             ? 'Explore builders'
@@ -169,12 +173,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Future<void> _refresh() async {
     ref.invalidate(storiesProvider);
     ref.invalidate(popularReelsProvider);
-    final mode = _selectedFeedMode ??
-        ref.read(feedPreferencesProvider).when(
-          data: (value) => value.defaultFeedMode,
-          loading: () => 'recommended',
-          error: (error, stackTrace) => 'recommended',
-        );
+    final mode =
+        _selectedFeedMode ??
+        ref
+            .read(feedPreferencesProvider)
+            .when(
+              data: (value) => value.defaultFeedMode,
+              loading: () => 'recommended',
+              error: (error, stackTrace) => 'recommended',
+            );
     switch (mode) {
       case 'latest':
         ref.invalidate(latestFeedProvider);

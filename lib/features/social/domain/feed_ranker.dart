@@ -3,10 +3,7 @@ import 'dart:math' as math;
 import 'social_models.dart';
 
 class FeedRankResult {
-  const FeedRankResult({
-    required this.posts,
-    required this.scores,
-  });
+  const FeedRankResult({required this.posts, required this.scores});
 
   final List<SocialPost> posts;
   final Map<String, double> scores;
@@ -44,25 +41,20 @@ class FeedRanker {
       final ageHours = math
           .max(0.0, now.difference(post.createdAt).inMinutes / 60.0)
           .toDouble();
-      final freshness = math
-          .max(0.0, 42.0 - (ageHours * 0.35))
-          .toDouble();
+      final freshness = math.max(0.0, 42.0 - (ageHours * 0.35)).toDouble();
       final topicMatches = post.topicSlugs
           .where(followedTopicSlugs.contains)
           .length;
-      final topicAffinity = math
-          .min(30.0, topicMatches * 15.0)
-          .toDouble();
+      final topicAffinity = math.min(30.0, topicMatches * 15.0).toDouble();
       final followedCreator = post.isFollowing ? 10.0 : 0.0;
-      final engagement = post.likesCount +
-          (post.commentsCount * 2) +
-          (post.repostsCount * 2);
+      final engagement =
+          post.likesCount + (post.commentsCount * 2) + (post.repostsCount * 2);
       final engagementSignal = math
           .min(18.0, math.log(1.0 + engagement) * 4.5)
           .toDouble();
-      scores[post.id] = (
-        freshness + topicAffinity + followedCreator + engagementSignal
-      ).toDouble();
+      scores[post.id] =
+          (freshness + topicAffinity + followedCreator + engagementSignal)
+              .toDouble();
     }
 
     final remaining = unique.values.toList();
@@ -71,10 +63,8 @@ class FeedRanker {
 
     while (remaining.isNotEmpty && selected.length < limit) {
       remaining.sort((a, b) {
-        final aScore = scores[a.id]! -
-            ((authorCounts[a.authorId] ?? 0) * 14.0);
-        final bScore = scores[b.id]! -
-            ((authorCounts[b.authorId] ?? 0) * 14.0);
+        final aScore = scores[a.id]! - ((authorCounts[a.authorId] ?? 0) * 14.0);
+        final bScore = scores[b.id]! - ((authorCounts[b.authorId] ?? 0) * 14.0);
         final byScore = bScore.compareTo(aScore);
         if (byScore != 0) return byScore;
         return b.createdAt.compareTo(a.createdAt);
