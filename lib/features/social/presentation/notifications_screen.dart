@@ -230,74 +230,78 @@ class _NotificationTile extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 3),
-          child: Row(
+          child: Column(
             children: [
-              AuthorAvatar(
-                name: notification.actorName,
-                imageUrl: notification.actorAvatarUrl,
-                radius: 21,
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurface,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: notification.actorName,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+              Row(
+                children: [
+                  AuthorAvatar(
+                    name: notification.actorName,
+                    imageUrl: notification.actorAvatarUrl,
+                    radius: 21,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: RichText(
+                      text: TextSpan(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: notification.actorName,
+                            style: const TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          TextSpan(text: ' ${notification.description}'),
+                        ],
                       ),
-                      TextSpan(text: ' ${notification.description}'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _notificationTime(notification.createdAt),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (!notification.isRead) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (onResolveFollowRequest != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(53, 8, 0, 2),
+                  child: Row(
+                    children: [
+                      FilledButton(
+                        onPressed: () => onResolveFollowRequest!(true),
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: const Text('Accept'),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: () => onResolveFollowRequest!(false),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: const Text('Decline'),
+                      ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                _notificationTime(notification.createdAt),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (!notification.isRead) ...[
-                const SizedBox(width: 8),
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
             ],
           ),
-          if (onResolveFollowRequest != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(53, 8, 0, 2),
-              child: Row(
-                children: [
-                  FilledButton(
-                    onPressed: () => onResolveFollowRequest!(true),
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text('Accept'),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () => onResolveFollowRequest!(false),
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text('Decline'),
-                  ),
-                ],
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
