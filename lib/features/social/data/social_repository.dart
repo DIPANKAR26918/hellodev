@@ -5,8 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tusc/tusc.dart';
 
 import '../../../core/config/app_config.dart';
-import '../domain/social_models.dart';
 import '../../create/domain/creator_tools_models.dart';
+import '../domain/social_models.dart';
 
 class SocialRepository {
   SocialRepository(this._client);
@@ -148,11 +148,11 @@ class SocialRepository {
         final rawTopics = row['topics'];
         final topicLabels = rawTopics is List
             ? rawTopics
-                  .whereType<Map>()
+                  .whereType<Map<String, dynamic>>()
                   .map((item) {
                     final topicValue = item['topic'];
-                    if (topicValue is! Map) return null;
-                    final topic = Map<String, dynamic>.from(topicValue);
+                    if (topicValue is! Map<String, dynamic>) return null;
+                    final topic = topicValue;
                     return topic['label'] as String?;
                   })
                   .whereType<String>()
@@ -457,7 +457,7 @@ class SocialRepository {
       }
       final cleanupPaths = <String>[
         ...mediaPaths,
-        if (coverPath != null) coverPath,
+        ?coverPath,
       ];
       if (cleanupPaths.isNotEmpty) {
         try {
@@ -905,19 +905,17 @@ class SocialRepository {
   }
 
   Future<String> publishCreatorDraft(String draftId) async {
-    final result = await _client.rpc(
+    return await _client.rpc<String>(
       'publish_creator_draft',
       params: {'p_draft_id': draftId},
     );
-    return result as String;
   }
 
   Future<CreatorAnalytics> fetchCreatorAnalytics() async {
-    final result = await _client.rpc('get_creator_analytics');
-    if (result is! Map) {
-      throw const FormatException('Creator analytics response was invalid.');
-    }
-    return CreatorAnalytics.fromMap(Map<String, dynamic>.from(result));
+    final result = await _client.rpc<Map<String, dynamic>>(
+      'get_creator_analytics',
+    );
+    return CreatorAnalytics.fromMap(result);
   }
 
   Future<List<String>> _fetchFollowingIds(String userId) async {
