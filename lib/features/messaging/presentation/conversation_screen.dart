@@ -40,7 +40,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
     ChatConversation? conversation;
     for (final item
-        in conversations.valueOrNull ?? const <ChatConversation>[]) {
+        in conversations.asData?.value ?? const <ChatConversation>[]) {
       if (item.id == widget.conversationId) {
         conversation = item;
         break;
