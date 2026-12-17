@@ -200,7 +200,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
       setState(() => _progress += 0.01);
       if (_progress >= 1) {
         timer.cancel();
-        final stories = ref.read(storiesProvider).valueOrNull ?? const [];
+        final stories = ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
         _next(stories);
       }
     });
