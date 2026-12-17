@@ -48,9 +48,8 @@ class StoriesStrip extends ConsumerWidget {
                   imageUrl: selected.authorAvatarUrl,
                   initial: _initial(selected.authorDisplayName),
                   viewed: items.every((story) => story.isViewed),
-                  onTap: () => context.push(
-                    AppRoutes.storyViewerPath(selected.id),
-                  ),
+                  onTap: () =>
+                      context.push(AppRoutes.storyViewerPath(selected.id)),
                 );
               },
             ),
@@ -132,7 +131,10 @@ class _StoryTile extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: colors.primary,
                               shape: BoxShape.circle,
-                              border: Border.all(color: colors.surface, width: 2),
+                              border: Border.all(
+                                color: colors.surface,
+                                width: 2,
+                              ),
                             ),
                             child: const Icon(
                               Icons.add_rounded,
@@ -232,7 +234,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.72)),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.72),
+        ),
         borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,
@@ -330,9 +334,8 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
           if (post.media.isNotEmpty)
             _PostMediaGallery(
               media: post.media,
-              onOpenVideo: () => context.push(
-                '${AppRoutes.reels}?postId=${post.id}',
-              ),
+              onOpenVideo: () =>
+                  context.push('${AppRoutes.reels}?postId=${post.id}'),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(13, 9, 13, 12),
@@ -378,7 +381,10 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   tooltip: 'Copy post reference',
                   visualDensity: VisualDensity.compact,
                   onPressed: _copyReference,
-                  icon: Icon(Icons.send_outlined, color: colors.onSurfaceVariant),
+                  icon: Icon(
+                    Icons.send_outlined,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -498,7 +504,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       if (reason == null || !mounted) return;
       try {
         await repository.submitPostReport(widget.post.id, reason);
-        _showMessage('Report submitted. Thanks for helping keep HelloDev safe.');
+        _showMessage(
+          'Report submitted. Thanks for helping keep HelloDev safe.',
+        );
       } catch (_) {
         _showMessage('The report could not be submitted.');
       }
@@ -546,17 +554,14 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 class _PostMediaGallery extends StatefulWidget {
-  const _PostMediaGallery({
-    required this.media,
-    required this.onOpenVideo,
-  });
+  const _PostMediaGallery({required this.media, required this.onOpenVideo});
 
   final List<SocialMediaItem> media;
   final VoidCallback onOpenVideo;
@@ -581,10 +586,7 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
             itemBuilder: (context, index) {
               final media = widget.media[index];
               if (media.mediaType == SocialMediaType.video) {
-                return _VideoPreview(
-                  media: media,
-                  onTap: widget.onOpenVideo,
-                );
+                return _VideoPreview(media: media, onTap: widget.onOpenVideo);
               }
               return GestureDetector(
                 onTap: () => _showImage(context, media.url),
@@ -592,7 +594,8 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
                   media.url,
                   fit: BoxFit.cover,
                   width: double.infinity,
-                  errorBuilder: (context, error, stackTrace) => _mediaError(colors),
+                  errorBuilder: (context, error, stackTrace) =>
+                      _mediaError(colors),
                 ),
               );
             },
@@ -611,7 +614,9 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
                     height: 5,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
-                      color: i == _index ? colors.primary : colors.outlineVariant,
+                      color: i == _index
+                          ? colors.primary
+                          : colors.outlineVariant,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -680,9 +685,12 @@ class _VideoPreviewState extends State<_VideoPreview> {
   void initState() {
     super.initState();
     _controller = VideoPlayerController.networkUrl(Uri.parse(widget.media.url));
-    _controller.initialize().then((_) {
-      if (mounted) setState(() => _ready = true);
-    }).catchError((Object _) {});
+    _controller
+        .initialize()
+        .then((_) {
+          if (mounted) setState(() => _ready = true);
+        })
+        .catchError((Object _) {});
   }
 
   @override
@@ -734,11 +742,18 @@ class _VideoPreviewState extends State<_VideoPreview> {
             bottom: 12,
             child: Row(
               children: [
-                Icon(Icons.play_circle_outline_rounded, color: Colors.white, size: 17),
+                Icon(
+                  Icons.play_circle_outline_rounded,
+                  color: Colors.white,
+                  size: 17,
+                ),
                 SizedBox(width: 5),
                 Text(
                   'Watch reel',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -851,7 +866,8 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
                     itemCount: items.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 17),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 17),
                     itemBuilder: (context, index) {
                       final comment = items[index];
                       return Row(
@@ -873,7 +889,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                       child: Text(
                                         comment.authorDisplayName,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -981,9 +999,9 @@ class _ReportReasonSheet extends StatelessWidget {
           children: [
             Text(
               'Report this post',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 8),
             Text(
@@ -1084,10 +1102,7 @@ class AuthorAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: colors.primaryContainer,
       foregroundColor: colors.onPrimaryContainer,
-      child: Text(
-        initial,
-        style: const TextStyle(fontWeight: FontWeight.w900),
-      ),
+      child: Text(initial, style: const TextStyle(fontWeight: FontWeight.w900)),
     );
   }
 }

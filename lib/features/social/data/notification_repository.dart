@@ -23,9 +23,9 @@ class NotificationRepository {
         .limit(75);
 
     return rows
-        .map((row) => SocialNotification.fromMap(
-              Map<String, dynamic>.from(row),
-            ))
+        .map(
+          (row) => SocialNotification.fromMap(Map<String, dynamic>.from(row)),
+        )
         .toList(growable: false);
   }
 

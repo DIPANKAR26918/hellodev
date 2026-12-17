@@ -26,84 +26,90 @@ class MessagingRepository {
         .eq('user_id', userId)
         .eq('is_archived', false);
 
-    final result = await Future.wait(rows.map((rawRow) async {
-      final row = Map<String, dynamic>.from(rawRow);
-      final rawConversation = row['conversation'];
-      final conversation = rawConversation is Map
-          ? Map<String, dynamic>.from(rawConversation)
-          : const <String, dynamic>{};
-      final conversationId = conversation['id'] as String;
+    final result = await Future.wait(
+      rows.map((rawRow) async {
+        final row = Map<String, dynamic>.from(rawRow);
+        final rawConversation = row['conversation'];
+        final conversation = rawConversation is Map
+            ? Map<String, dynamic>.from(rawConversation)
+            : const <String, dynamic>{};
+        final conversationId = conversation['id'] as String;
 
-      final memberRows = await _client
-          .from('conversation_members')
-          .select(
-            'user_id, member_role, '
-            'profile:profiles!conversation_members_user_id_fkey('
-            'username, display_name, avatar_url)',
-          )
-          .eq('conversation_id', conversationId)
-          .order('joined_at');
+        final memberRows = await _client
+            .from('conversation_members')
+            .select(
+              'user_id, member_role, '
+              'profile:profiles!conversation_members_user_id_fkey('
+              'username, display_name, avatar_url)',
+            )
+            .eq('conversation_id', conversationId)
+            .order('joined_at');
 
-      final members = memberRows
-          .map((item) => ChatParticipant.fromMap(
-                Map<String, dynamic>.from(item),
-              ))
-          .toList(growable: false);
+        final members = memberRows
+            .map(
+              (item) =>
+                  ChatParticipant.fromMap(Map<String, dynamic>.from(item)),
+            )
+            .toList(growable: false);
 
-      final latestRows = await _client
-          .from('messages')
-          .select('body, message_type, sender_id, created_at')
-          .eq('conversation_id', conversationId)
-          .order('created_at', ascending: false)
-          .limit(1);
+        final latestRows = await _client
+            .from('messages')
+            .select('body, message_type, sender_id, created_at')
+            .eq('conversation_id', conversationId)
+            .order('created_at', ascending: false)
+            .limit(1);
 
-      final latest = latestRows.isEmpty
-          ? null
-          : Map<String, dynamic>.from(latestRows.first);
-      final lastReadAt = DateTime.tryParse(
-        row['last_read_at'] as String? ?? '',
-      );
-      final lastMessageAt = DateTime.tryParse(
-        latest?['created_at'] as String? ??
-            conversation['last_message_at'] as String? ??
-            '',
-      )?.toLocal();
-      final latestSender = latest?['sender_id'] as String?;
-      final hasUnread = latest != null &&
-          latestSender != userId &&
-          (lastReadAt == null ||
-              DateTime.parse(latest['created_at'] as String)
-                  .isAfter(lastReadAt.toUtc()));
+        final latest = latestRows.isEmpty
+            ? null
+            : Map<String, dynamic>.from(latestRows.first);
+        final lastReadAt = DateTime.tryParse(
+          row['last_read_at'] as String? ?? '',
+        );
+        final lastMessageAt = DateTime.tryParse(
+          latest?['created_at'] as String? ??
+              conversation['last_message_at'] as String? ??
+              '',
+        )?.toLocal();
+        final latestSender = latest?['sender_id'] as String?;
+        final hasUnread =
+            latest != null &&
+            latestSender != userId &&
+            (lastReadAt == null ||
+                DateTime.parse(
+                  latest['created_at'] as String,
+                ).isAfter(lastReadAt.toUtc()));
 
-      final otherMembers = members.where((member) => member.userId != userId);
-      final displayTitle = conversation['title'] as String? ??
-          (otherMembers.isEmpty
-              ? 'Conversation'
-              : otherMembers.map((member) => member.displayName).join(', '));
-      final messageBody = latest?['body'] as String? ?? '';
-      final messageType = latest?['message_type'] as String? ?? 'text';
-      final preview = latest == null
-          ? 'Start the conversation'
-          : messageBody.isNotEmpty
-              ? messageBody
-              : switch (messageType) {
-                  'image' => 'Photo',
-                  'video' => 'Video',
-                  'file' => 'Attachment',
-                  _ => 'New message',
-                };
+        final otherMembers = members.where((member) => member.userId != userId);
+        final displayTitle =
+            conversation['title'] as String? ??
+            (otherMembers.isEmpty
+                ? 'Conversation'
+                : otherMembers.map((member) => member.displayName).join(', '));
+        final messageBody = latest?['body'] as String? ?? '';
+        final messageType = latest?['message_type'] as String? ?? 'text';
+        final preview = latest == null
+            ? 'Start the conversation'
+            : messageBody.isNotEmpty
+            ? messageBody
+            : switch (messageType) {
+                'image' => 'Photo',
+                'video' => 'Video',
+                'file' => 'Attachment',
+                _ => 'New message',
+              };
 
-      return ChatConversation(
-        id: conversationId,
-        type: conversation['conversation_type'] as String? ?? 'direct',
-        title: displayTitle,
-        createdBy: conversation['created_by'] as String,
-        members: members,
-        lastMessagePreview: preview,
-        lastMessageAt: lastMessageAt,
-        hasUnread: hasUnread,
-      );
-    }));
+        return ChatConversation(
+          id: conversationId,
+          type: conversation['conversation_type'] as String? ?? 'direct',
+          title: displayTitle,
+          createdBy: conversation['created_by'] as String,
+          members: members,
+          lastMessagePreview: preview,
+          lastMessageAt: lastMessageAt,
+          hasUnread: hasUnread,
+        );
+      }),
+    );
 
     result.sort((a, b) {
       final aDate = a.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -165,10 +171,7 @@ class MessagingRepository {
           },
       ]);
     } catch (_) {
-      await _client
-          .from('conversations')
-          .delete()
-          .eq('id', conversationId);
+      await _client.from('conversations').delete().eq('id', conversationId);
       rethrow;
     }
 

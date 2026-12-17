@@ -93,8 +93,9 @@ class ChatMessage {
       senderAvatarUrl: sender['avatar_url'] as String?,
       body: map['body'] as String? ?? '',
       messageType: map['message_type'] as String? ?? 'text',
-      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal()
-          ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
+          DateTime.now(),
       isDeleted: map['deleted_at'] != null,
     );
   }

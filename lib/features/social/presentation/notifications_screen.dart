@@ -9,8 +9,7 @@ import '../data/notification_repository.dart';
 import '../domain/social_notification.dart';
 import 'social_widgets.dart';
 
-final notificationRepositoryProvider =
-    Provider<NotificationRepository?>((ref) {
+final notificationRepositoryProvider = Provider<NotificationRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : NotificationRepository(client);
 });
@@ -43,10 +42,11 @@ class NotificationsScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         'Activity',
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.75,
-                        ),
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.75,
+                            ),
                       ),
                     ),
                     TextButton(
@@ -94,9 +94,8 @@ class NotificationsScreen extends ConsumerWidget {
                             const SizedBox(height: 12),
                             Text(
                               'You are all caught up.',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w900,
-                              ),
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w900),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -122,18 +121,16 @@ class NotificationsScreen extends ConsumerWidget {
                     ),
                     itemBuilder: (context, index) => _NotificationTile(
                       notification: items[index],
-                      onTap: () => _openNotification(
-                        context,
-                        ref,
-                        items[index],
-                      ),
-                      onResolveFollowRequest: items[index].eventType == 'follow_request'
+                      onTap: () =>
+                          _openNotification(context, ref, items[index]),
+                      onResolveFollowRequest:
+                          items[index].eventType == 'follow_request'
                           ? (accept) => _resolveFollowRequest(
-                                context,
-                                ref,
-                                items[index],
-                                accept: accept,
-                              )
+                              context,
+                              ref,
+                              items[index],
+                              accept: accept,
+                            )
                           : null,
                     ),
                   ),

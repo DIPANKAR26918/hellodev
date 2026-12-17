@@ -7,10 +7,7 @@ import '../application/messaging_providers.dart';
 import '../domain/chat_models.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen({
-    required this.conversationId,
-    super.key,
-  });
+  const ConversationScreen({required this.conversationId, super.key});
 
   final String conversationId;
 
@@ -42,7 +39,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final colors = theme.colorScheme;
 
     ChatConversation? conversation;
-    for (final item in conversations.valueOrNull ?? const <ChatConversation>[]) {
+    for (final item
+        in conversations.valueOrNull ?? const <ChatConversation>[]) {
       if (item.id == widget.conversationId) {
         conversation = item;
         break;
@@ -69,9 +67,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             decoration: BoxDecoration(
               color: colors.surface,
-              border: Border(
-                bottom: BorderSide(color: colors.outlineVariant),
-              ),
+              border: Border(bottom: BorderSide(color: colors.outlineVariant)),
             ),
             child: Row(
               children: [
@@ -234,7 +230,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not send the message. Try again.')),
+          const SnackBar(
+            content: Text('Could not send the message. Try again.'),
+          ),
         );
       }
     } finally {

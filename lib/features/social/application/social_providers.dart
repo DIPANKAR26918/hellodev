@@ -15,8 +15,10 @@ final storiesProvider = FutureProvider<List<SocialStory>>((ref) async {
   return repository.fetchStories();
 });
 
-final homeFeedProvider =
-    FutureProvider.family<List<SocialPost>, bool>((ref, followingOnly) async {
+final homeFeedProvider = FutureProvider.family<List<SocialPost>, bool>((
+  ref,
+  followingOnly,
+) async {
   final repository = ref.watch(socialRepositoryProvider);
   if (repository == null) return const [];
   return repository.fetchPosts(followingOnly: followingOnly);
@@ -36,14 +38,15 @@ final reelsFeedProvider = FutureProvider<List<SocialPost>>((ref) async {
 
 final creatorSearchProvider =
     FutureProvider.family<List<SocialCreator>, String>((ref, query) async {
-  final repository = ref.watch(socialRepositoryProvider);
-  if (repository == null || query.trim().isEmpty) return const [];
-  return repository.searchCreators(query.trim());
-});
+      final repository = ref.watch(socialRepositoryProvider);
+      if (repository == null || query.trim().isEmpty) return const [];
+      return repository.searchCreators(query.trim());
+    });
 
-final postCommentsProvider =
-    FutureProvider.family<List<SocialComment>, String>((ref, postId) async {
-  final repository = ref.watch(socialRepositoryProvider);
-  if (repository == null) return const [];
-  return repository.fetchComments(postId);
-});
+final postCommentsProvider = FutureProvider.family<List<SocialComment>, String>(
+  (ref, postId) async {
+    final repository = ref.watch(socialRepositoryProvider);
+    if (repository == null) return const [];
+    return repository.fetchComments(postId);
+  },
+);

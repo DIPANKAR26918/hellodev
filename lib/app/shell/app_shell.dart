@@ -75,17 +75,21 @@ class AppShell extends StatelessWidget {
                         children: [
                           Text(
                             'HelloDev',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.8,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.8,
+                                ),
                           ),
                           Text(
                             'A social space for builders',
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
                           ),
                         ],
                       ),
@@ -141,20 +145,21 @@ class AppShell extends StatelessWidget {
           body: immersive
               ? navigationShell
               : useNavigationRail
-                  ? Row(
-                      children: [
-                        _buildNavigationRail(constraints.maxWidth),
-                        VerticalDivider(
-                          width: 1,
-                          thickness: 1,
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                        Expanded(child: navigationShell),
-                      ],
-                    )
-                  : navigationShell,
-          bottomNavigationBar:
-              immersive || useNavigationRail ? null : _buildNavigationBar(),
+              ? Row(
+                  children: [
+                    _buildNavigationRail(constraints.maxWidth),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    Expanded(child: navigationShell),
+                  ],
+                )
+              : navigationShell,
+          bottomNavigationBar: immersive || useNavigationRail
+              ? null
+              : _buildNavigationBar(),
         );
       },
     );

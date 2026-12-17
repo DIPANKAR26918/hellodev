@@ -51,8 +51,9 @@ class SocialNotification {
       entityType: map['entity_type'] as String? ?? '',
       entityId: map['entity_id'] as String?,
       isRead: map['is_read'] as bool? ?? false,
-      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal()
-          ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
+          DateTime.now(),
     );
   }
 }

@@ -49,7 +49,10 @@ void main() {
     await tester.tap(find.text('Reels'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Your next build could be the first reel.'), findsOneWidget);
+    expect(
+      find.text('Your next build could be the first reel.'),
+      findsOneWidget,
+    );
     expect(find.byType(NavigationBar), findsNothing);
   });
   testWidgets('opens Inbox and Activity destinations', (tester) async {
@@ -65,9 +68,9 @@ void main() {
     expect(find.text('You are all caught up.'), findsOneWidget);
   });
 
-
-
-  testWidgets('opens group-ready Inbox and Activity destinations', (tester) async {
+  testWidgets('opens group-ready Inbox and Activity destinations', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
@@ -79,7 +82,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You are all caught up.'), findsOneWidget);
   });
-
 
   testWidgets('uses a navigation rail on wide screens', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -146,8 +148,14 @@ void main() {
     expect(AppRoutes.storyViewerPath('story-id'), '/story/story-id');
     expect(AppRoutes.reels, '/reels');
     expect(AppRoutes.notifications, '/notifications');
-    expect(AppRoutes.conversationPath('conversation-id'), '/inbox/conversation/conversation-id');
+    expect(
+      AppRoutes.conversationPath('conversation-id'),
+      '/inbox/conversation/conversation-id',
+    );
     expect(AppRoutes.notifications, '/notifications');
-    expect(AppRoutes.conversationPath('conversation-id'), '/inbox/conversation/conversation-id');
+    expect(
+      AppRoutes.conversationPath('conversation-id'),
+      '/inbox/conversation/conversation-id',
+    );
   });
 }

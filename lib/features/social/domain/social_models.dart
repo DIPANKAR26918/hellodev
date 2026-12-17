@@ -86,7 +86,8 @@ class SocialPost {
   final bool isFollowing;
   final DateTime createdAt;
 
-  bool get isVideo => media.any((item) => item.mediaType == SocialMediaType.video);
+  bool get isVideo =>
+      media.any((item) => item.mediaType == SocialMediaType.video);
 }
 
 class SocialStory {
@@ -152,8 +153,9 @@ class SocialComment {
       authorDisplayName: (author['display_name'] as String?) ?? 'Developer',
       authorAvatarUrl: author['avatar_url'] as String?,
       body: map['body'] as String? ?? '',
-      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal()
-          ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
+          DateTime.now(),
     );
   }
 }

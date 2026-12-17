@@ -38,9 +38,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   onExplore: () => context.go(AppRoutes.explore),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: _StoriesSection(stories: stories),
-              ),
+              SliverToBoxAdapter(child: _StoriesSection(stories: stories)),
               SliverToBoxAdapter(
                 child: _FeedModeSelector(
                   followingOnly: _followingOnly,
@@ -48,12 +46,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
               ),
               reels.when(
-                loading: () => const SliverToBoxAdapter(
-                  child: SizedBox(height: 4),
-                ),
-                error: (error, stackTrace) => const SliverToBoxAdapter(
-                  child: SizedBox.shrink(),
-                ),
+                loading: () =>
+                    const SliverToBoxAdapter(child: SizedBox(height: 4)),
+                error: (error, stackTrace) =>
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
                 data: (items) => items.isEmpty
                     ? const SliverToBoxAdapter(child: SizedBox.shrink())
                     : SliverToBoxAdapter(
@@ -62,7 +58,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ),
               SliverToBoxAdapter(
                 child: _SectionHeading(
-                  title: _followingOnly ? 'From your circle' : 'Developer updates',
+                  title: _followingOnly
+                      ? 'From your circle'
+                      : 'Developer updates',
                   subtitle: _followingOnly
                       ? 'The newest work from people you follow.'
                       : 'Build logs, project drops and ideas from the community.',
@@ -79,7 +77,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     title: 'Your feed could not load.',
                     description: 'Check your connection and try refreshing.',
                     actionLabel: 'Retry',
-                    onAction: () => ref.invalidate(homeFeedProvider(_followingOnly)),
+                    onAction: () =>
+                        ref.invalidate(homeFeedProvider(_followingOnly)),
                   ),
                 ),
                 data: (items) {
@@ -93,7 +92,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         description: _followingOnly
                             ? 'Follow developers whose work you want to keep up with, or switch to For you to discover public updates.'
                             : 'Share a build log, a project, a screen recording or a useful lesson. Real work makes a better community.',
-                        actionLabel: _followingOnly ? 'Explore builders' : 'Create your first post',
+                        actionLabel: _followingOnly
+                            ? 'Explore builders'
+                            : 'Create your first post',
                         onAction: () => context.go(
                           _followingOnly ? AppRoutes.explore : AppRoutes.create,
                         ),
@@ -104,16 +105,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(14, 3, 14, 28),
                     sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final post = items[index];
-                          return SocialPostCard(
-                            post: post,
-                            isOwnPost: post.authorId == currentUserId,
-                          );
-                        },
-                        childCount: items.length,
-                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final post = items[index];
+                        return SocialPostCard(
+                          post: post,
+                          isOwnPost: post.authorId == currentUserId,
+                        );
+                      }, childCount: items.length),
                     ),
                   );
                 },
@@ -138,10 +136,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 class _HomeIntro extends StatelessWidget {
-  const _HomeIntro({
-    required this.onCreate,
-    required this.onExplore,
-  });
+  const _HomeIntro({required this.onCreate, required this.onExplore});
 
   final VoidCallback onCreate;
   final VoidCallback onExplore;
@@ -227,9 +222,9 @@ class _StoriesSection extends StatelessWidget {
               children: [
                 Text(
                   'Stories',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const Spacer(),
                 Text(
@@ -319,7 +314,9 @@ class _ModeTab extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: selected ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+              color: selected
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -351,9 +348,9 @@ class _ReelsSpotlight extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Reels from the community',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const Spacer(),
                 TextButton(
@@ -376,9 +373,8 @@ class _ReelsSpotlight extends StatelessWidget {
                 return SizedBox(
                   width: 126,
                   child: InkWell(
-                    onTap: () => context.push(
-                      '${AppRoutes.reels}?postId=${post.id}',
-                    ),
+                    onTap: () =>
+                        context.push('${AppRoutes.reels}?postId=${post.id}'),
                     borderRadius: BorderRadius.circular(15),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(15),
@@ -450,10 +446,7 @@ class _ReelsSpotlight extends StatelessWidget {
 }
 
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({
-    required this.title,
-    required this.subtitle,
-  });
+  const _SectionHeading({required this.title, required this.subtitle});
 
   final String title;
   final String subtitle;
@@ -529,9 +522,9 @@ class _FeedEmptyState extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 7),
               Text(
@@ -543,10 +536,7 @@ class _FeedEmptyState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              FilledButton(
-                onPressed: onAction,
-                child: Text(actionLabel),
-              ),
+              FilledButton(onPressed: onAction, child: Text(actionLabel)),
             ],
           ),
         ),

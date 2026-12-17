@@ -58,7 +58,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     const SizedBox(height: 18),
                     TextField(
                       controller: _searchController,
-                      onChanged: (value) => setState(() => _query = value.trim()),
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim()),
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         hintText: 'Search by username',
@@ -154,10 +155,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 25),
                     sliver: SliverList.separated(
                       itemCount: creators.length,
-                      separatorBuilder: (context, index) => Divider(
-                        height: 1,
-                        color: colors.outlineVariant,
-                      ),
+                      separatorBuilder: (context, index) =>
+                          Divider(height: 1, color: colors.outlineVariant),
                       itemBuilder: (context, index) => _CreatorResultTile(
                         creator: creators[index],
                         query: _query,
@@ -174,10 +173,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 }
 
 class _CreatorResultTile extends ConsumerStatefulWidget {
-  const _CreatorResultTile({
-    required this.creator,
-    required this.query,
-  });
+  const _CreatorResultTile({required this.creator, required this.query});
 
   final SocialCreator creator;
   final String query;

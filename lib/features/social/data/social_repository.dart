@@ -81,7 +81,9 @@ class SocialRepository {
 
     if (rows.isEmpty) return const [];
 
-    final postIds = rows.map((row) => row['id'] as String).toList(growable: false);
+    final postIds = rows
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
     final likedIds = await _fetchPostIds(
       table: 'post_likes',
       column: 'post_id',
@@ -104,63 +106,73 @@ class SocialRepository {
       postIds: postIds,
     );
 
-    return Future.wait(rows.map((rawRow) async {
-      final row = Map<String, dynamic>.from(rawRow);
-      final authorValue = row['author'];
-      final author = authorValue is Map
-          ? Map<String, dynamic>.from(authorValue)
-          : const <String, dynamic>{};
-      final rawMedia = row['media'];
-      final mediaRows = rawMedia is List
-          ? rawMedia.map((item) => Map<String, dynamic>.from(item as Map)).toList()
-          : <Map<String, dynamic>>[];
+    return Future.wait(
+      rows.map((rawRow) async {
+        final row = Map<String, dynamic>.from(rawRow);
+        final authorValue = row['author'];
+        final author = authorValue is Map
+            ? Map<String, dynamic>.from(authorValue)
+            : const <String, dynamic>{};
+        final rawMedia = row['media'];
+        final mediaRows = rawMedia is List
+            ? rawMedia
+                  .map((item) => Map<String, dynamic>.from(item as Map))
+                  .toList()
+            : <Map<String, dynamic>>[];
 
-      mediaRows.sort(
-        (a, b) => (a['sort_order'] as int? ?? 0)
-            .compareTo(b['sort_order'] as int? ?? 0),
-      );
-
-      final media = await Future.wait(mediaRows.map((item) async {
-        final path = item['storage_path'] as String;
-        final url = await _signedUrl(path);
-        final thumbnailPath = item['thumbnail_path'] as String?;
-        final thumbnailUrl = thumbnailPath == null
-            ? null
-            : await _signedUrl(thumbnailPath);
-
-        return SocialMediaItem.fromMap(
-          item,
-          url: url,
-          thumbnailUrl: thumbnailUrl,
+        mediaRows.sort(
+          (a, b) => (a['sort_order'] as int? ?? 0).compareTo(
+            b['sort_order'] as int? ?? 0,
+          ),
         );
-      }));
 
-      final authorId = row['author_id'] as String;
-      return SocialPost(
-        id: row['id'] as String,
-        authorId: authorId,
-        authorUsername: author['username'] as String? ?? 'developer',
-        authorDisplayName: author['display_name'] as String? ?? 'Developer',
-        authorAvatarUrl: author['avatar_url'] as String?,
-        format: row['post_format'] == 'reel'
-            ? SocialPostFormat.reel
-            : SocialPostFormat.post,
-        postType: row['post_type'] as String? ?? 'project_showcase',
-        title: row['title'] as String?,
-        caption: row['body'] as String? ?? '',
-        media: media,
-        likesCount: row['likes_count'] as int? ?? 0,
-        commentsCount: row['comments_count'] as int? ?? 0,
-        repostsCount: row['reposts_count'] as int? ?? 0,
-        viewsCount: row['views_count'] as int? ?? 0,
-        isLiked: likedIds.contains(row['id']),
-        isSaved: savedIds.contains(row['id']),
-        isReposted: repostedIds.contains(row['id']),
-        isFollowing: authorId == userId || followedIds.contains(authorId),
-        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal()
-            ?? DateTime.now(),
-      );
-    }));
+        final media = await Future.wait(
+          mediaRows.map((item) async {
+            final path = item['storage_path'] as String;
+            final url = await _signedUrl(path);
+            final thumbnailPath = item['thumbnail_path'] as String?;
+            final thumbnailUrl = thumbnailPath == null
+                ? null
+                : await _signedUrl(thumbnailPath);
+
+            return SocialMediaItem.fromMap(
+              item,
+              url: url,
+              thumbnailUrl: thumbnailUrl,
+            );
+          }),
+        );
+
+        final authorId = row['author_id'] as String;
+        return SocialPost(
+          id: row['id'] as String,
+          authorId: authorId,
+          authorUsername: author['username'] as String? ?? 'developer',
+          authorDisplayName: author['display_name'] as String? ?? 'Developer',
+          authorAvatarUrl: author['avatar_url'] as String?,
+          format: row['post_format'] == 'reel'
+              ? SocialPostFormat.reel
+              : SocialPostFormat.post,
+          postType: row['post_type'] as String? ?? 'project_showcase',
+          title: row['title'] as String?,
+          caption: row['body'] as String? ?? '',
+          media: media,
+          likesCount: row['likes_count'] as int? ?? 0,
+          commentsCount: row['comments_count'] as int? ?? 0,
+          repostsCount: row['reposts_count'] as int? ?? 0,
+          viewsCount: row['views_count'] as int? ?? 0,
+          isLiked: likedIds.contains(row['id']),
+          isSaved: savedIds.contains(row['id']),
+          isReposted: repostedIds.contains(row['id']),
+          isFollowing: authorId == userId || followedIds.contains(authorId),
+          createdAt:
+              DateTime.tryParse(
+                row['created_at'] as String? ?? '',
+              )?.toLocal() ??
+              DateTime.now(),
+        );
+      }),
+    );
   }
 
   Future<List<SocialPost>> fetchReels({bool popular = false}) {
@@ -185,40 +197,52 @@ class SocialRepository {
 
     if (rows.isEmpty) return const [];
 
-    final storyIds = rows.map((row) => row['id'] as String).toList(growable: false);
+    final storyIds = rows
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
     final viewedRows = await _client
         .from('story_views')
         .select('story_id')
         .eq('viewer_id', userId)
         .inFilter('story_id', storyIds);
-    final viewedIds = viewedRows.map((row) => row['story_id'] as String).toSet();
+    final viewedIds = viewedRows
+        .map((row) => row['story_id'] as String)
+        .toSet();
 
-    return Future.wait(rows.map((rawRow) async {
-      final row = Map<String, dynamic>.from(rawRow);
-      final authorValue = row['author'];
-      final author = authorValue is Map
-          ? Map<String, dynamic>.from(authorValue)
-          : const <String, dynamic>{};
-      final path = row['storage_path'] as String;
+    return Future.wait(
+      rows.map((rawRow) async {
+        final row = Map<String, dynamic>.from(rawRow);
+        final authorValue = row['author'];
+        final author = authorValue is Map
+            ? Map<String, dynamic>.from(authorValue)
+            : const <String, dynamic>{};
+        final path = row['storage_path'] as String;
 
-      return SocialStory(
-        id: row['id'] as String,
-        authorId: row['author_id'] as String,
-        authorUsername: author['username'] as String? ?? 'developer',
-        authorDisplayName: author['display_name'] as String? ?? 'Developer',
-        authorAvatarUrl: author['avatar_url'] as String?,
-        mediaType: row['media_type'] == 'video'
-            ? SocialMediaType.video
-            : SocialMediaType.image,
-        mediaUrl: await _signedUrl(path),
-        caption: row['caption'] as String? ?? '',
-        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal()
-            ?? DateTime.now(),
-        expiresAt: DateTime.tryParse(row['expires_at'] as String? ?? '')?.toLocal()
-            ?? DateTime.now(),
-        isViewed: viewedIds.contains(row['id']),
-      );
-    }));
+        return SocialStory(
+          id: row['id'] as String,
+          authorId: row['author_id'] as String,
+          authorUsername: author['username'] as String? ?? 'developer',
+          authorDisplayName: author['display_name'] as String? ?? 'Developer',
+          authorAvatarUrl: author['avatar_url'] as String?,
+          mediaType: row['media_type'] == 'video'
+              ? SocialMediaType.video
+              : SocialMediaType.image,
+          mediaUrl: await _signedUrl(path),
+          caption: row['caption'] as String? ?? '',
+          createdAt:
+              DateTime.tryParse(
+                row['created_at'] as String? ?? '',
+              )?.toLocal() ??
+              DateTime.now(),
+          expiresAt:
+              DateTime.tryParse(
+                row['expires_at'] as String? ?? '',
+              )?.toLocal() ??
+              DateTime.now(),
+          isViewed: viewedIds.contains(row['id']),
+        );
+      }),
+    );
   }
 
   Future<List<SocialComment>> fetchComments(String postId) async {
@@ -242,7 +266,10 @@ class SocialRepository {
     final userId = _userId;
     if (userId == null || query.trim().isEmpty) return const [];
 
-    final safeQuery = query.trim().replaceAll('%', r'\%').replaceAll('_', r'\_');
+    final safeQuery = query
+        .trim()
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
     final rows = await _client
         .from('profiles')
         .select('id, username, display_name, bio, avatar_url, is_private')
@@ -259,15 +286,18 @@ class SocialRepository {
         .eq('follower_id', userId)
         .eq('status', 'accepted')
         .inFilter('following_id', ids);
-    final followingIds =
-        following.map((row) => row['following_id'] as String).toSet();
+    final followingIds = following
+        .map((row) => row['following_id'] as String)
+        .toSet();
 
-    return rows.map((row) {
-      return SocialCreator.fromMap(
-        Map<String, dynamic>.from(row),
-        isFollowing: followingIds.contains(row['id']),
-      );
-    }).toList(growable: false);
+    return rows
+        .map((row) {
+          return SocialCreator.fromMap(
+            Map<String, dynamic>.from(row),
+            isFollowing: followingIds.contains(row['id']),
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<void> publishPost({
@@ -289,7 +319,9 @@ class SocialRepository {
       throw ArgumentError('Add text or media before publishing a post.');
     }
     if (mediaFiles.length > maxPostMedia) {
-      throw ArgumentError('A post can contain at most $maxPostMedia media items.');
+      throw ArgumentError(
+        'A post can contain at most $maxPostMedia media items.',
+      );
     }
     if (format == 'reel' &&
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
@@ -310,14 +342,18 @@ class SocialRepository {
         mediaPaths.add(path);
       }
 
-      final row = await _client.from('posts').insert({
-        'author_id': userId,
-        'post_type': postType,
-        'post_format': format,
-        'title': _trimToNull(title),
-        'body': caption.trim(),
-        'visibility': 'public',
-      }).select('id').single();
+      final row = await _client
+          .from('posts')
+          .insert({
+            'author_id': userId,
+            'post_type': postType,
+            'post_format': format,
+            'title': _trimToNull(title),
+            'body': caption.trim(),
+            'visibility': 'public',
+          })
+          .select('id')
+          .single();
 
       final postId = row['id'] as String;
       if (mediaPaths.isNotEmpty) {
@@ -411,7 +447,10 @@ class SocialRepository {
     }
   }
 
-  Future<void> toggleRepost(String postId, {required bool currentlyReposted}) async {
+  Future<void> toggleRepost(
+    String postId, {
+    required bool currentlyReposted,
+  }) async {
     final userId = _userId;
     if (userId == null) throw const AuthException('Sign in to repost.');
 
@@ -446,7 +485,8 @@ class SocialRepository {
 
   Future<String> toggleFollow(String targetUserId) async {
     final userId = _userId;
-    if (userId == null) throw const AuthException('Sign in to follow creators.');
+    if (userId == null)
+      throw const AuthException('Sign in to follow creators.');
     if (targetUserId == userId) return 'self';
 
     // Delete either an accepted follow or a pending private-account request.
@@ -579,7 +619,9 @@ class SocialRepository {
 
     if (size <= tusChunkSize) {
       final bytes = await file.readAsBytes();
-      final storedPath = await _client.storage.from(mediaBucket).uploadBinary(
+      final storedPath = await _client.storage
+          .from(mediaBucket)
+          .uploadBinary(
             objectName,
             bytes,
             fileOptions: FileOptions(
@@ -623,7 +665,9 @@ class SocialRepository {
             completer.complete();
           } else {
             completer.completeError(
-              StateError('Video upload failed with status ${response.statusCode}.'),
+              StateError(
+                'Video upload failed with status ${response.statusCode}.',
+              ),
             );
           }
         }

@@ -38,17 +38,17 @@ class InboxScreen extends ConsumerWidget {
                           children: [
                             Text(
                               'Messages',
-                              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.75,
-                              ),
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.75,
+                                  ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Build together, one conversation at a time.',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -98,9 +98,8 @@ class InboxScreen extends ConsumerWidget {
                         indent: 72,
                         color: colors.outlineVariant,
                       ),
-                      itemBuilder: (context, index) => _ConversationTile(
-                        conversation: items[index],
-                      ),
+                      itemBuilder: (context, index) =>
+                          _ConversationTile(conversation: items[index]),
                     );
                   },
                 ),
@@ -145,9 +144,7 @@ class _ConversationTile extends StatelessWidget {
         : conversation.title.trim().substring(0, 1).toUpperCase();
 
     return InkWell(
-      onTap: () => context.push(
-        AppRoutes.conversationPath(conversation.id),
-      ),
+      onTap: () => context.push(AppRoutes.conversationPath(conversation.id)),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
@@ -164,11 +161,13 @@ class _ConversationTile extends StatelessWidget {
                       : NetworkImage(avatar),
                   child: avatar == null || avatar.isEmpty
                       ? conversation.isGroup
-                          ? const Icon(Icons.groups_rounded)
-                          : Text(
-                              initial,
-                              style: const TextStyle(fontWeight: FontWeight.w900),
-                            )
+                            ? const Icon(Icons.groups_rounded)
+                            : Text(
+                                initial,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              )
                       : null,
                 ),
                 if (conversation.isGroup)
@@ -366,9 +365,8 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                       ),
                     )
                   : results.when(
-                      loading: () => const Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
                       error: (error, stackTrace) => Center(
                         child: Text(
                           'Could not search for developers.',
@@ -379,7 +377,9 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                           ? Center(
                               child: Text(
                                 'No public match for “$_query”.',
-                                style: TextStyle(color: colors.onSurfaceVariant),
+                                style: TextStyle(
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             )
                           : ListView.separated(
@@ -388,11 +388,15 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                                 height: 1,
                                 color: colors.outlineVariant,
                               ),
-                              itemBuilder: (context, index) => _CreatorSelectTile(
-                                creator: creators[index],
-                                selected: _selectedIds.contains(creators[index].id),
-                                onTap: () => _toggleSelection(creators[index]),
-                              ),
+                              itemBuilder: (context, index) =>
+                                  _CreatorSelectTile(
+                                    creator: creators[index],
+                                    selected: _selectedIds.contains(
+                                      creators[index].id,
+                                    ),
+                                    onTap: () =>
+                                        _toggleSelection(creators[index]),
+                                  ),
                             ),
                     ),
             ),
@@ -405,8 +409,8 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                   _creating
                       ? 'Creating…'
                       : isGroup
-                          ? 'Create group (${_selectedIds.length})'
-                          : 'Start direct message',
+                      ? 'Create group (${_selectedIds.length})'
+                      : 'Start direct message',
                 ),
               ),
             ),
@@ -430,9 +434,9 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
     if (_selectedIds.length > 1 && _groupTitleController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add a group name first.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Add a group name first.')));
       return;
     }
 
@@ -493,10 +497,7 @@ class _CreatorSelectTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       subtitle: Text('@${creator.username}'),
-      trailing: Checkbox(
-        value: selected,
-        onChanged: (_) => onTap(),
-      ),
+      trailing: Checkbox(value: selected, onChanged: (_) => onTap()),
     );
   }
 }
@@ -540,9 +541,9 @@ class _InboxEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 7),
             Text(
@@ -554,10 +555,7 @@ class _InboxEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            FilledButton(
-              onPressed: onAction,
-              child: Text(actionLabel),
-            ),
+            FilledButton(onPressed: onAction, child: Text(actionLabel)),
           ],
         ),
       ),
@@ -568,7 +566,9 @@ class _InboxEmptyState extends StatelessWidget {
 String _timeLabel(DateTime date) {
   final local = date.toLocal();
   final now = DateTime.now();
-  if (now.year == local.year && now.month == local.month && now.day == local.day) {
+  if (now.year == local.year &&
+      now.month == local.month &&
+      now.day == local.day) {
     return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
   return '${local.day}/${local.month}';

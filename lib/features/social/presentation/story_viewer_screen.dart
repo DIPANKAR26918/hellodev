@@ -37,9 +37,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: storiesAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: Colors.white)),
         error: (error, stackTrace) => const Center(
           child: Text(
             'Stories are unavailable.',
@@ -56,7 +55,9 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
             );
           }
           if (!_resolvedInitialIndex) {
-            final match = stories.indexWhere((story) => story.id == widget.storyId);
+            final match = stories.indexWhere(
+              (story) => story.id == widget.storyId,
+            );
             _index = match < 0 ? 0 : match;
             _resolvedInitialIndex = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -121,12 +122,14 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
                               widthFactor: i < _index
                                   ? 1
                                   : i == _index
-                                      ? _progress
-                                      : 0,
+                                  ? _progress
+                                  : 0,
                               child: const DecoratedBox(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(8),
+                                  ),
                                 ),
                               ),
                             ),
@@ -160,11 +163,17 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
                       ),
                       Text(
                         _timeAgo(story.createdAt),
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
                       ),
                       IconButton(
                         onPressed: () => context.pop(),
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
@@ -200,7 +209,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
       setState(() => _progress += 0.01);
       if (_progress >= 1) {
         timer.cancel();
-        final stories = ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
+        final stories =
+            ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
         _next(stories);
       }
     });

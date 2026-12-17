@@ -33,7 +33,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_modeFromRouteResolved) {
-      final requestedMode = GoRouterState.of(context).uri.queryParameters['mode'];
+      final requestedMode = GoRouterState.of(
+        context,
+      ).uri.queryParameters['mode'];
       _mode = switch (requestedMode) {
         'reel' => _CreateMode.reel,
         'story' => _CreateMode.story,
@@ -102,14 +104,17 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       'What did you build? What did you learn? What feedback would help?',
                     _CreateMode.reel =>
                       'Explain the demo, the tool or the engineering idea behind this reel.',
-                    _CreateMode.story => 'A short thought for the next 24 hours.',
+                    _CreateMode.story =>
+                      'A short thought for the next 24 hours.',
                   },
                   alignLabelWithHint: true,
                 ),
               ),
               if (_publishing) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: _progress == 0 ? null : _progress),
+                LinearProgressIndicator(
+                  value: _progress == 0 ? null : _progress,
+                ),
                 const SizedBox(height: 7),
                 Text(
                   'Uploading ${(_progress * 100).round()}%',
@@ -186,7 +191,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           break;
       }
     } catch (error) {
-      if (mounted) _showMessage('Could not open media picker. Please try again.');
+      if (mounted)
+        _showMessage('Could not open media picker. Please try again.');
     }
   }
 
@@ -212,8 +218,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _showMessage('A reel needs one video file.');
       return;
     }
-    if (_mode == _CreateMode.post &&
-        _media.any(_isVideo)) {
+    if (_mode == _CreateMode.post && _media.any(_isVideo)) {
       _showMessage('Use the Reel option to publish a video.');
       return;
     }
@@ -286,17 +291,14 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 class _ModeSelector extends StatelessWidget {
-  const _ModeSelector({
-    required this.selected,
-    required this.onChanged,
-  });
+  const _ModeSelector({required this.selected, required this.onChanged});
 
   final _CreateMode selected;
   final ValueChanged<_CreateMode>? onChanged;
@@ -467,10 +469,7 @@ class _MediaPickerPanel extends StatelessWidget {
 }
 
 class _SelectedMediaTile extends StatelessWidget {
-  const _SelectedMediaTile({
-    required this.file,
-    required this.onRemove,
-  });
+  const _SelectedMediaTile({required this.file, required this.onRemove});
 
   final XFile file;
   final VoidCallback? onRemove;
@@ -511,10 +510,7 @@ class _SelectedMediaTile extends StatelessWidget {
                 }
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.memory(
-                    snapshot.data!,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.memory(snapshot.data!, fit: BoxFit.cover),
                 );
               },
             ),

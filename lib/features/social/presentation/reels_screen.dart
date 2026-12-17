@@ -34,9 +34,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     return ColoredBox(
       color: Colors.black,
       child: reels.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: Colors.white)),
         error: (error, stackTrace) => _ReelsEmptyState(
           title: 'Reels could not load.',
           description: 'Check your connection and try again.',
@@ -83,7 +82,10 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.black.withValues(alpha: 0.35),
                   ),
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                  ),
                 ),
               ),
               Positioned(
@@ -110,10 +112,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 }
 
 class _ReelPage extends ConsumerStatefulWidget {
-  const _ReelPage({
-    required this.post,
-    required this.active,
-  });
+  const _ReelPage({required this.post, required this.active});
 
   final SocialPost post;
   final bool active;
@@ -240,7 +239,9 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
           child: Column(
             children: [
               _ReelAction(
-                icon: _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                icon: _liked
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
                 label: _formatCount(_likes),
                 active: _liked,
                 activeColor: const Color(0xFFFF5E83),
@@ -261,7 +262,9 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
               ),
               const SizedBox(height: 20),
               _ReelAction(
-                icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                icon: _saved
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
                 label: 'Save',
                 active: _saved,
                 onTap: _toggleSave,
@@ -302,12 +305,15 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                       ),
                     ),
                   ),
-                  if (post.authorId != ref.read(socialRepositoryProvider)?.currentUserId)
+                  if (post.authorId !=
+                      ref.read(socialRepositoryProvider)?.currentUserId)
                     OutlinedButton(
                       onPressed: _follow,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.8)),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.8),
+                        ),
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 13),
                       ),
@@ -331,7 +337,11 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.music_note_rounded, color: Colors.white70, size: 15),
+                  const Icon(
+                    Icons.music_note_rounded,
+                    color: Colors.white70,
+                    size: 15,
+                  ),
                   const SizedBox(width: 4),
                   const Flexible(
                     child: Text(
@@ -355,9 +365,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
             ),
           ),
         if (_busy)
-          const Center(
-            child: CircularProgressIndicator(color: Colors.white),
-          ),
+          const Center(child: CircularProgressIndicator(color: Colors.white)),
       ],
     );
   }
@@ -423,7 +431,10 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
       _reposts = (_reposts + (previous ? -1 : 1)).clamp(0, 1 << 30).toInt();
     });
     try {
-      await repository.toggleRepost(widget.post.id, currentlyReposted: previous);
+      await repository.toggleRepost(
+        widget.post.id,
+        currentlyReposted: previous,
+      );
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -547,10 +558,7 @@ class _ReelsEmptyState extends StatelessWidget {
               style: const TextStyle(color: Colors.white70, height: 1.5),
             ),
             const SizedBox(height: 17),
-            FilledButton(
-              onPressed: action,
-              child: Text(actionLabel),
-            ),
+            FilledButton(onPressed: action, child: Text(actionLabel)),
           ],
         ),
       ),
