@@ -17,6 +17,7 @@ alter table public.profiles
 alter table public.profiles
   add constraint profiles_allow_comments_from_allowed
   check (allow_comments_from in ('everyone', 'followers', 'nobody'));
+grant update (allow_comments_from) on table public.profiles to authenticated;
 
 alter table public.posts
   add column if not exists moderation_hidden_at timestamptz,
@@ -196,13 +197,13 @@ as $$
     );
 $$;
 
-grant usage on schema app_private to authenticated;
+grant usage on schema app_private to anon, authenticated;
 revoke all on function app_private.is_trust_moderator() from public, anon;
 revoke all on function app_private.is_current_user_restricted(text) from public, anon;
 revoke all on function app_private.viewer_muted_author(uuid) from public, anon;
 grant execute on function app_private.is_trust_moderator() to authenticated;
 grant execute on function app_private.is_current_user_restricted(text) to authenticated;
-grant execute on function app_private.viewer_muted_author(uuid) to authenticated;
+grant execute on function app_private.viewer_muted_author(uuid) to anon, authenticated;
 
 create or replace function public.is_trust_moderator()
 returns boolean
@@ -758,11 +759,16 @@ grant execute on function public.review_moderation_appeal(uuid, text, text) to a
 grant execute on function public.get_my_trust_status() to authenticated;
 grant execute on function public.submit_moderation_appeal(text) to authenticated;
 
--- Block visibility should remain private to the person who created the block.
+-- Preserve the existing ability for either side to evaluate a block
+-- relationship inside visibility policies. The rows remain scoped to the
+-- current user's relationships only.
 drop policy if exists "Users can inspect blocks involving themselves" on public.user_blocks;
-create policy "Users can inspect their own block list"
+create policy "Users can inspect blocks involving themselves"
   on public.user_blocks for select to authenticated
-  using (blocker_id = (select auth.uid()));
+  using (
+    blocker_id = (select auth.uid())
+    or blocked_id = (select auth.uid())
+  );
 
 -- New posts and stories should not be created by restricted accounts.
 drop policy if exists "Users can create their own posts" on public.posts;
