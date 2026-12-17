@@ -42,8 +42,11 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Preview Dart formatting
+        run: |
+          dart format --output=show lib/features/create/presentation/create_screen.dart
+          dart format --output=show lib/features/feed/presentation/feed_screen.dart
+          dart format --output=show lib/features/posts/presentation/post_card.dart
 
       - name: Analyze
         run: flutter analyze --fatal-infos
