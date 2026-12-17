@@ -28,7 +28,7 @@ final creatorDraftProvider = FutureProvider.family<CreatorDraft, String>((
 
 final creatorAnalyticsProvider = FutureProvider<CreatorAnalytics>((ref) async {
   final repository = ref.watch(socialRepositoryProvider);
-  if (repository == null)
+  if (repository == null) {
     return const CreatorAnalytics(
       publishedPosts: 0,
       likes: 0,
@@ -36,5 +36,6 @@ final creatorAnalyticsProvider = FutureProvider<CreatorAnalytics>((ref) async {
       reposts: 0,
       lastSevenDays: [],
     );
+  }
   return repository.fetchCreatorAnalytics();
 });
