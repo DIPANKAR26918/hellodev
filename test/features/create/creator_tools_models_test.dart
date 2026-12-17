@@ -69,7 +69,7 @@ void main() {
       final draft = CreatorDraft.fromMap({
         'id': 'draft-id',
         'author_id': 'creator-id',
-        'media': [],
+        'media': <Map<String, dynamic>>[],
         'status': 'draft',
       });
 
