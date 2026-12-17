@@ -222,33 +222,6 @@ class SocialRepository {
     );
   }
 
-  Future<List<CreatorTopic>> fetchCreatorTopics() async {
-    final userId = _userId;
-    if (userId == null) return const [];
-
-    final rows = await _client
-        .from('creator_topics')
-        .select('id, slug, label, sort_order')
-        .eq('is_active', true)
-        .order('sort_order', ascending: true);
-    final followedRows = await _client
-        .from('user_topic_follows')
-        .select('topic_id')
-        .eq('user_id', userId);
-    final followedIds = followedRows
-        .map((row) => row['topic_id'] as String)
-        .toSet();
-
-    return rows
-        .map(
-          (row) => CreatorTopic.fromMap(
-            Map<String, dynamic>.from(row),
-            isFollowed: followedIds.contains(row['id']),
-          ),
-        )
-        .toList(growable: false);
-  }
-
   Future<void> toggleTopicFollow(
     String topicId, {
     required bool currentlyFollowing,
@@ -901,9 +874,24 @@ class SocialRepository {
         .from('creator_topics')
         .select('id, slug, label, sort_order')
         .eq('is_active', true)
-        .order('sort_order');
+        .order('sort_order', ascending: true);
+    final userId = _userId;
+    final followedRows = userId == null
+        ? const <Map<String, dynamic>>[]
+        : await _client
+              .from('user_topic_follows')
+              .select('topic_id')
+              .eq('user_id', userId);
+    final followedIds = followedRows
+        .map((row) => row['topic_id'] as String)
+        .toSet();
+
     return rows
-        .map((row) => CreatorTopic.fromMap(Map<String, dynamic>.from(row)))
+        .map((row) {
+          final values = Map<String, dynamic>.from(row);
+          values['is_followed'] = followedIds.contains(values['id']);
+          return CreatorTopic.fromMap(values);
+        })
         .toList(growable: false);
   }
 
