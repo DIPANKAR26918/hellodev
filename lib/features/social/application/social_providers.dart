@@ -21,7 +21,38 @@ final homeFeedProvider = FutureProvider.family<List<SocialPost>, bool>((
 ) async {
   final repository = ref.watch(socialRepositoryProvider);
   if (repository == null) return const [];
-  return repository.fetchPosts(followingOnly: followingOnly);
+  return followingOnly
+      ? repository.fetchFollowingPosts()
+      : repository.fetchPosts();
+});
+
+final creatorTopicsProvider = FutureProvider<List<CreatorTopic>>((ref) async {
+  final repository = ref.watch(socialRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchCreatorTopics();
+});
+
+final feedPreferencesProvider = FutureProvider<FeedPreferences>((ref) async {
+  final repository = ref.watch(socialRepositoryProvider);
+  if (repository == null) {
+    return const FeedPreferences(
+      defaultFeedMode: 'recommended',
+      experimentVariant: 'balanced_v1',
+    );
+  }
+  return repository.fetchFeedPreferences();
+});
+
+final recommendedFeedProvider = FutureProvider<List<SocialPost>>((ref) async {
+  final repository = ref.watch(socialRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchRecommendedPosts();
+});
+
+final latestFeedProvider = FutureProvider<List<SocialPost>>((ref) async {
+  final repository = ref.watch(socialRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchLatestPosts();
 });
 
 final popularReelsProvider = FutureProvider<List<SocialPost>>((ref) async {
