@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
+import '../application/social_providers.dart';
 import '../data/notification_repository.dart';
 import '../domain/social_notification.dart';
-import '../application/social_providers.dart';
 import 'social_widgets.dart';
 
 final notificationRepositoryProvider =
