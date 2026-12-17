@@ -156,6 +156,7 @@ class SocialPost {
     required this.isFollowing,
     required this.createdAt,
     this.topics = const <String>[],
+    this.topicSlugs = const <String>[],
   });
 
   final String id;
@@ -178,6 +179,7 @@ class SocialPost {
   final bool isFollowing;
   final DateTime createdAt;
   final List<String> topics;
+  final List<String> topicSlugs;
 
   bool get isVideo =>
       media.any((item) => item.mediaType == SocialMediaType.video);
@@ -251,6 +253,45 @@ class SocialComment {
           DateTime.now(),
     );
   }
+}
+
+class CreatorTopic {
+  const CreatorTopic({
+    required this.id,
+    required this.slug,
+    required this.label,
+    required this.sortOrder,
+    required this.isFollowed,
+  });
+
+  final String id;
+  final String slug;
+  final String label;
+  final int sortOrder;
+  final bool isFollowed;
+
+  factory CreatorTopic.fromMap(
+    Map<String, dynamic> map, {
+    required bool isFollowed,
+  }) {
+    return CreatorTopic(
+      id: map['id'] as String,
+      slug: map['slug'] as String,
+      label: map['label'] as String,
+      sortOrder: map['sort_order'] as int? ?? 0,
+      isFollowed: isFollowed,
+    );
+  }
+}
+
+class FeedPreferences {
+  const FeedPreferences({
+    required this.defaultFeedMode,
+    required this.experimentVariant,
+  });
+
+  final String defaultFeedMode;
+  final String experimentVariant;
 }
 
 class SocialCreator {
