@@ -235,7 +235,7 @@ class _TopicInterestSection extends ConsumerWidget {
                   FilterChip(
                     label: Text(topic.label),
                     selected: topic.isFollowed,
-                    onSelected: (selected) async {
+                    onSelected: (_) async {
                       final repository = ref.read(socialRepositoryProvider);
                       if (repository == null) return;
                       try {
