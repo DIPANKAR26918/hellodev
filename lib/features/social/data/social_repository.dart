@@ -33,6 +33,7 @@ class SocialRepository {
     if (userId == null) return const [];
 
     final followedIds = await _fetchFollowingIds(userId);
+    final queryLimit = limit * 3 > 100 ? 100 : limit * 3;
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
         'likes_count, comments_count, reposts_count, views_count, created_at, '
@@ -56,7 +57,7 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else if (format != null) {
       rows = await _client
           .from('posts')
@@ -64,7 +65,7 @@ class SocialRepository {
           .eq('post_format', format)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else if (followingOnly) {
       rows = await _client
           .from('posts')
@@ -72,14 +73,14 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     } else {
       rows = await _client
           .from('posts')
           .select(selectColumns)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .limit(queryLimit);
     }
 
     if (rows.isEmpty) return const [];
@@ -97,6 +98,7 @@ class SocialRepository {
         .toSet();
     final visibleRows = rows
         .where((row) => !hiddenPostIds.contains(row['id']))
+        .take(limit)
         .toList(growable: false);
     if (visibleRows.isEmpty) return const [];
 
@@ -350,7 +352,7 @@ class SocialRepository {
     if (userId == null) return const [];
 
     final preferences = await fetchFeedPreferences();
-    final candidates = await fetchPosts(limit: 80);
+    final candidates = await fetchPosts(limit: 60);
 
     if (preferences.experimentVariant == 'chronological_control_v1') {
       final chronological = candidates.toList()
