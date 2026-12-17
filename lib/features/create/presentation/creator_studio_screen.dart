@@ -200,7 +200,7 @@ class _DraftList extends StatelessWidget {
                               ? draft.title!
                               : draft.body.isNotEmpty
                               ? draft.body
-                              : 'Untitled ' + draft.postFormat,
+                              : 'Untitled ${draft.postFormat}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleSmall
@@ -213,7 +213,7 @@ class _DraftList extends StatelessWidget {
                         ),
                         if (draft.scheduledAt != null)
                           Text(
-                            'Scheduled ' + _date(draft.scheduledAt!),
+                            'Scheduled ${_date(draft.scheduledAt!)}',
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
                                   color: Theme.of(context).colorScheme.primary,
@@ -307,14 +307,8 @@ class _Insights extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Tooltip(
                       message:
-                          day.posts.toString() +
-                          ' posts, ' +
-                          day.likes.toString() +
-                          ' likes, ' +
-                          day.comments.toString() +
-                          ' comments, ' +
-                          day.reposts.toString() +
-                          ' reposts',
+                          '${day.posts} posts, ${day.likes} likes, '
+                          '${day.comments} comments, ${day.reposts} reposts',
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
@@ -415,13 +409,9 @@ class _StudioError extends StatelessWidget {
 
 String _date(DateTime value) {
   final local = value.toLocal();
-  return local.day.toString().padLeft(2, '0') +
-      '/' +
-      local.month.toString().padLeft(2, '0') +
-      '/' +
-      local.year.toString() +
-      ' ' +
-      local.hour.toString().padLeft(2, '0') +
-      ':' +
-      local.minute.toString().padLeft(2, '0');
+  return '${local.day.toString().padLeft(2, '0')}/'
+      '${local.month.toString().padLeft(2, '0')}/'
+      '${local.year} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
 }
