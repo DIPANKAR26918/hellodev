@@ -361,6 +361,7 @@ class SocialRepository {
 
     final mediaPaths = <String>[];
     String? coverPath;
+    String? createdPostId;
     try {
       for (var i = 0; i < mediaFiles.length; i++) {
         final path = await _uploadMedia(
@@ -396,6 +397,7 @@ class SocialRepository {
           .single();
 
       final postId = row['id'] as String;
+      createdPostId = postId;
       if (mediaPaths.isNotEmpty) {
         try {
           await _client.from('post_media').insert([
@@ -434,6 +436,13 @@ class SocialRepository {
       }
       onProgress(1);
     } catch (_) {
+      if (createdPostId != null) {
+        try {
+          await _client.from('posts').delete().eq('id', createdPostId);
+        } catch (_) {
+          // Preserve the original publishing error.
+        }
+      }
       final cleanupPaths = <String>[
         ...mediaPaths,
         if (coverPath != null) coverPath,
