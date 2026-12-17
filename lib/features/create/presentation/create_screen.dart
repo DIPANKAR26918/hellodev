@@ -485,6 +485,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _showMessage('Video files must be created as Reels.');
       return;
     }
+    if (scheduledAt != null && _captionController.text.trim().isEmpty) {
+      _showMessage('Add a caption before scheduling this post.');
+      return;
+    }
 
     setState(() {
       _publishing = true;
