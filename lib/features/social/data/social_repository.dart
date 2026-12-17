@@ -84,10 +84,14 @@ class SocialRepository {
 
     if (rows.isEmpty) return const [];
 
+    final candidatePostIds = rows
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
     final hiddenRows = await _client
         .from('user_post_feedback')
         .select('post_id')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .inFilter('post_id', candidatePostIds);
     final hiddenPostIds = hiddenRows
         .map((row) => row['post_id'] as String)
         .toSet();
