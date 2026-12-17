@@ -96,8 +96,8 @@ void main() {
   });
 
   test('light and dark themes use the bundled Lato family', () {
-    expect(AppTheme.light.fontFamily, 'Lato');
-    expect(AppTheme.dark.fontFamily, 'Lato');
+    expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Lato');
+    expect(AppTheme.dark.textTheme.bodyMedium?.fontFamily, 'Lato');
   });
 
   test('auth route constants remain stable', () {
