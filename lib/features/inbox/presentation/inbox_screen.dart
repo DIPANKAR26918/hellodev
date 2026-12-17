@@ -14,6 +14,7 @@ class InboxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final conversations = ref.watch(conversationsProvider);
+    final currentUserId = ref.watch(messagingRepositoryProvider)?.currentUserId;
     final colors = Theme.of(context).colorScheme;
 
     return Center(
@@ -98,8 +99,10 @@ class InboxScreen extends ConsumerWidget {
                         indent: 72,
                         color: colors.outlineVariant,
                       ),
-                      itemBuilder: (context, index) =>
-                          _ConversationTile(conversation: items[index]),
+                      itemBuilder: (context, index) => _ConversationTile(
+                        conversation: items[index],
+                        currentUserId: currentUserId,
+                      ),
                     );
                   },
                 ),
@@ -125,15 +128,19 @@ class InboxScreen extends ConsumerWidget {
 }
 
 class _ConversationTile extends StatelessWidget {
-  const _ConversationTile({required this.conversation});
+  const _ConversationTile({
+    required this.conversation,
+    required this.currentUserId,
+  });
 
   final ChatConversation conversation;
+  final String? currentUserId;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final otherMembers = conversation.members.where(
-      (member) => member.role != 'admin',
+      (member) => member.userId != currentUserId,
     );
     final avatarMember = otherMembers.isNotEmpty
         ? otherMembers.first

@@ -22,6 +22,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
+  String _authDestination(String path) {
+    final from = GoRouterState.of(context).uri.queryParameters['from'];
+    return Uri(
+      path: path,
+      queryParameters: from == null ? null : {'from': from},
+    ).toString();
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -64,7 +72,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         children: [
           const Text('New to HelloDev?'),
           TextButton(
-            onPressed: () => context.go(AppRoutes.signUp),
+            onPressed: () => context.go(_authDestination(AppRoutes.signUp)),
             child: const Text('Create account'),
           ),
         ],
@@ -149,6 +157,15 @@ class SignUpScreen extends ConsumerStatefulWidget {
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
+
+  String _signInDestination() {
+    final from = GoRouterState.of(context).uri.queryParameters['from'];
+    return Uri(
+      path: AppRoutes.auth,
+      queryParameters: from == null ? null : {'from': from},
+    ).toString();
+  }
+
   final _displayNameController = TextEditingController();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -196,7 +213,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               FilledButton(
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  context.go(AppRoutes.auth);
+                  context.go(_signInDestination());
                 },
                 child: const Text('Go to sign in'),
               ),
@@ -225,7 +242,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         children: [
           const Text('Already have an account?'),
           TextButton(
-            onPressed: () => context.go(AppRoutes.auth),
+            onPressed: () => context.go(_signInDestination()),
             child: const Text('Sign in'),
           ),
         ],

@@ -21,6 +21,21 @@ import '../shell/app_shell.dart';
 import 'app_route_error_screen.dart';
 import 'app_routes.dart';
 
+String? _safePostAuthLocation(String? location) {
+  if (location == null || location.isEmpty) return null;
+  final uri = Uri.tryParse(location);
+  if (uri == null ||
+      uri.hasScheme ||
+      uri.hasAuthority ||
+      !uri.path.startsWith('/') ||
+      uri.path == AppRoutes.auth ||
+      uri.path.startsWith('${AppRoutes.auth}/') ||
+      uri.path == AppRoutes.updatePassword) {
+    return null;
+  }
+  return uri.toString();
+}
+
 GoRouter buildAppRouter({
   String initialLocation = AppRoutes.feed,
   SupabaseClient? supabaseClient,
@@ -41,10 +56,16 @@ GoRouter buildAppRouter({
 
       if (location == AppRoutes.updatePassword) return null;
       if (!hasSession && !isPublicAuthRoute) {
-        return AppRoutes.auth;
+        return Uri(
+          path: AppRoutes.auth,
+          queryParameters: {'from': state.uri.toString()},
+        ).toString();
       }
       if (hasSession && isPublicAuthRoute) {
-        return AppRoutes.feed;
+        final requestedLocation = _safePostAuthLocation(
+          state.uri.queryParameters['from'],
+        );
+        return requestedLocation ?? AppRoutes.feed;
       }
       return null;
     },

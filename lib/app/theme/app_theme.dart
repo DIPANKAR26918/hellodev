@@ -14,6 +14,7 @@ abstract final class AppTheme {
     final mutedSurface = isDark
         ? AppColors.darkMutedSurface
         : AppColors.lightMutedSurface;
+    final blueWash = isDark ? AppColors.darkBlueWash : AppColors.lightBlueWash;
 
     final colorScheme =
         ColorScheme.fromSeed(
@@ -23,15 +24,26 @@ abstract final class AppTheme {
         ).copyWith(
           primary: AppColors.brand,
           onPrimary: Colors.white,
-          primaryContainer: isDark
-              ? AppColors.darkBlueWash
-              : AppColors.lightBlueWash,
+          primaryContainer: blueWash,
           onPrimaryContainer: isDark
               ? const Color(0xFFDCE5FF)
               : AppColors.brandDark,
           secondary: AppColors.accent,
           onSecondary: Colors.white,
+          tertiary: AppColors.accent,
+          onTertiary: Colors.white,
+          secondaryContainer: mutedSurface,
+          onSecondaryContainer: isDark
+              ? const Color(0xFFD4F5EC)
+              : const Color(0xFF176B5B),
           surface: surface,
+          surfaceContainerLowest: surface,
+          surfaceContainerLow: mutedSurface,
+          surfaceContainer: mutedSurface,
+          surfaceContainerHigh: isDark
+              ? AppColors.darkBlueStrong
+              : const Color(0xFFEAF0FC),
+          surfaceContainerHighest: mutedSurface,
           onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
           onSurfaceVariant: isDark ? const Color(0xFFAAB7CA) : AppColors.muted,
           outline: border,
@@ -205,6 +217,44 @@ abstract final class AppTheme {
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.brand,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        modalBackgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: colorScheme.outlineVariant,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titleTextStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.25,
+        ),
+        contentTextStyle: TextStyle(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 14,
+          height: 1.5,
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: border),
+        ),
+        textStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

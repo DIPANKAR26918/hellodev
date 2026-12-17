@@ -30,7 +30,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Timer? _typingTimer;
   String? _lastReadMessageId;
   bool _sending = false;
+  bool _pickingAttachment = false;
   bool _typingAnnounced = false;
+  final Set<String> _reactingMessageIds = <String>{};
 
   @override
   void dispose() {
@@ -234,9 +236,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _sendAttachment() async {
-    if (_sending) return;
+    if (_sending || _pickingAttachment) return;
 
-    final file = await _picker.pickMedia(imageQuality: 88);
+    XFile? file;
+    setState(() => _pickingAttachment = true);
+    try {
+      file = await _picker.pickMedia(imageQuality: 88);
+    } catch (_) {
+      _showMessage('Could not open the media picker. Try again.');
+      return;
+    } finally {
+      if (mounted) setState(() => _pickingAttachment = false);
+    }
     if (file == null || !mounted) return;
 
     final repository = ref.read(messagingRepositoryProvider);
@@ -258,8 +269,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _react(String messageId, String reaction) async {
+    if (!_reactingMessageIds.add(messageId)) return;
     final repository = ref.read(messagingRepositoryProvider);
-    if (repository == null) return;
+    if (repository == null) {
+      _reactingMessageIds.remove(messageId);
+      return;
+    }
     try {
       await repository.toggleMessageReaction(
         messageId: messageId,
@@ -267,6 +282,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       );
     } catch (error) {
       _showMessage(_friendlyChatError(error));
+    } finally {
+      _reactingMessageIds.remove(messageId);
     }
   }
 

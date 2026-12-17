@@ -191,7 +191,7 @@ class _ProfileHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF172A59), Color(0xFF315FE5)],
+          colors: [AppColors.brandDark, AppColors.brand],
         ),
         borderRadius: BorderRadius.circular(21),
         boxShadow: [
