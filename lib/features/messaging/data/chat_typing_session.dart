@@ -14,7 +14,7 @@ class ChatTypingSession {
   }) : _client = client {
     _channel = _client.channel(
       'chat-typing-$conversationId',
-      opts: RealtimeChannelConfig(key: userId),
+      opts: RealtimeChannelConfig(key: userId, private: true),
     );
   }
 
