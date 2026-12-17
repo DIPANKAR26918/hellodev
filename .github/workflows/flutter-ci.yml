@@ -42,9 +42,6 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Show canonical feed formatting
-        run: dart format --output=show lib/features/feed/presentation/feed_screen.dart
-
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
