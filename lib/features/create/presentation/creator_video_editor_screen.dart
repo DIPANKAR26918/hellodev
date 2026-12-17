@@ -548,8 +548,7 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
 
     setState(() => _saving = true);
     try {
-      final wholeVideo =
-          startMs == 0 && (endMs - _durationMs).abs() <= 250;
+      final wholeVideo = startMs == 0 && (endMs - _durationMs).abs() <= 1;
       XFile outputFile = widget.args.videoFile;
       if (!wholeVideo) {
         final completer = Completer<String?>();
