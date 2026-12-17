@@ -31,33 +31,54 @@ class SocialRepository {
     if (userId == null) return const [];
 
     final followedIds = await _fetchFollowingIds(userId);
-    dynamic query = _client
-        .from('posts')
-        .select(
-          'id, author_id, post_type, post_format, visibility, title, body, '
-          'likes_count, comments_count, reposts_count, views_count, created_at, '
-          'author:profiles!posts_author_id_fkey('
-          'id, username, display_name, avatar_url), '
-          'media:post_media('
-          'id, storage_path, media_type, thumbnail_path, width, height, '
-          'duration_seconds, sort_order)',
-        );
+    const selectColumns =
+        'id, author_id, post_type, post_format, visibility, title, body, '
+        'likes_count, comments_count, reposts_count, views_count, created_at, '
+        'author:profiles!posts_author_id_fkey('
+        'id, username, display_name, avatar_url), '
+        'media:post_media('
+        'id, storage_path, media_type, thumbnail_path, width, height, '
+        'duration_seconds, sort_order)';
 
-    if (format != null) query = query.eq('post_format', format);
-    if (followingOnly) {
-      final authors = <String>{userId, ...followedIds}.toList(growable: false);
-      query = query.inFilter('author_id', authors);
-    }
+    final authors = followingOnly
+        ? <String>{userId, ...followedIds}.toList(growable: false)
+        : const <String>[];
+    final List<Map<String, dynamic>> rows;
 
-    if (popular) {
-      query = query
-          .order('likes_count', ascending: false)
-          .order('created_at', ascending: false);
+    if (format != null && followingOnly) {
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .eq('post_format', format)
+          .inFilter('author_id', authors)
+          .order(popular ? 'likes_count' : 'created_at', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(limit);
+    } else if (format != null) {
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .eq('post_format', format)
+          .order(popular ? 'likes_count' : 'created_at', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(limit);
+    } else if (followingOnly) {
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .inFilter('author_id', authors)
+          .order(popular ? 'likes_count' : 'created_at', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(limit);
     } else {
-      query = query.order('created_at', ascending: false);
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .order(popular ? 'likes_count' : 'created_at', ascending: false)
+          .order('created_at', ascending: false)
+          .limit(limit);
     }
 
-    final rows = await query.limit(limit);
     if (rows.isEmpty) return const [];
 
     final postIds = rows.map((row) => row['id'] as String).toList(growable: false);
