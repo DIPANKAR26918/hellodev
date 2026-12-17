@@ -33,8 +33,9 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
 
   Future<_SafetyData> _load() async {
     final repository = ref.read(trustSafetyRepositoryProvider);
-    if (repository == null)
+    if (repository == null) {
       throw StateError('Safety settings are unavailable.');
+    }
     final values = await Future.wait<dynamic>([
       repository.fetchBlockedAccounts(),
       repository.fetchMutedAccounts(),
