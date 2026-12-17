@@ -335,7 +335,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                 ),
               ],
               const SizedBox(height: 8),
-              Row(
+              const Row(
                 children: [
                   const Icon(
                     Icons.music_note_rounded,
