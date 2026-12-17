@@ -48,11 +48,11 @@ Explore starts with searchable creators and technology topics. Ranking should on
 
 **Creator tools (v2):** timeline-based Reel trimming, time-coded subtitle cues with trim-aware timing, CC playback toggle, and database-validated caption-track persistence for published media and saved drafts.
 
+**Trust & Safety (v1):** a moderator-only report and appeal workflow, private moderation audit log, timed account restrictions, content hiding, block/follow cleanup, muted accounts and keywords, comment permissions, report status and private-by-default defaults for newly created profiles. Age-specific defaults remain deferred until an age-assurance and guardian process exists.
+
 ## Deliberate next milestones
 
 **Remaining creator integrations:** deeper editing tools and external cross-posting are deferred until they have a full implementation. Cross-posting requires approved platform APIs, OAuth consent and secure token handling.
-
-**Trust and safety:** a privileged report-review queue, account restrictions, muted accounts/keywords, comment filters, appeals, age-aware defaults and abuse detection.
 
 **Recommendation quality:** topic follows, explicit “Not interested”, chronological feed controls, fresh-content balancing and measured ranking experiments.
 

@@ -90,6 +90,16 @@ class _ProfileContent extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Safety Center',
+                    onPressed: () => context.push(AppRoutes.safetyCenter),
+                    icon: const Icon(Icons.shield_outlined),
+                    style: IconButton.styleFrom(
+                      backgroundColor: colors.surface,
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
                     tooltip: 'Sign out',
                     onPressed: () => _signOut(context, ref),
                     icon: const Icon(Icons.logout_rounded),

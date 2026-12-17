@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../application/social_providers.dart';
+import '../application/trust_safety_providers.dart';
 import '../domain/social_models.dart';
 
 class StoriesStrip extends ConsumerWidget {
@@ -297,6 +298,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                       ),
                     if (!widget.isOwnPost)
                       PopupMenuItem(
+                        value: 'mute',
+                        child: Text('Mute @${post.authorUsername}'),
+                      ),
+                    if (!widget.isOwnPost)
+                      PopupMenuItem(
                         value: 'block',
                         child: Text('Block @${post.authorUsername}'),
                       ),
@@ -517,6 +523,40 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       await _copyReference();
       return;
     }
+    if (value == 'mute') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Mute @${widget.post.authorUsername}?'),
+          content: const Text(
+            'Their posts, Reels, Stories and comments will be hidden from your view. They will not be notified.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Mute'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      try {
+        await ref
+            .read(trustSafetyRepositoryProvider)!
+            .muteAccount(widget.post.authorId);
+        ref.invalidate(homeFeedProvider(false));
+        ref.invalidate(homeFeedProvider(true));
+        ref.invalidate(storiesProvider);
+        _showMessage('Account muted.');
+      } catch (_) {
+        _showMessage('Could not mute this account.');
+      }
+      return;
+    }
     if (value == 'report') {
       final reason = await showModalBottomSheet<String>(
         context: context,
@@ -524,7 +564,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       );
       if (reason == null || !mounted) return;
       try {
-        await repository.submitPostReport(widget.post.id, reason);
+        await ref
+            .read(trustSafetyRepositoryProvider)!
+            .submitContentReport(
+              targetType: 'post',
+              targetId: widget.post.id,
+              reason: reason,
+            );
         _showMessage(
           'Report submitted. Thanks for helping keep HelloDev safe.',
         );
@@ -875,6 +921,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                   ),
                 ),
                 data: (items) {
+                  final currentUserId = ref
+                      .read(socialRepositoryProvider)
+                      ?.currentUserId;
                   if (items.isEmpty) {
                     return Center(
                       child: Padding(
@@ -946,6 +995,21 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                               ],
                             ),
                           ),
+                          if (comment.authorId != currentUserId)
+                            PopupMenuButton<String>(
+                              tooltip: 'Comment options',
+                              onSelected: (value) {
+                                if (value == 'report') {
+                                  _reportComment(comment.id);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'report',
+                                  child: Text('Report comment'),
+                                ),
+                              ],
+                            ),
                         ],
                       );
                     },
@@ -990,6 +1054,34 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     );
   }
 
+  Future<void> _reportComment(String commentId) async {
+    final reason = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => const _ReportReasonSheet(),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await ref
+          .read(trustSafetyRepositoryProvider)!
+          .submitContentReport(
+            targetType: 'comment',
+            targetId: commentId,
+            reason: reason,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Comment report submitted.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not report this comment.')),
+        );
+      }
+    }
+  }
+
   Future<void> _send() async {
     final body = _controller.text.trim();
     if (body.isEmpty) return;
@@ -1022,6 +1114,11 @@ class _ReportReasonSheet extends StatelessWidget {
     ('hate', 'Hateful content'),
     ('misinformation', 'False information'),
     ('copyright', 'Copyright concern'),
+    ('threats', 'Threats or violence'),
+    ('self_harm', 'Self-harm concern'),
+    ('privacy', 'Privacy violation'),
+    ('impersonation', 'Impersonation'),
+    ('child_safety', 'Child safety concern'),
     ('other', 'Something else'),
   ];
 
@@ -1035,7 +1132,7 @@ class _ReportReasonSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Report this post',
+              'Report content',
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
