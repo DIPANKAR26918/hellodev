@@ -113,7 +113,7 @@ class CreatorDraft {
     final rawMedia = map['media'];
     final media = rawMedia is List
         ? rawMedia
-              .whereType<Map>()
+              .whereType<Map<String, dynamic>>()
               .map(
                 (item) =>
                     CreatorDraftMedia.fromMap(Map<String, dynamic>.from(item)),
@@ -199,7 +199,7 @@ class CreatorAnalytics {
     final rawDays = map['last_7_days'];
     final days = rawDays is List
         ? rawDays
-              .whereType<Map>()
+              .whereType<Map<String, dynamic>>()
               .map(
                 (item) => CreatorDayAnalytics.fromMap(
                   Map<String, dynamic>.from(item),
