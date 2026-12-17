@@ -564,8 +564,11 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
         if (outputPath == null || outputPath.isEmpty) {
           throw StateError('Video trimming did not produce an output file.');
         }
-        final extension = outputPath.toLowerCase().endsWith('.mov')
+        final normalizedOutputPath = outputPath.toLowerCase();
+        final extension = normalizedOutputPath.endsWith('.mov')
             ? 'mov'
+            : normalizedOutputPath.endsWith('.m4v')
+            ? 'm4v'
             : 'mp4';
         outputFile = XFile(
           outputPath,
