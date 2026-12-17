@@ -43,7 +43,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_modeFromRouteResolved) {
-      final requestedMode = GoRouterState.of(context).uri.queryParameters['mode'];
+      final requestedMode = GoRouterState.of(
+        context,
+      ).uri.queryParameters['mode'];
       _mode = switch (requestedMode) {
         'reel' => _CreateMode.reel,
         'story' => _CreateMode.story,
@@ -77,7 +79,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   ),
                   TextButton.icon(
                     onPressed: () => context.go(AppRoutes.creatorStudioPath()),
-                    icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                    icon: const Icon(
+                      Icons.dashboard_customize_outlined,
+                      size: 18,
+                    ),
                     label: const Text('Creator Studio'),
                   ),
                 ],
@@ -85,7 +90,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               const SizedBox(height: 5),
               Text(
                 'Share a build, a demo or a moment from your work.',
-                style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 19),
               _ModeSelector(
@@ -112,12 +119,18 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               ),
               if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
                 const SizedBox(height: 16),
-                Text('Accessibility',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  'Accessibility',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Describe the important visual information. Add a transcript for spoken video content.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 9),
                 for (var index = 0; index < _media.length; index++) ...[
@@ -141,7 +154,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       onChanged: (value) => _transcripts[index] = value,
                       decoration: const InputDecoration(
                         labelText: 'Video transcript (optional)',
-                        hintText: 'Add the spoken words for people who cannot hear the audio.',
+                        hintText:
+                            'Add the spoken words for people who cannot hear the audio.',
                         counterText: '',
                       ),
                     ),
@@ -182,19 +196,27 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text('Topics',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  'Topics',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Choose up to five topics to help developers discover your work.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 topics.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (error, stack) => Text(
                     'Topics could not be loaded. You can still save this draft.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                    ),
                   ),
                   data: (items) => Wrap(
                     spacing: 7,
@@ -208,8 +230,12 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                               ? null
                               : (selected) {
                                   setState(() {
-                                    if (selected && _selectedTopics.length < 5) {
-                                      _selectedTopics = [..._selectedTopics, topic.slug];
+                                    if (selected &&
+                                        _selectedTopics.length < 5) {
+                                      _selectedTopics = [
+                                        ..._selectedTopics,
+                                        topic.slug,
+                                      ];
                                     } else {
                                       _selectedTopics = _selectedTopics
                                           .where((slug) => slug != topic.slug)
@@ -227,11 +253,17 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   decoration: const InputDecoration(labelText: 'Audience'),
                   items: const [
                     DropdownMenuItem(value: 'public', child: Text('Public')),
-                    DropdownMenuItem(value: 'followers', child: Text('Accepted followers')),
+                    DropdownMenuItem(
+                      value: 'followers',
+                      child: Text('Accepted followers'),
+                    ),
                   ],
-                  onChanged: _publishing ? null : (value) {
-                    if (value != null) setState(() => _visibility = value);
-                  },
+                  onChanged: _publishing
+                      ? null
+                      : (value) {
+                          if (value != null)
+                            setState(() => _visibility = value);
+                        },
                 ),
                 const SizedBox(height: 14),
               ],
@@ -242,22 +274,31 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 maxLength: _mode == _CreateMode.story ? 280 : 3000,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: _mode == _CreateMode.story ? 'Add a story caption' : 'Write a caption or build update',
+                  labelText: _mode == _CreateMode.story
+                      ? 'Add a story caption'
+                      : 'Write a caption or build update',
                   hintText: switch (_mode) {
-                    _CreateMode.post => 'What did you build? What did you learn? What feedback would help?',
-                    _CreateMode.reel => 'Explain the demo, the tool or the engineering idea behind this Reel.',
-                    _CreateMode.story => 'A short thought for the next 24 hours.',
+                    _CreateMode.post =>
+                      'What did you build? What did you learn? What feedback would help?',
+                    _CreateMode.reel =>
+                      'Explain the demo, the tool or the engineering idea behind this Reel.',
+                    _CreateMode.story =>
+                      'A short thought for the next 24 hours.',
                   },
                   alignLabelWithHint: true,
                 ),
               ),
               if (_publishing) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: _progress == 0 ? null : _progress),
+                LinearProgressIndicator(
+                  value: _progress == 0 ? null : _progress,
+                ),
                 const SizedBox(height: 7),
                 Text(
                   'Uploading ' + (_progress * 100).round().toString() + '%',
-                  style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
               const SizedBox(height: 17),
@@ -267,7 +308,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     ? const SizedBox(
                         width: 17,
                         height: 17,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Icon(Icons.publish_rounded),
                 label: Text(
@@ -346,7 +390,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           break;
       }
     } catch (_) {
-      if (mounted) _showMessage('Could not open media picker. Please try again.');
+      if (mounted)
+        _showMessage('Could not open media picker. Please try again.');
     }
   }
 
@@ -374,7 +419,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _showMessage('Choose a photo or video first.');
       return;
     }
-    if (_mode == _CreateMode.reel && (_media.length != 1 || !_isVideo(_media.first))) {
+    if (_mode == _CreateMode.reel &&
+        (_media.length != 1 || !_isVideo(_media.first))) {
       _showMessage('A Reel needs one video file.');
       return;
     }
@@ -429,12 +475,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       }
       if (!mounted) return;
       _resetComposer();
-      _showMessage(_mode == _CreateMode.story
-          ? 'Your story is live for the next 24 hours.'
-          : 'Your update has been published.');
+      _showMessage(
+        _mode == _CreateMode.story
+            ? 'Your story is live for the next 24 hours.'
+            : 'Your update has been published.',
+      );
       context.go(AppRoutes.feed);
     } catch (_) {
-      if (mounted) _showMessage('Could not publish. Check your connection and try again.');
+      if (mounted)
+        _showMessage('Could not publish. Check your connection and try again.');
     } finally {
       if (mounted) {
         setState(() {
@@ -463,7 +512,13 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
     );
     if (time == null || !mounted) return;
-    final scheduledAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final scheduledAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
     if (!scheduledAt.isAfter(DateTime.now())) {
       _showMessage('Choose a future date and time.');
       return;
@@ -477,7 +532,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _showMessage('Sign in before saving drafts.');
       return;
     }
-    if (_mode == _CreateMode.reel && (_media.length != 1 || !_isVideo(_media.first))) {
+    if (_mode == _CreateMode.reel &&
+        (_media.length != 1 || !_isVideo(_media.first))) {
       _showMessage('A Reel draft needs exactly one video.');
       return;
     }
@@ -513,7 +569,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       ref.invalidate(creatorDraftsProvider);
       if (!mounted) return;
       _resetComposer();
-      _showMessage(scheduledAt == null ? 'Draft saved to Creator Studio.' : 'Your post has been scheduled.');
+      _showMessage(
+        scheduledAt == null
+            ? 'Draft saved to Creator Studio.'
+            : 'Your post has been scheduled.',
+      );
       context.go(AppRoutes.creatorStudioPath());
     } catch (_) {
       if (mounted) _showMessage('Could not save the draft. Please try again.');
@@ -547,7 +607,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

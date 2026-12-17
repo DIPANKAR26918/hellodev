@@ -345,8 +345,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: EdgeInsets.zero,
                       side: BorderSide.none,
-                      backgroundColor:
-                          Theme.of(context).colorScheme.primaryContainer,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primaryContainer,
                     ),
                 ],
               ),
@@ -748,14 +749,14 @@ class _VideoPreviewState extends State<_VideoPreview> {
                     ),
                   )
                 : widget.media.thumbnailUrl != null
-                    ? Image.network(
-                        widget.media.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        semanticLabel: widget.media.altText,
-                      )
-                    : const Center(
-                        child: CircularProgressIndicator(color: Colors.white),
-                      ),
+                ? Image.network(
+                    widget.media.thumbnailUrl!,
+                    fit: BoxFit.cover,
+                    semanticLabel: widget.media.altText,
+                  )
+                : const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
           ),
           Center(
             child: Container(

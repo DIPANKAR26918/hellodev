@@ -12,10 +12,12 @@ class CreatorDraftEditorScreen extends ConsumerStatefulWidget {
   final String draftId;
 
   @override
-  ConsumerState<CreatorDraftEditorScreen> createState() => _CreatorDraftEditorScreenState();
+  ConsumerState<CreatorDraftEditorScreen> createState() =>
+      _CreatorDraftEditorScreenState();
 }
 
-class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScreen> {
+class _CreatorDraftEditorScreenState
+    extends ConsumerState<CreatorDraftEditorScreen> {
   final _title = TextEditingController();
   final _caption = TextEditingController();
   final _repository = TextEditingController();
@@ -46,14 +48,18 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
       child: draftAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('This draft could not be opened.'),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => ref.invalidate(creatorDraftProvider(widget.draftId)),
-              child: const Text('Retry'),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('This draft could not be opened.'),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () =>
+                    ref.invalidate(creatorDraftProvider(widget.draftId)),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
         ),
         data: (draft) {
           _load(draft);
@@ -64,21 +70,36 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 34),
                 children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(
-                        draft.status == 'failed' ? 'Fix scheduled post' : 'Edit ' + draft.postFormat,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          draft.status == 'failed'
+                              ? 'Fix scheduled post'
+                              : 'Edit ' + draft.postFormat,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
                       ),
-                    ),
-                    Chip(label: Text(draft.status.toUpperCase()), visualDensity: VisualDensity.compact),
-                  ]),
+                      Chip(
+                        label: Text(draft.status.toUpperCase()),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 6),
-                  Text('Saved drafts stay private until you publish them.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                  Text(
+                    'Saved drafts stay private until you publish them.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 18),
-                  TextField(controller: _title, maxLength: 120,
-                      decoration: const InputDecoration(labelText: 'Title')),
+                  TextField(
+                    controller: _title,
+                    maxLength: 120,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: _caption,
@@ -92,17 +113,33 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
                     ),
                   ),
                   const SizedBox(height: 10),
-                  TextField(controller: _repository, keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(labelText: 'Repository URL')),
+                  TextField(
+                    controller: _repository,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Repository URL',
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  TextField(controller: _project, keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(labelText: 'Live project URL')),
+                  TextField(
+                    controller: _project,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Live project URL',
+                    ),
+                  ),
                   const SizedBox(height: 18),
-                  Text('Topics', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                  Text(
+                    'Topics',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   topicsAsync.when(
                     loading: () => const LinearProgressIndicator(),
-                    error: (error, stack) => const Text('Topics are temporarily unavailable.'),
+                    error: (error, stack) =>
+                        const Text('Topics are temporarily unavailable.'),
                     data: (topics) => Wrap(
                       spacing: 7,
                       runSpacing: 7,
@@ -111,15 +148,22 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
                           FilterChip(
                             label: Text(topic.label),
                             selected: _topicSlugs.contains(topic.slug),
-                            onSelected: _busy ? null : (selected) {
-                              setState(() {
-                                if (selected && _topicSlugs.length < 5) {
-                                  _topicSlugs = [..._topicSlugs, topic.slug];
-                                } else {
-                                  _topicSlugs = _topicSlugs.where((slug) => slug != topic.slug).toList();
-                                }
-                              });
-                            },
+                            onSelected: _busy
+                                ? null
+                                : (selected) {
+                                    setState(() {
+                                      if (selected && _topicSlugs.length < 5) {
+                                        _topicSlugs = [
+                                          ..._topicSlugs,
+                                          topic.slug,
+                                        ];
+                                      } else {
+                                        _topicSlugs = _topicSlugs
+                                            .where((slug) => slug != topic.slug)
+                                            .toList();
+                                      }
+                                    });
+                                  },
                           ),
                       ],
                     ),
@@ -130,26 +174,43 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
                     decoration: const InputDecoration(labelText: 'Audience'),
                     items: const [
                       DropdownMenuItem(value: 'public', child: Text('Public')),
-                      DropdownMenuItem(value: 'followers', child: Text('Accepted followers')),
+                      DropdownMenuItem(
+                        value: 'followers',
+                        child: Text('Accepted followers'),
+                      ),
                     ],
-                    onChanged: _busy ? null : (value) {
-                      if (value != null) setState(() => _visibility = value);
-                    },
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            if (value != null)
+                              setState(() => _visibility = value);
+                          },
                   ),
                   const SizedBox(height: 18),
                   _MediaInfo(media: draft.media),
                   if (_scheduledAt != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text('Scheduled for ' + _date(_scheduledAt!),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w800)),
+                      child: Text(
+                        'Scheduled for ' + _date(_scheduledAt!),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   if (draft.lastError != null) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(12)),
-                      child: Text(draft.lastError!, style: TextStyle(color: colors.onErrorContainer)),
+                      decoration: BoxDecoration(
+                        color: colors.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        draft.lastError!,
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -162,18 +223,28 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
                   OutlinedButton.icon(
                     onPressed: _busy ? null : () => _chooseSchedule(draft),
                     icon: const Icon(Icons.schedule_rounded),
-                    label: Text(_scheduledAt == null ? 'Schedule post' : 'Change schedule'),
+                    label: Text(
+                      _scheduledAt == null
+                          ? 'Schedule post'
+                          : 'Change schedule',
+                    ),
                   ),
                   if (_scheduledAt != null || draft.isScheduled)
                     TextButton(
-                      onPressed: _busy ? null : () => _save(draft, clearSchedule: true),
+                      onPressed: _busy
+                          ? null
+                          : () => _save(draft, clearSchedule: true),
                       child: const Text('Remove schedule'),
                     ),
                   const SizedBox(height: 8),
                   FilledButton.tonalIcon(
                     onPressed: _busy ? null : () => _publishNow(draft),
                     icon: _busy
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.publish_rounded),
                     label: Text(_busy ? 'Working…' : 'Publish now'),
                   ),
@@ -181,7 +252,10 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
                   TextButton.icon(
                     onPressed: _busy ? null : () => _delete(draft),
                     icon: Icon(Icons.delete_outline, color: colors.error),
-                    label: Text('Delete draft', style: TextStyle(color: colors.error)),
+                    label: Text(
+                      'Delete draft',
+                      style: TextStyle(color: colors.error),
+                    ),
                   ),
                 ],
               ),
@@ -239,7 +313,8 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
 
   Future<void> _chooseSchedule(CreatorDraft draft) async {
     final now = DateTime.now();
-    final initial = _scheduledAt ?? draft.scheduledAt ?? now.add(const Duration(hours: 1));
+    final initial =
+        _scheduledAt ?? draft.scheduledAt ?? now.add(const Duration(hours: 1));
     final date = await showDatePicker(
       context: context,
       initialDate: initial.isBefore(now) ? now : initial,
@@ -247,9 +322,18 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
       lastDate: now.add(const Duration(days: 365)),
     );
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
     if (time == null || !mounted) return;
-    final value = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final value = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
     if (!value.isAfter(DateTime.now())) {
       _message('Choose a future date and time.');
       return;
@@ -269,10 +353,18 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Publish this post now?'),
-        content: const Text('The post will become visible to its selected audience.'),
+        content: const Text(
+          'The post will become visible to its selected audience.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Publish')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Publish'),
+          ),
         ],
       ),
     );
@@ -310,10 +402,18 @@ class _CreatorDraftEditorScreenState extends ConsumerState<CreatorDraftEditorScr
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete this draft?'),
-        content: const Text('This will also remove its private uploaded media.'),
+        content: const Text(
+          'This will also remove its private uploaded media.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -346,49 +446,80 @@ class _MediaInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     if (media.isEmpty) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Attached media', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8),
-      for (final item in media) ...[
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(border: Border.all(color: colors.outlineVariant), borderRadius: BorderRadius.circular(13)),
-          child: Row(children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: SizedBox(
-                width: 60,
-                height: 60,
-                child: (item.thumbnailUrl ?? item.url) == null
-                    ? const Icon(Icons.broken_image_outlined)
-                    : Image.network(item.thumbnailUrl ?? item.url!, fit: BoxFit.cover),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.mediaType == 'video' ? 'Video' : 'Image'),
-                if (item.altText.isNotEmpty)
-                  Text('Alt text: ' + item.altText, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall),
-                if (item.transcript.isNotEmpty)
-                  Text('Transcript: ' + item.transcript, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall),
-              ]),
-            ),
-          ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Attached media',
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 8),
+        for (final item in media) ...[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.outlineVariant),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: SizedBox(
+                    width: 60,
+                    height: 60,
+                    child: (item.thumbnailUrl ?? item.url) == null
+                        ? const Icon(Icons.broken_image_outlined)
+                        : Image.network(
+                            item.thumbnailUrl ?? item.url!,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.mediaType == 'video' ? 'Video' : 'Image'),
+                      if (item.altText.isNotEmpty)
+                        Text(
+                          'Alt text: ' + item.altText,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      if (item.transcript.isNotEmpty)
+                        Text(
+                          'Transcript: ' + item.transcript,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
-    ]);
+    );
   }
 }
 
 String _date(DateTime value) {
   final local = value.toLocal();
-  return local.day.toString().padLeft(2, '0') + '/' +
-      local.month.toString().padLeft(2, '0') + '/' +
-      local.year.toString() + ' ' +
-      local.hour.toString().padLeft(2, '0') + ':' +
+  return local.day.toString().padLeft(2, '0') +
+      '/' +
+      local.month.toString().padLeft(2, '0') +
+      '/' +
+      local.year.toString() +
+      ' ' +
+      local.hour.toString().padLeft(2, '0') +
+      ':' +
       local.minute.toString().padLeft(2, '0');
 }

@@ -148,15 +148,15 @@ class SocialRepository {
         final rawTopics = row['topics'];
         final topicLabels = rawTopics is List
             ? rawTopics
-                .whereType<Map>()
-                .map((item) {
-                  final topicValue = item['topic'];
-                  if (topicValue is! Map) return null;
-                  final topic = Map<String, dynamic>.from(topicValue);
-                  return topic['label'] as String?;
-                })
-                .whereType<String>()
-                .toList(growable: false)
+                  .whereType<Map>()
+                  .map((item) {
+                    final topicValue = item['topic'];
+                    if (topicValue is! Map) return null;
+                    final topic = Map<String, dynamic>.from(topicValue);
+                    return topic['label'] as String?;
+                  })
+                  .whereType<String>()
+                  .toList(growable: false)
             : const <String>[];
 
         final authorId = row['author_id'] as String;
@@ -343,11 +343,14 @@ class SocialRepository {
     if (visibility != 'public' && visibility != 'followers') {
       throw ArgumentError.value(visibility, 'visibility');
     }
-    if (topicSlugs.length > 5 || topicSlugs.toSet().length != topicSlugs.length) {
+    if (topicSlugs.length > 5 ||
+        topicSlugs.toSet().length != topicSlugs.length) {
       throw ArgumentError('Choose up to five unique topics.');
     }
     if (coverFile != null && (format != 'reel' || _isVideo(coverFile))) {
-      throw ArgumentError('A custom cover is only supported for Reels and must be an image.');
+      throw ArgumentError(
+        'A custom cover is only supported for Reels and must be an image.',
+      );
     }
     if (format == 'post' && mediaFiles.any(_isVideo)) {
       throw ArgumentError('Video files must be published as Reels.');
@@ -409,8 +412,12 @@ class SocialRepository {
                 'post_id': postId,
                 'storage_path': mediaPaths[i],
                 'media_type': _isVideo(mediaFiles[i]) ? 'video' : 'image',
-                'thumbnail_path': i == 0 && coverPath != null ? coverPath : null,
-                'alt_text': i < altTexts.length ? _trimToNull(altTexts[i]) : null,
+                'thumbnail_path': i == 0 && coverPath != null
+                    ? coverPath
+                    : null,
+                'alt_text': i < altTexts.length
+                    ? _trimToNull(altTexts[i])
+                    : null,
                 'transcript': i < transcripts.length
                     ? _trimToNull(transcripts[i])
                     : null,
@@ -430,7 +437,9 @@ class SocialRepository {
             .eq('is_active', true)
             .inFilter('slug', topicSlugs);
         if (topicRows.length != topicSlugs.length) {
-          throw ArgumentError('One or more selected topics are no longer available.');
+          throw ArgumentError(
+            'One or more selected topics are no longer available.',
+          );
         }
         await _client.from('post_topic_tags').insert([
           for (final topic in topicRows)
@@ -666,25 +675,29 @@ class SocialRepository {
         .order('updated_at', ascending: false)
         .limit(100);
 
-    return Future.wait(rows.map((raw) async {
-      final row = Map<String, dynamic>.from(raw);
-      final rawMedia = row['media'];
-      if (rawMedia is List) {
-        final hydrated = await Future.wait(rawMedia.map((value) async {
-          if (value is! Map) return value;
-          final item = Map<String, dynamic>.from(value);
-          final path = item['storage_path'] as String?;
-          final thumbnailPath = item['thumbnail_path'] as String?;
-          item['url'] = path == null ? null : await _signedUrl(path);
-          item['thumbnail_url'] = thumbnailPath == null
-              ? null
-              : await _signedUrl(thumbnailPath);
-          return item;
-        }));
-        row['media'] = hydrated;
-      }
-      return CreatorDraft.fromMap(row);
-    }));
+    return Future.wait(
+      rows.map((raw) async {
+        final row = Map<String, dynamic>.from(raw);
+        final rawMedia = row['media'];
+        if (rawMedia is List) {
+          final hydrated = await Future.wait(
+            rawMedia.map((value) async {
+              if (value is! Map) return value;
+              final item = Map<String, dynamic>.from(value);
+              final path = item['storage_path'] as String?;
+              final thumbnailPath = item['thumbnail_path'] as String?;
+              item['url'] = path == null ? null : await _signedUrl(path);
+              item['thumbnail_url'] = thumbnailPath == null
+                  ? null
+                  : await _signedUrl(thumbnailPath);
+              return item;
+            }),
+          );
+          row['media'] = hydrated;
+        }
+        return CreatorDraft.fromMap(row);
+      }),
+    );
   }
 
   Future<CreatorDraft> fetchCreatorDraft(String draftId) async {
@@ -702,17 +715,19 @@ class SocialRepository {
     final map = Map<String, dynamic>.from(row);
     final rawMedia = map['media'];
     if (rawMedia is List) {
-      map['media'] = await Future.wait(rawMedia.map((value) async {
-        if (value is! Map) return value;
-        final item = Map<String, dynamic>.from(value);
-        final path = item['storage_path'] as String?;
-        final thumbnailPath = item['thumbnail_path'] as String?;
-        item['url'] = path == null ? null : await _signedUrl(path);
-        item['thumbnail_url'] = thumbnailPath == null
-            ? null
-            : await _signedUrl(thumbnailPath);
-        return item;
-      }));
+      map['media'] = await Future.wait(
+        rawMedia.map((value) async {
+          if (value is! Map) return value;
+          final item = Map<String, dynamic>.from(value);
+          final path = item['storage_path'] as String?;
+          final thumbnailPath = item['thumbnail_path'] as String?;
+          item['url'] = path == null ? null : await _signedUrl(path);
+          item['thumbnail_url'] = thumbnailPath == null
+              ? null
+              : await _signedUrl(thumbnailPath);
+          return item;
+        }),
+      );
     }
     return CreatorDraft.fromMap(map);
   }
@@ -783,8 +798,9 @@ class SocialRepository {
           'media_type': _isVideo(file) ? 'video' : 'image',
           'sort_order': index,
           'alt_text': index < altTexts.length ? altTexts[index].trim() : '',
-          'transcript':
-              index < transcripts.length ? transcripts[index].trim() : '',
+          'transcript': index < transcripts.length
+              ? transcripts[index].trim()
+              : '',
         });
       }
 
@@ -859,10 +875,7 @@ class SocialRepository {
     if (topicSlugs != null) values['topic_slugs'] = topicSlugs;
     if (visibility != null) values['visibility'] = visibility;
 
-    await _client
-        .from('creator_drafts')
-        .update(values)
-        .eq('id', draftId);
+    await _client.from('creator_drafts').update(values).eq('id', draftId);
   }
 
   Future<void> deleteCreatorDraft(String draftId) async {

@@ -12,11 +12,11 @@ class CreatorTopic {
   final int sortOrder;
 
   factory CreatorTopic.fromMap(Map<String, dynamic> map) => CreatorTopic(
-        id: map['id'] as String,
-        slug: map['slug'] as String,
-        label: map['label'] as String,
-        sortOrder: map['sort_order'] as int? ?? 0,
-      );
+    id: map['id'] as String,
+    slug: map['slug'] as String,
+    label: map['label'] as String,
+    sortOrder: map['sort_order'] as int? ?? 0,
+  );
 }
 
 class CreatorDraftMedia {
@@ -53,13 +53,13 @@ class CreatorDraftMedia {
       );
 
   Map<String, dynamic> toJson() => {
-        'storage_path': storagePath,
-        'media_type': mediaType,
-        'thumbnail_path': thumbnailPath,
-        'alt_text': altText.trim(),
-        'transcript': transcript.trim(),
-        'sort_order': sortOrder,
-      };
+    'storage_path': storagePath,
+    'media_type': mediaType,
+    'thumbnail_path': thumbnailPath,
+    'alt_text': altText.trim(),
+    'transcript': transcript.trim(),
+    'sort_order': sortOrder,
+  };
 }
 
 class CreatorDraft {
@@ -113,11 +113,12 @@ class CreatorDraft {
     final rawMedia = map['media'];
     final media = rawMedia is List
         ? rawMedia
-            .whereType<Map>()
-            .map((item) => CreatorDraftMedia.fromMap(
-                  Map<String, dynamic>.from(item),
-                ))
-            .toList(growable: false)
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    CreatorDraftMedia.fromMap(Map<String, dynamic>.from(item)),
+              )
+              .toList(growable: false)
         : const <CreatorDraftMedia>[];
 
     List<String> stringList(Object? value) => value is List
@@ -138,15 +139,18 @@ class CreatorDraft {
       visibility: map['visibility'] as String? ?? 'public',
       media: media,
       status: map['status'] as String? ?? 'draft',
-      scheduledAt:
-          DateTime.tryParse(map['scheduled_at'] as String? ?? '')?.toLocal(),
+      scheduledAt: DateTime.tryParse(
+        map['scheduled_at'] as String? ?? '',
+      )?.toLocal(),
       publishedPostId: map['published_post_id'] as String?,
       attemptCount: map['attempt_count'] as int? ?? 0,
       lastError: map['last_error'] as String?,
-      createdAt:
-          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal(),
-      updatedAt:
-          DateTime.tryParse(map['updated_at'] as String? ?? '')?.toLocal(),
+      createdAt: DateTime.tryParse(
+        map['created_at'] as String? ?? '',
+      )?.toLocal(),
+      updatedAt: DateTime.tryParse(
+        map['updated_at'] as String? ?? '',
+      )?.toLocal(),
     );
   }
 }
@@ -195,11 +199,13 @@ class CreatorAnalytics {
     final rawDays = map['last_7_days'];
     final days = rawDays is List
         ? rawDays
-            .whereType<Map>()
-            .map((item) => CreatorDayAnalytics.fromMap(
+              .whereType<Map>()
+              .map(
+                (item) => CreatorDayAnalytics.fromMap(
                   Map<String, dynamic>.from(item),
-                ))
-            .toList(growable: false)
+                ),
+              )
+              .toList(growable: false)
         : const <CreatorDayAnalytics>[];
 
     return CreatorAnalytics(

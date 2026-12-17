@@ -220,14 +220,14 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                     ),
                   )
                 : _video?.thumbnailUrl != null
-                    ? Image.network(
-                        _video!.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        semanticLabel: _video!.altText,
-                      )
-                    : const Center(
-                        child: CircularProgressIndicator(color: Colors.white),
-                      ),
+                ? Image.network(
+                    _video!.thumbnailUrl!,
+                    fit: BoxFit.cover,
+                    semanticLabel: _video!.altText,
+                  )
+                : const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
           ),
         ),
         const DecoratedBox(

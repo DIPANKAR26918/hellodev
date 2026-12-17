@@ -15,8 +15,10 @@ final creatorDraftsProvider = FutureProvider<List<CreatorDraft>>((ref) async {
   return repository.fetchCreatorDrafts();
 });
 
-final creatorDraftProvider =
-    FutureProvider.family<CreatorDraft, String>((ref, draftId) async {
+final creatorDraftProvider = FutureProvider.family<CreatorDraft, String>((
+  ref,
+  draftId,
+) async {
   final repository = ref.watch(socialRepositoryProvider);
   if (repository == null) {
     throw StateError('Sign in to open Creator Studio drafts.');
@@ -26,12 +28,13 @@ final creatorDraftProvider =
 
 final creatorAnalyticsProvider = FutureProvider<CreatorAnalytics>((ref) async {
   final repository = ref.watch(socialRepositoryProvider);
-  if (repository == null) return const CreatorAnalytics(
-    publishedPosts: 0,
-    likes: 0,
-    comments: 0,
-    reposts: 0,
-    lastSevenDays: [],
-  );
+  if (repository == null)
+    return const CreatorAnalytics(
+      publishedPosts: 0,
+      likes: 0,
+      comments: 0,
+      reposts: 0,
+      lastSevenDays: [],
+    );
   return repository.fetchCreatorAnalytics();
 });

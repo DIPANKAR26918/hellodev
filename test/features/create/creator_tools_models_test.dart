@@ -108,16 +108,13 @@ void main() {
 
   group('Social media accessibility metadata', () {
     test('parses alt text and transcript from post media rows', () {
-      final media = SocialMediaItem.fromMap(
-        {
-          'id': 'media-id',
-          'storage_path': 'creator-id/posts/demo.mp4',
-          'media_type': 'video',
-          'alt_text': 'A screen recording of the project',
-          'transcript': 'The build is now running.',
-        },
-        url: 'https://signed.example/demo',
-      );
+      final media = SocialMediaItem.fromMap({
+        'id': 'media-id',
+        'storage_path': 'creator-id/posts/demo.mp4',
+        'media_type': 'video',
+        'alt_text': 'A screen recording of the project',
+        'transcript': 'The build is now running.',
+      }, url: 'https://signed.example/demo');
 
       expect(media.altText, 'A screen recording of the project');
       expect(media.transcript, 'The build is now running.');
