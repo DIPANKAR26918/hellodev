@@ -41,27 +41,28 @@ class FeedRanker {
 
     final scores = <String, double>{};
     for (final post in unique.values) {
-      final ageHours = math.max(
-        0.0,
-        now.difference(post.createdAt).inMinutes / 60.0,
-      );
-      final freshness = math.max(0.0, 42.0 - (ageHours * 0.35));
+      final ageHours = math
+          .max(0.0, now.difference(post.createdAt).inMinutes / 60.0)
+          .toDouble();
+      final freshness = math
+          .max(0.0, 42.0 - (ageHours * 0.35))
+          .toDouble();
       final topicMatches = post.topicSlugs
           .where(followedTopicSlugs.contains)
           .length;
-      final topicAffinity = math.min(30.0, topicMatches * 15.0);
+      final topicAffinity = math
+          .min(30.0, topicMatches * 15.0)
+          .toDouble();
       final followedCreator = post.isFollowing ? 10.0 : 0.0;
       final engagement = post.likesCount +
           (post.commentsCount * 2) +
           (post.repostsCount * 2);
-      final engagementSignal = math.min(
-        18.0,
-        math.log(1.0 + engagement) * 4.5,
-      );
-      scores[post.id] = freshness +
-          topicAffinity +
-          followedCreator +
-          engagementSignal;
+      final engagementSignal = math
+          .min(18.0, math.log(1.0 + engagement) * 4.5)
+          .toDouble();
+      scores[post.id] = (
+        freshness + topicAffinity + followedCreator + engagementSignal
+      ).toDouble();
     }
 
     final remaining = unique.values.toList();
