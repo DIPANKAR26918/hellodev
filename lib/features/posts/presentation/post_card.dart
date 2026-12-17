@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../domain/developer_post.dart';
 
 class DeveloperPostCard extends StatelessWidget {
@@ -23,11 +24,18 @@ class DeveloperPostCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(19),
         border: Border.all(color: colors.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.025),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
+        padding: const EdgeInsets.fromLTRB(19, 18, 19, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -48,6 +56,7 @@ class DeveloperPostCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.15,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -57,6 +66,7 @@ class DeveloperPostCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -80,12 +90,15 @@ class DeveloperPostCard extends StatelessWidget {
                         ),
                       ),
                     ],
-                    icon: const Icon(Icons.more_horiz_rounded),
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      color: colors.onSurfaceVariant,
+                    ),
                     padding: EdgeInsets.zero,
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 15),
             _PostTypeBadge(type: post.type),
             if (post.title != null && post.title!.isNotEmpty) ...[
               const SizedBox(height: 13),
@@ -93,8 +106,8 @@ class DeveloperPostCard extends StatelessWidget {
                 post.title!,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.35,
-                  height: 1.2,
+                  letterSpacing: -0.5,
+                  height: 1.23,
                 ),
               ),
             ],
@@ -102,15 +115,16 @@ class DeveloperPostCard extends StatelessWidget {
             SelectableText(
               post.body,
               style: theme.textTheme.bodyMedium?.copyWith(
-                height: 1.58,
+                height: 1.62,
                 color: colors.onSurface,
+                fontSize: 14,
               ),
             ),
             if (post.repositoryUrl != null || post.projectUrl != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 17),
               if (post.repositoryUrl != null)
                 _PostLink(
-                  label: 'SOURCE REPOSITORY',
+                  label: 'SOURCE CODE',
                   url: post.repositoryUrl!,
                   icon: Icons.code_rounded,
                 ),
@@ -138,12 +152,12 @@ class DeveloperPostCard extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      letterSpacing: 0.75,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
               Wrap(
                 spacing: 7,
                 runSpacing: 7,
@@ -153,6 +167,26 @@ class DeveloperPostCard extends StatelessWidget {
                 ],
               ),
             ],
+            const SizedBox(height: 15),
+            Divider(color: colors.outlineVariant.withValues(alpha: 0.8)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.public_rounded,
+                  size: 15,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Shared with the developer community',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -193,23 +227,40 @@ class _PostTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final style = switch (type) {
+      DeveloperPostType.buildLog => (
+          const Color(0xFFEDF2FF),
+          const Color(0xFF3157C9),
+        ),
+      DeveloperPostType.projectShowcase => (
+          const Color(0xFFE8F8F2),
+          const Color(0xFF13795B),
+        ),
+      DeveloperPostType.technicalDiscussion => (
+          const Color(0xFFFFF3E4),
+          const Color(0xFF9A5B13),
+        ),
+      DeveloperPostType.collaborationRequest => (
+          const Color(0xFFF4EDFF),
+          const Color(0xFF7042B8),
+        ),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
+        color: style.$1,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_postTypeIcon(type), size: 14, color: colors.onPrimaryContainer),
+          Icon(_postTypeIcon(type), size: 14, color: style.$2),
           const SizedBox(width: 6),
           Text(
             type.label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onPrimaryContainer,
+              color: style.$2,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -236,29 +287,35 @@ class _AuthorAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final initial = name.trim().isEmpty ? 'D' : name.trim()[0].toUpperCase();
 
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      return ClipOval(
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Image.network(
+            imageUrl!,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+                _fallback(context, initial),
+          ),
+        ),
+      );
+    }
+
+    return _fallback(context, initial);
+  }
+
+  Widget _fallback(BuildContext context, String initial) {
     return CircleAvatar(
       radius: 22,
-      backgroundColor: colors.primaryContainer,
-      foregroundColor: colors.onPrimaryContainer,
-      child: imageUrl == null || imageUrl!.isEmpty
-          ? Text(initial, style: const TextStyle(fontWeight: FontWeight.w800))
-          : ClipOval(
-              child: Image.network(
-                imageUrl!,
-                width: 44,
-                height: 44,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Center(
-                  child: Text(
-                    initial,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ),
+      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+      child: Text(
+        initial,
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
     );
   }
 }
@@ -273,10 +330,13 @@ class _TechnologyChip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(7),
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.65),
+        ),
       ),
       child: Text(
         label,
@@ -290,7 +350,11 @@ class _TechnologyChip extends StatelessWidget {
 }
 
 class _PostLink extends StatelessWidget {
-  const _PostLink({required this.label, required this.url, required this.icon});
+  const _PostLink({
+    required this.label,
+    required this.url,
+    required this.icon,
+  });
 
   final String label;
   final String url;
@@ -302,7 +366,7 @@ class _PostLink extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Material(
-      color: colors.surfaceContainerHighest.withValues(alpha: 0.42),
+      color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () async {
@@ -324,7 +388,11 @@ class _PostLink extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 18, color: colors.onPrimaryContainer),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: colors.onPrimaryContainer,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -346,7 +414,7 @@ class _PostLink extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.primary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -355,7 +423,7 @@ class _PostLink extends StatelessWidget {
               const SizedBox(width: 8),
               Icon(
                 Icons.copy_rounded,
-                size: 17,
+                size: 16,
                 color: colors.onSurfaceVariant,
               ),
             ],

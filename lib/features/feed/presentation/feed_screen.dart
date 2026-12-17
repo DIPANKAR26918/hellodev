@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../posts/application/posts_providers.dart';
 import '../../posts/domain/developer_post.dart';
@@ -29,12 +30,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 1120;
-        final feed = _buildFeed(context, posts, currentUserId);
+        final isWide = constraints.maxWidth >= 1020;
+        final feed = _buildFeed(posts, currentUserId);
 
         return Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: isWide ? 1180 : 820),
+            constraints: const BoxConstraints(maxWidth: 1160),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: isWide ? 28 : 16),
               child: isWide
@@ -46,7 +47,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         const SizedBox(
                           width: 276,
                           child: SingleChildScrollView(
-                            child: _CommunitySidebar(),
+                            child: _FeedSidebar(),
                           ),
                         ),
                       ],
@@ -60,13 +61,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Widget _buildFeed(
-    BuildContext context,
     AsyncValue<List<DeveloperPost>> posts,
     String? currentUserId,
   ) {
     return RefreshIndicator(
       onRefresh: () async {
-        final _ = await ref.refresh(postsFeedProvider.future);
+        await ref.refresh(postsFeedProvider.future);
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -77,7 +77,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: _ComposerPrompt(onTap: () => context.go(AppRoutes.create)),
+            child: _ComposerPrompt(
+              onTap: () => context.go(AppRoutes.create),
+            ),
           ),
           SliverToBoxAdapter(
             child: _PostFilters(
@@ -91,11 +93,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (error, stackTrace) => _FeedMessage(
-              icon: Icons.cloud_off_outlined,
-              title: 'We could not reach the community.',
+              icon: Icons.wifi_off_rounded,
+              title: 'Your feed could not load.',
               description:
-                  'Check your connection, then refresh the feed. Nothing you have published has been removed.',
-              actionLabel: 'Try again',
+                  'Check your connection and try again. Your published posts are still safe.',
+              actionLabel: 'Refresh feed',
               onAction: () => ref.invalidate(postsFeedProvider),
             ),
             data: (allPosts) {
@@ -109,23 +111,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 return _FeedMessage(
                   icon: Icons.forum_outlined,
                   title: _selectedType == null
-                      ? 'The conversation starts with you.'
-                      : 'No posts in this format yet.',
+                      ? 'A good community starts with a first post.'
+                      : 'Nothing here yet.',
                   description: _selectedType == null
-                      ? 'Share a project, a small win, or a problem you are working through. Give other developers something real to respond to.'
-                      : 'Try another format, or publish the first update in this category.',
-                  actionLabel: 'Write the first post',
+                      ? 'Share what you are building, a lesson you learned, or a problem the community can help you solve.'
+                      : 'There are no posts in this format yet. Be the first to start the conversation.',
+                  actionLabel: 'Create a post',
                   onAction: () => context.go(AppRoutes.create),
                 );
               }
 
               return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                padding: const EdgeInsets.fromLTRB(0, 3, 0, 32),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final post = visiblePosts[index];
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.only(bottom: 15),
                       child: DeveloperPostCard(
                         post: post,
                         isOwnPost: post.authorId == currentUserId,
@@ -204,7 +206,7 @@ class _FeedHeader extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 26, 0, 18),
+      padding: const EdgeInsets.fromLTRB(2, 28, 0, 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -212,37 +214,55 @@ class _FeedHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'HELLODEV  /  COMMUNITY',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.15,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'THE DEVELOPER COMMUNITY',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.15,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 9),
                 Text(
                   'Community',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1.0,
                   ),
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'The work, ideas and questions moving developers forward.',
+                  'Ideas, experiments and progress from people who build.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
-                    height: 1.4,
+                    height: 1.45,
                   ),
                 ),
               ],
             ),
           ),
-          IconButton.filledTonal(
+          IconButton(
             tooltip: 'Refresh feed',
             onPressed: onRefresh,
-            icon: const Icon(Icons.refresh_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: colors.surface,
+              side: BorderSide(color: colors.outlineVariant),
+              fixedSize: const Size(42, 42),
+            ),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
           ),
         ],
       ),
@@ -261,41 +281,48 @@ class _ComposerPrompt extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 23),
       child: Material(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(17),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(17),
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(15, 14, 14, 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(17),
               border: Border.all(color: colors.outlineVariant),
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: const Icon(Icons.terminal_rounded, size: 22),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    Icons.terminal_rounded,
+                    color: colors.onPrimaryContainer,
+                    size: 22,
+                  ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Have something to share?',
+                        'What are you working on?',
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'A build update, a project or a question…',
+                        'Share a build log, project or question',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -304,10 +331,10 @@ class _ComposerPrompt extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.tonalIcon(
+                FilledButton.icon(
                   onPressed: onTap,
-                  icon: const Icon(Icons.edit_rounded, size: 17),
-                  label: const Text('Write'),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Post'),
                 ),
               ],
             ),
@@ -329,7 +356,7 @@ class _PostFilters extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final filters = <(DeveloperPostType?, String)>[
-      (null, 'All activity'),
+      (null, 'Everything'),
       for (final type in DeveloperPostType.values) (type, type.label),
     ];
 
@@ -344,19 +371,21 @@ class _PostFilters extends StatelessWidget {
                 'Latest activity',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.25,
                 ),
               ),
               const Spacer(),
               Icon(
-                Icons.sort_rounded,
-                size: 17,
+                Icons.schedule_rounded,
+                size: 15,
                 color: colors.onSurfaceVariant,
               ),
               const SizedBox(width: 5),
               Text(
-                'Newest first',
+                'Recent',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -386,8 +415,8 @@ class _PostFilters extends StatelessWidget {
   }
 }
 
-class _CommunitySidebar extends StatelessWidget {
-  const _CommunitySidebar();
+class _FeedSidebar extends StatelessWidget {
+  const _FeedSidebar();
 
   @override
   Widget build(BuildContext context) {
@@ -395,10 +424,71 @@ class _CommunitySidebar extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 30, bottom: 28),
+      padding: const EdgeInsets.only(top: 32, bottom: 30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.all(19),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1B2F68), Color(0xFF365FE8)],
+              ),
+              borderRadius: BorderRadius.circular(19),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.rocket_launch_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(height: 17),
+                Text(
+                  'Build in public.',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.55,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'The best work has a story. Share the rough edges, the breakthroughs and what you learned.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.84),
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 17),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => context.go(AppRoutes.create),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.brandDark,
+                      minimumSize: const Size(0, 43),
+                    ),
+                    icon: const Icon(Icons.edit_rounded, size: 17),
+                    label: const Text('Write an update'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -409,50 +499,38 @@ class _CommunitySidebar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.code_rounded, color: colors.primary, size: 19),
-                    const SizedBox(width: 8),
-                    Text(
-                      'The builder mindset',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
                 Text(
-                  'A useful community is built on real work. Share the process, not just the polished result.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.55,
+                  'MAKE IT USEFUL',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.0,
                   ),
                 ),
-                const SizedBox(height: 16),
-                const _CommunityTip(
-                  icon: Icons.bug_report_outlined,
-                  title: 'Show the challenge',
-                  description: 'Explain what you are trying to solve.',
+                const SizedBox(height: 15),
+                const _FeedGuideline(
+                  icon: Icons.lightbulb_outline_rounded,
+                  title: 'Add context',
+                  description: 'What were you trying to solve?',
                 ),
-                const SizedBox(height: 13),
-                const _CommunityTip(
+                const SizedBox(height: 15),
+                const _FeedGuideline(
                   icon: Icons.terminal_rounded,
-                  title: 'Share the build',
-                  description: 'Include decisions, progress and lessons.',
+                  title: 'Show the process',
+                  description: 'Share decisions, not only results.',
                 ),
-                const SizedBox(height: 13),
-                const _CommunityTip(
-                  icon: Icons.forum_outlined,
-                  title: 'Invite good feedback',
-                  description: 'Ask a focused question when you need help.',
+                const SizedBox(height: 15),
+                const _FeedGuideline(
+                  icon: Icons.question_answer_outlined,
+                  title: 'Invite feedback',
+                  description: 'Ask a clear, specific question.',
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 15),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(18),
@@ -464,47 +542,33 @@ class _CommunitySidebar extends StatelessWidget {
                 Text(
                   'POST FORMATS',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.9,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 for (final type in DeveloperPostType.values) ...[
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
                         _postTypeIcon(type),
-                        size: 18,
-                        color: colors.onSurfaceVariant,
+                        size: 17,
+                        color: colors.primary,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 9),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              type.label,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _postTypeDescription(type),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                height: 1.35,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          type.label,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   if (type != DeveloperPostType.values.last)
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 11),
                 ],
               ],
             ),
@@ -515,8 +579,8 @@ class _CommunitySidebar extends StatelessWidget {
   }
 }
 
-class _CommunityTip extends StatelessWidget {
-  const _CommunityTip({
+class _FeedGuideline extends StatelessWidget {
+  const _FeedGuideline({
     required this.icon,
     required this.title,
     required this.description,
@@ -528,13 +592,13 @@ class _CommunityTip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: colors.primary),
+        Icon(icon, size: 19, color: colors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -543,15 +607,15 @@ class _CommunityTip extends StatelessWidget {
               Text(
                 title,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 description,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
-                  height: 1.35,
+                  height: 1.4,
                 ),
               ),
             ],
@@ -586,27 +650,32 @@ class _FeedMessage extends StatelessWidget {
       hasScrollBody: false,
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 48),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: const BoxConstraints(maxWidth: 410),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 66,
+                  height: 66,
                   decoration: BoxDecoration(
                     color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(icon, size: 30, color: colors.onPrimaryContainer),
+                  child: Icon(
+                    icon,
+                    size: 30,
+                    color: colors.onPrimaryContainer,
+                  ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 19),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -619,7 +688,7 @@ class _FeedMessage extends StatelessWidget {
                   ),
                 ),
                 if (actionLabel != null && onAction != null) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 21),
                   FilledButton.icon(
                     onPressed: onAction,
                     icon: const Icon(Icons.edit_rounded, size: 18),
@@ -641,17 +710,5 @@ IconData _postTypeIcon(DeveloperPostType type) {
     DeveloperPostType.projectShowcase => Icons.rocket_launch_outlined,
     DeveloperPostType.technicalDiscussion => Icons.forum_outlined,
     DeveloperPostType.collaborationRequest => Icons.handshake_outlined,
-  };
-}
-
-String _postTypeDescription(DeveloperPostType type) {
-  return switch (type) {
-    DeveloperPostType.buildLog => 'Progress notes from work in motion.',
-    DeveloperPostType.projectShowcase =>
-      'Projects, demos and things you shipped.',
-    DeveloperPostType.technicalDiscussion =>
-      'Questions, ideas and engineering lessons.',
-    DeveloperPostType.collaborationRequest =>
-      'Find people to build something with.',
   };
 }
