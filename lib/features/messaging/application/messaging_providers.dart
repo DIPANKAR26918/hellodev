@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/supabase_client_provider.dart';
@@ -26,11 +28,11 @@ final conversationMessagesProvider =
     });
 
 final chatTypingSessionProvider =
-    Provider.family<ChatTypingSession?, String>((ref, conversationId) {
+    Provider.autoDispose.family<ChatTypingSession?, String>((ref, conversationId) {
       final repository = ref.watch(messagingRepositoryProvider);
       final session = repository?.createTypingSession(conversationId);
       if (session == null) return null;
       session.connect();
-      ref.onDispose(() => session.dispose());
+      ref.onDispose(() => unawaited(session.dispose()));
       return session;
     });
