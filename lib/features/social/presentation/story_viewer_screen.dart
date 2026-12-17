@@ -362,7 +362,9 @@ class _StoryMediaState extends State<_StoryMedia> {
         setState(() => _ready = true);
       }
     } catch (_) {
-      if (mounted) setState(() => _ready = false);
+      if (mounted && identical(_controller, controller)) {
+        setState(() => _ready = false);
+      }
     }
   }
 
