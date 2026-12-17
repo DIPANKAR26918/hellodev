@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../router/app_routes.dart';
+import '../theme/app_colors.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -13,8 +14,8 @@ class AppShell extends StatelessWidget {
   static const _items = <_NavigationItem>[
     _NavigationItem(
       label: 'Feed',
-      icon: Icons.dynamic_feed_outlined,
-      selectedIcon: Icons.dynamic_feed_rounded,
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
     ),
     _NavigationItem(
       label: 'Explore',
@@ -23,18 +24,18 @@ class AppShell extends StatelessWidget {
     ),
     _NavigationItem(
       label: 'Create',
-      icon: Icons.add_box_outlined,
-      selectedIcon: Icons.add_box_rounded,
+      icon: Icons.add_circle_outline_rounded,
+      selectedIcon: Icons.add_circle_rounded,
     ),
     _NavigationItem(
       label: 'Inbox',
-      icon: Icons.chat_bubble_outline_rounded,
-      selectedIcon: Icons.chat_bubble_rounded,
+      icon: Icons.forum_outlined,
+      selectedIcon: Icons.forum_rounded,
     ),
     _NavigationItem(
       label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
+      icon: Icons.account_circle_outlined,
+      selectedIcon: Icons.account_circle_rounded,
     ),
   ];
 
@@ -47,12 +48,12 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 66,
-            titleSpacing: useNavigationRail ? 28 : 20,
+            titleSpacing: useNavigationRail ? 28 : 18,
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const _BrandMark(),
-                const SizedBox(width: 10),
+                const SizedBox(width: 11),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -60,15 +61,16 @@ class AppShell extends StatelessWidget {
                     Text(
                       'HelloDev',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.8,
                       ),
                     ),
                     Text(
-                      'A place for people who build.',
+                      'A social space for builders',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w500,
+                        letterSpacing: 0.05,
                       ),
                     ),
                   ],
@@ -81,10 +83,23 @@ class AppShell extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 24),
                   child: FilledButton.icon(
                     onPressed: () => context.go(AppRoutes.create),
-                    icon: const Icon(Icons.edit_rounded, size: 17),
-                    label: const Text('New post'),
+                    icon: const Icon(Icons.add_rounded, size: 19),
+                    label: const Text('Create post'),
                   ),
+                )
+              else ...[
+                IconButton(
+                  tooltip: 'Create a post',
+                  onPressed: () => context.go(AppRoutes.create),
+                  icon: const Icon(Icons.add_box_outlined),
                 ),
+                IconButton(
+                  tooltip: 'Your profile',
+                  onPressed: () => context.go(AppRoutes.profile),
+                  icon: const Icon(Icons.account_circle_outlined),
+                ),
+                const SizedBox(width: 6),
+              ],
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
@@ -98,7 +113,11 @@ class AppShell extends StatelessWidget {
               ? Row(
                   children: [
                     _buildNavigationRail(constraints.maxWidth),
-                    const VerticalDivider(width: 1, thickness: 1),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                     Expanded(child: navigationShell),
                   ],
                 )
@@ -130,10 +149,14 @@ class AppShell extends StatelessWidget {
     return NavigationRail(
       extended: extended,
       labelType: extended ? null : NavigationRailLabelType.all,
-      minExtendedWidth: 200,
-      groupAlignment: -0.7,
+      minExtendedWidth: 218,
+      groupAlignment: -0.72,
       selectedIndex: navigationShell.currentIndex,
       onDestinationSelected: navigationShell.goBranch,
+      leading: Padding(
+        padding: const EdgeInsets.only(top: 22, bottom: 18),
+        child: extended ? const SizedBox.shrink() : const _BrandMark(size: 38),
+      ),
       destinations: [
         for (final item in _items)
           NavigationRailDestination(
@@ -147,23 +170,34 @@ class AppShell extends StatelessWidget {
 }
 
 class _BrandMark extends StatelessWidget {
-  const _BrandMark();
+  const _BrandMark({this.size = 38});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Container(
-      width: 36,
-      height: 36,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.brand, AppColors.brandDark],
+        ),
+        borderRadius: BorderRadius.circular(size * 0.31),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.brand.withValues(alpha: 0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Icon(
         Icons.terminal_rounded,
-        color: colors.onPrimaryContainer,
-        size: 22,
+        color: Colors.white,
+        size: size * 0.58,
       ),
     );
   }

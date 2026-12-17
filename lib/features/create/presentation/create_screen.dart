@@ -89,34 +89,43 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 36),
+              padding: const EdgeInsets.fromLTRB(20, 25, 20, 38),
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconButton(
-                      tooltip: 'Back to community',
-                      onPressed: () => context.go(AppRoutes.feed),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                    Container(
+                      width: 43,
+                      height: 43,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(
+                        Icons.edit_note_rounded,
+                        color: colors.onPrimaryContainer,
+                        size: 23,
+                      ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 13),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'CREATE',
+                            'CREATE SOMETHING',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: colors.primary,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.05,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Text(
                             'Start a conversation',
                             style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.7,
                             ),
                           ),
                         ],
@@ -130,206 +139,313 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 11),
                 Padding(
-                  padding: const EdgeInsets.only(left: 54, right: 12),
+                  padding: const EdgeInsets.only(left: 56, right: 12),
                   child: Text(
-                    'Share what you are making, learning or figuring out. Good posts give other developers enough context to join in.',
+                    'Share what you are making, learning or figuring out. A little context helps the right people join in.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
-                      height: 1.5,
+                      height: 1.55,
                     ),
                   ),
                 ),
-                const SizedBox(height: 26),
-                Text(
-                  'Choose a post format',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                const SizedBox(height: 27),
+                const _SectionHeading(
+                  title: 'Choose your format',
+                  subtitle: 'What kind of update are you sharing?',
                 ),
-                const SizedBox(height: 11),
+                const SizedBox(height: 13),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 9,
+                  runSpacing: 9,
                   children: [
                     for (final type in DeveloperPostType.values)
-                      ChoiceChip(
-                        avatar: Icon(_postTypeIcon(type), size: 17),
-                        label: Text(type.label),
+                      _PostFormatTile(
+                        type: type,
                         selected: _type == type,
-                        onSelected: _isPublishing
+                        onTap: _isPublishing
                             ? null
-                            : (_) => setState(() => _type = type),
-                        showCheckmark: false,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 7,
-                        ),
+                            : () => setState(() => _type = type),
                       ),
                   ],
                 ),
-                const SizedBox(height: 22),
-                const _SectionLabel(
-                  title: 'Your update',
-                  subtitle: 'Be clear. Be specific. Be yourself.',
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _titleController,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 120,
-                  decoration: InputDecoration(
-                    labelText: _type == DeveloperPostType.projectShowcase
-                        ? 'Project name or headline'
-                        : 'Headline (optional)',
-                    hintText: _type == DeveloperPostType.projectShowcase
-                        ? 'What did you build?'
-                        : 'Give your update a useful headline',
-                    helperText: _type == DeveloperPostType.projectShowcase
-                        ? 'A project showcase needs a headline.'
-                        : null,
-                  ),
-                  validator: (value) => validatePostTitle(
-                    value,
-                    required: _type == DeveloperPostType.projectShowcase,
-                  ),
-                ),
-                const SizedBox(height: 13),
-                TextFormField(
-                  controller: _bodyController,
-                  minLines: 7,
-                  maxLines: 12,
-                  maxLength: 3000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    alignLabelWithHint: true,
-                    labelText: 'What would you like to share?',
-                    hintText:
-                        'Give the background, explain what you tried, share what worked (or did not), and tell people what kind of feedback would help…',
-                  ),
-                  validator: validatePostBody,
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 23),
                 Container(
+                  padding: const EdgeInsets.fromLTRB(18, 19, 18, 18),
                   decoration: BoxDecoration(
-                    border: Border.all(color: colors.outlineVariant),
-                    borderRadius: BorderRadius.circular(14),
                     color: colors.surface,
+                    border: Border.all(color: colors.outlineVariant),
+                    borderRadius: BorderRadius.circular(19),
                   ),
-                  child: Theme(
-                    data: theme.copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      leading: Icon(
-                        Icons.add_link_rounded,
-                        color: colors.primary,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SectionHeading(
+                        title: 'Your update',
+                        subtitle: 'Make it clear, specific and yours.',
                       ),
-                      title: Text(
-                        'Add project details',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(height: 17),
+                      TextFormField(
+                        controller: _titleController,
+                        textCapitalization: TextCapitalization.sentences,
+                        maxLength: 120,
+                        decoration: InputDecoration(
+                          labelText: _type == DeveloperPostType.projectShowcase
+                              ? 'Project name or headline'
+                              : 'Headline (optional)',
+                          hintText: _type == DeveloperPostType.projectShowcase
+                              ? 'What did you build?'
+                              : 'Give your update a useful headline',
+                        ),
+                        validator: (value) => validatePostTitle(
+                          value,
+                          required: _type == DeveloperPostType.projectShowcase,
                         ),
                       ),
-                      subtitle: Text(
-                        'Repository, live demo and technologies',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                      const SizedBox(height: 13),
+                      TextFormField(
+                        controller: _bodyController,
+                        minLines: 7,
+                        maxLines: 12,
+                        maxLength: 3000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          alignLabelWithHint: true,
+                          labelText: 'Your story',
+                          hintText:
+                              'What are you working on? What did you try? What worked, what did not, and what would you like feedback on?',
+                        ),
+                        validator: validatePostBody,
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest.withValues(
+                            alpha: 0.4,
+                          ),
+                          border: Border.all(
+                            color: colors.outlineVariant.withValues(alpha: 0.8),
+                          ),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Theme(
+                          data: theme.copyWith(
+                            dividerColor: Colors.transparent,
+                          ),
+                          child: ExpansionTile(
+                            tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                            ),
+                            childrenPadding: const EdgeInsets.fromLTRB(
+                              13,
+                              0,
+                              13,
+                              15,
+                            ),
+                            leading: Icon(
+                              Icons.link_rounded,
+                              color: colors.primary,
+                            ),
+                            title: Text(
+                              'Add project details',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Repository, demo and technologies',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            children: [
+                              TextFormField(
+                                controller: _repositoryController,
+                                keyboardType: TextInputType.url,
+                                autocorrect: false,
+                                decoration: const InputDecoration(
+                                  labelText: 'Repository URL',
+                                  hintText: 'https://github.com/you/project',
+                                  prefixIcon: Icon(Icons.code_rounded),
+                                ),
+                                validator: validatePostUrl,
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _projectController,
+                                keyboardType: TextInputType.url,
+                                autocorrect: false,
+                                decoration: const InputDecoration(
+                                  labelText: 'Live project URL',
+                                  hintText: 'https://your-project.com',
+                                  prefixIcon: Icon(Icons.open_in_new_rounded),
+                                ),
+                                validator: validatePostUrl,
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _techStackController,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(
+                                  labelText: 'Tech stack',
+                                  hintText: 'Flutter, Dart, Supabase',
+                                  prefixIcon: Icon(Icons.layers_outlined),
+                                  helperText:
+                                      'Separate technologies with commas. Up to 8.',
+                                ),
+                                validator: validateTechStack,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      children: [
-                        TextFormField(
-                          controller: _repositoryController,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Repository URL',
-                            hintText: 'https://github.com/you/project',
-                            prefixIcon: Icon(Icons.code_rounded),
+                      if (!repositoryAvailable) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          validator: validatePostUrl,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _projectController,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Live project URL',
-                            hintText: 'https://your-project.com',
-                            prefixIcon: Icon(Icons.open_in_new_rounded),
+                          child: Text(
+                            'Connect an authenticated HelloDev account before publishing.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onErrorContainer,
+                            ),
                           ),
-                          validator: validatePostUrl,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _techStackController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Tech stack',
-                            hintText: 'Flutter, Dart, Supabase',
-                            prefixIcon: Icon(Icons.layers_outlined),
-                            helperText:
-                                'Separate technologies with commas. Up to 8.',
-                          ),
-                          validator: validateTechStack,
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.public_rounded,
+                            size: 17,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'This update will be shared on the public community feed.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _isPublishing || !repositoryAvailable
+                              ? null
+                              : _publish,
+                          icon: _isPublishing
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.send_rounded, size: 18),
+                          label: Text(
+                            _isPublishing
+                                ? 'Publishing…'
+                                : 'Publish to community',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (!repositoryAvailable) ...[
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(
-                      color: colors.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Connect an authenticated HelloDev account before publishing.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 22),
+                const SizedBox(height: 17),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.public_rounded,
-                      size: 17,
+                      Icons.tips_and_updates_outlined,
+                      size: 16,
                       color: colors.onSurfaceVariant,
                     ),
                     const SizedBox(width: 7),
-                    Expanded(
+                    Flexible(
                       child: Text(
-                        'This will be shared on the public community feed.',
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        'Useful posts create better conversations.',
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 13),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _isPublishing || !repositoryAvailable
-                        ? null
-                        : _publish,
-                    icon: _isPublishing
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send_rounded),
-                    label: Text(
-                      _isPublishing ? 'Publishing…' : 'Publish to community',
-                    ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PostFormatTile extends StatelessWidget {
+  const _PostFormatTile({
+    required this.type,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final DeveloperPostType type;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return SizedBox(
+      width: 170,
+      child: Material(
+        color: selected ? colors.primaryContainer : colors.surface,
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(13),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 87),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: selected ? colors.primary : colors.outlineVariant,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _postTypeIcon(type),
+                  size: 19,
+                  color: selected
+                      ? colors.onPrimaryContainer
+                      : colors.onSurfaceVariant,
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  type.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: selected
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
@@ -341,8 +457,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.title, required this.subtitle});
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.subtitle});
 
   final String title;
   final String subtitle;
@@ -358,10 +474,11 @@ class _SectionLabel extends StatelessWidget {
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -0.2,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
           subtitle,
           style: theme.textTheme.bodySmall?.copyWith(
