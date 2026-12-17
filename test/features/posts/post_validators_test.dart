@@ -23,15 +23,13 @@ void main() {
     });
 
     test('normalizes duplicates and enforces the eight-item stack limit', () {
-      expect(
-        normalizeTechStack('Flutter, Dart, flutter, Supabase'),
-        ['Flutter', 'Dart', 'Supabase'],
-      );
+      expect(normalizeTechStack('Flutter, Dart, flutter, Supabase'), [
+        'Flutter',
+        'Dart',
+        'Supabase',
+      ]);
       expect(validateTechStack('Flutter, Dart'), isNull);
-      expect(
-        validateTechStack('A, B, C, D, E, F, G, H, I'),
-        isNotNull,
-      );
+      expect(validateTechStack('A, B, C, D, E, F, G, H, I'), isNotNull);
     });
   });
 }
