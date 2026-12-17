@@ -21,12 +21,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final posts = ref.watch(postsFeedProvider);
-    final currentUserId =
-        ref.watch(supabaseClientProvider)?.auth.currentUser?.id;
+    final currentUserId = ref
+        .watch(supabaseClientProvider)
+        ?.auth
+        .currentUser
+        ?.id;
 
     return RefreshIndicator(
       onRefresh: () async {
-        await ref.refresh(postsFeedProvider.future);
+        final _ = await ref.refresh(postsFeedProvider.future);
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -86,20 +89,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               return SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final post = visiblePosts[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: DeveloperPostCard(
-                          post: post,
-                          isOwnPost: post.authorId == currentUserId,
-                          onDelete: () => _deletePost(context, post),
-                        ),
-                      );
-                    },
-                    childCount: visiblePosts.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final post = visiblePosts[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DeveloperPostCard(
+                        post: post,
+                        isOwnPost: post.authorId == currentUserId,
+                        onDelete: () => _deletePost(post),
+                      ),
+                    );
+                  }, childCount: visiblePosts.length),
                 ),
               );
             },
@@ -109,7 +109,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
-  Future<void> _deletePost(BuildContext context, DeveloperPost post) async {
+  Future<void> _deletePost(DeveloperPost post) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -148,9 +148,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       }
 
       ref.invalidate(postsFeedProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Post deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Post deleted.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -288,9 +288,9 @@ class _FeedMessage extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
