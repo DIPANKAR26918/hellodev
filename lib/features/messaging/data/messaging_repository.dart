@@ -220,6 +220,7 @@ class MessagingRepository {
     unawaited(refresh());
     controller.onCancel = () async {
       await _client.removeChannel(channel);
+      await controller.close();
     };
 
     return controller.stream;
