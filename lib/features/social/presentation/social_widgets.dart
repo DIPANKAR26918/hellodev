@@ -331,6 +331,26 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
             ),
+          if (post.topics.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 5,
+                children: [
+                  for (final topic in post.topics)
+                    Chip(
+                      label: Text(topic),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: EdgeInsets.zero,
+                      side: BorderSide.none,
+                      backgroundColor:
+                          Theme.of(context).colorScheme.primaryContainer,
+                    ),
+                ],
+              ),
+            ),
           if (post.media.isNotEmpty)
             _PostMediaGallery(
               media: post.media,
@@ -589,9 +609,10 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
                 return _VideoPreview(media: media, onTap: widget.onOpenVideo);
               }
               return GestureDetector(
-                onTap: () => _showImage(context, media.url),
+                onTap: () => _showImage(context, media.url, media.altText),
                 child: Image.network(
                   media.url,
+                  semanticLabel: media.altText,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   errorBuilder: (context, error, stackTrace) =>
@@ -627,7 +648,7 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
     );
   }
 
-  void _showImage(BuildContext context, String url) {
+  void _showImage(BuildContext context, String url, String? semanticLabel) {
     showDialog<void>(
       context: context,
       barrierColor: Colors.black,
@@ -637,7 +658,11 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
           children: [
             Center(
               child: InteractiveViewer(
-                child: Image.network(url, fit: BoxFit.contain),
+                child: Image.network(
+                  url,
+                  semanticLabel: semanticLabel,
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
             Positioned(
@@ -709,17 +734,28 @@ class _VideoPreviewState extends State<_VideoPreview> {
           ColoredBox(
             color: Colors.black,
             child: _ready
-                ? FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox(
-                      width: _controller.value.size.width,
-                      height: _controller.value.size.height,
-                      child: VideoPlayer(_controller),
+                ? Semantics(
+                    label: widget.media.transcript?.isNotEmpty == true
+                        ? widget.media.transcript
+                        : 'Video content. ' + (widget.media.altText ?? ''),
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: _controller.value.size.width,
+                        height: _controller.value.size.height,
+                        child: VideoPlayer(_controller),
+                      ),
                     ),
                   )
-                : const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  ),
+                : widget.media.thumbnailUrl != null
+                    ? Image.network(
+                        widget.media.thumbnailUrl!,
+                        fit: BoxFit.cover,
+                        semanticLabel: widget.media.altText,
+                      )
+                    : const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
           ),
           Center(
             child: Container(
