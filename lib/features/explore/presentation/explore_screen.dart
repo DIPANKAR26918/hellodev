@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../create/application/creator_tools_providers.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
@@ -246,6 +247,7 @@ class _TopicInterestSection extends ConsumerWidget {
                         ref.invalidate(creatorTopicsProvider);
                         ref.invalidate(recommendedFeedProvider);
                       } catch (_) {
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Could not update followed topics.'),
