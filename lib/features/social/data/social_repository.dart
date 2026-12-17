@@ -485,8 +485,9 @@ class SocialRepository {
 
   Future<String> toggleFollow(String targetUserId) async {
     final userId = _userId;
-    if (userId == null)
+    if (userId == null) {
       throw const AuthException('Sign in to follow creators.');
+    }
     if (targetUserId == userId) return 'self';
 
     // Delete either an accepted follow or a pending private-account request.
