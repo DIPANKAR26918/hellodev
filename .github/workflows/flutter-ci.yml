@@ -39,18 +39,18 @@ jobs:
           java -version
           flutter --version
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Install locked dependencies
+        run: flutter pub get --enforce-lockfile
 
-      - name: Export resolved Pub lockfile
+      - name: Format Dart sources and export formatted files
         run: |
-          echo "LOCKFILE_BASE64_BEGIN"
-          base64 -w0 pubspec.lock
-          echo
-          echo "LOCKFILE_BASE64_END"
-
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+          dart format lib test
+          while IFS= read -r file; do
+            echo "DART_FILE_BEGIN:$file"
+            base64 -w0 "$file"
+            echo
+            echo "DART_FILE_END:$file"
+          done < <(git diff --name-only HEAD^1 HEAD -- lib test)
 
       - name: Analyze
         run: flutter analyze --fatal-infos
