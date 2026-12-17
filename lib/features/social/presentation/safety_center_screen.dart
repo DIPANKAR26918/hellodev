@@ -68,7 +68,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
       await _refresh();
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('That safety setting could not be updated.')),
@@ -127,7 +127,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   'Comment permissions',
                   'Choose who can comment on your posts.',
                   child: DropdownButtonFormField<String>(
-                    value: data.commentPermission,
+                    initialValue: data.commentPermission,
                     decoration: const InputDecoration(isDense: true),
                     items: const [
                       DropdownMenuItem(value: 'everyone', child: Text('Everyone')),
