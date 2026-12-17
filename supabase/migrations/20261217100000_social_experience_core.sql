@@ -32,6 +32,30 @@ alter table public.posts
       and views_count >= 0
     );
 
+-- Engagement counters are exclusively trigger-maintained. Restrict client
+-- writes to content columns so an authenticated user cannot forge counts.
+revoke insert, update on table public.posts from authenticated;
+grant insert (
+  author_id,
+  post_type,
+  title,
+  body,
+  repository_url,
+  project_url,
+  tech_stack,
+  post_format,
+  visibility
+) on table public.posts to authenticated;
+grant update (
+  post_type,
+  title,
+  body,
+  repository_url,
+  project_url,
+  tech_stack,
+  visibility
+) on table public.posts to authenticated;
+
 create index posts_format_created_at_idx
   on public.posts (post_format, created_at desc);
 
@@ -138,7 +162,10 @@ create table public.stories (
   views_count integer not null default 0,
   constraint stories_media_type_allowed check (media_type in ('image', 'video')),
   constraint stories_caption_length check (char_length(caption) <= 280),
-  constraint stories_expiry_valid check (expires_at > created_at),
+  constraint stories_expiry_valid check (
+    expires_at > created_at
+    and expires_at <= created_at + interval '24 hours'
+  ),
   constraint stories_views_nonnegative check (views_count >= 0)
 );
 
@@ -490,7 +517,10 @@ create policy "Users can remove their own reposts"
 -- 24-hour stories. Story-view rows are private to the viewer and story owner.
 alter table public.stories enable row level security;
 revoke all on table public.stories from anon, authenticated;
-grant select, insert, delete on table public.stories to authenticated;
+grant select, delete on table public.stories to authenticated;
+revoke insert on table public.stories from authenticated;
+grant insert (author_id, storage_path, media_type, caption)
+  on table public.stories to authenticated;
 
 create policy "Active stories are visible to the author and allowed audience"
   on public.stories for select to authenticated
@@ -521,7 +551,7 @@ create policy "Users can publish their own stories"
   with check (
     author_id = (select auth.uid())
     and expires_at > now()
-    and expires_at <= created_at + interval '24 hours 5 minutes'
+    and expires_at <= created_at + interval '24 hours'
     and (storage.foldername(storage_path))[1] = (select auth.uid())::text
     and exists (
       select 1 from storage.objects o
@@ -537,7 +567,9 @@ create policy "Users can remove their own stories"
 
 alter table public.story_views enable row level security;
 revoke all on table public.story_views from anon, authenticated;
-grant select, insert on table public.story_views to authenticated;
+grant select on table public.story_views to authenticated;
+revoke insert on table public.story_views from authenticated;
+grant insert (story_id, viewer_id) on table public.story_views to authenticated;
 
 create policy "Story views are visible to viewer and story owner"
   on public.story_views for select to authenticated
