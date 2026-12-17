@@ -695,10 +695,20 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final activeIndex = _index.clamp(0, widget.media.length - 1).toInt();
+    final activeMedia = widget.media[activeIndex];
+    final aspectRatio =
+        activeMedia.width != null &&
+            activeMedia.height != null &&
+            activeMedia.width! > 0 &&
+            activeMedia.height! > 0
+        ? (activeMedia.width! / activeMedia.height!).clamp(0.8, 1.6).toDouble()
+        : 4 / 3;
+
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: 4 / 3,
+          aspectRatio: aspectRatio,
           child: PageView.builder(
             itemCount: widget.media.length,
             onPageChanged: (index) => setState(() => _index = index),
