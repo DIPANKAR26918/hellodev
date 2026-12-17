@@ -209,7 +209,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                 ? Semantics(
                     label: _video?.transcript?.isNotEmpty == true
                         ? _video!.transcript
-                        : 'Video content. ' + (_video?.altText ?? post.caption),
+                        : 'Video content. ${_video?.altText ?? post.caption},
                     child: FittedBox(
                       fit: BoxFit.cover,
                       child: SizedBox(
