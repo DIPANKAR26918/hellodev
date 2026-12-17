@@ -334,8 +334,7 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final targetHasAccount = widget.report.targetAuthorId != null &&
-        widget.report.targetAuthorId != widget.report.targetId;
+    final targetHasAccount = widget.report.targetAuthorId != null;
     final options = <(String, String)>[
       ('dismiss', 'Dismiss report'),
       ('remove_content', 'Hide reported content'),
@@ -357,7 +356,7 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
               Text('Review report', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _action,
+                initialValue: _action,
                 decoration: const InputDecoration(labelText: 'Action'),
                 items: options.map((item) => DropdownMenuItem(value: item.$1, child: Text(item.$2))).toList(),
                 onChanged: (value) => setState(() => _action = value ?? 'dismiss'),
@@ -365,7 +364,7 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
               if (_action != 'dismiss' && _action != 'remove_content') ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
-                  value: _durationHours,
+                  initialValue: _durationHours,
                   decoration: const InputDecoration(labelText: 'Restriction duration'),
                   items: const [
                     DropdownMenuItem(value: 24, child: Text('24 hours')),
