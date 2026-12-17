@@ -61,7 +61,7 @@ The migrations are versioned in `supabase/migrations`. They must be reviewed and
 
 The current platform includes Home, Stories, posts, Reels, Explore, public/private follows, direct/group messaging, activity notifications, Creator Studio, scheduled drafts, Reel trimming and timed subtitles. Trust & Safety v1 adds user mute and keyword controls, comment permissions, report status, moderator-only report/appeal queues, timed restrictions and an audit log.
 
-Age-aware defaults, provider-level authentication bans, more advanced abuse detection and advanced personalized ranking remain future work. The initial feed uses transparent query ordering rather than pretending an ML recommendation system exists.
+Age-aware defaults, provider-level authentication bans and advanced abuse detection remain future work. Recommendation Quality v1 now adds topic follows, Not interested suppression, persistent chronological feed controls, a transparent balanced ranking heuristic and a measured chronological holdout. It is not presented as machine learning.
 
 ## Quality checks
 
