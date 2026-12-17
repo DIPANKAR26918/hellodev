@@ -388,11 +388,7 @@ class _PostLink extends StatelessWidget {
                         height: 19,
                         fit: BoxFit.contain,
                       )
-                    : Icon(
-                        icon,
-                        size: 18,
-                        color: colors.onPrimaryContainer,
-                      ),
+                    : Icon(icon, size: 18, color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 10),
               Expanded(
