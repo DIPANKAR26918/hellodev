@@ -15,12 +15,13 @@ Widget _app() {
 }
 
 void main() {
-  testWidgets('boots on Feed with the primary navigation', (tester) async {
+  testWidgets('boots on Community with the primary navigation', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     expect(find.text('HelloDev'), findsOneWidget);
-    expect(find.text('Build in public.'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('Latest activity'), findsOneWidget);
     expect(find.text('Feed'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
@@ -73,7 +74,7 @@ void main() {
     await tester.tap(find.text('Back to Feed'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Build in public.'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
   });
 
   testWidgets('auth screen presents email sign-in and account creation', (

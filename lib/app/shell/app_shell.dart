@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../router/app_routes.dart';
+
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -44,20 +46,52 @@ class AppShell extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            titleSpacing: 24,
+            toolbarHeight: 66,
+            titleSpacing: useNavigationRail ? 28 : 20,
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const _BrandMark(),
                 const SizedBox(width: 10),
-                Text(
-                  'HelloDev',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'HelloDev',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    Text(
+                      'A place for people who build.',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ],
+            ),
+            actions: [
+              if (useNavigationRail)
+                Padding(
+                  padding: const EdgeInsets.only(right: 24),
+                  child: FilledButton.icon(
+                    onPressed: () => context.go(AppRoutes.create),
+                    icon: const Icon(Icons.edit_rounded, size: 17),
+                    label: const Text('New post'),
+                  ),
+                ),
+            ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(
+                height: 1,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
           body: useNavigationRail
@@ -120,16 +154,16 @@ class _BrandMark extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      width: 34,
-      height: 34,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
         Icons.terminal_rounded,
         color: colors.onPrimaryContainer,
-        size: 21,
+        size: 22,
       ),
     );
   }
