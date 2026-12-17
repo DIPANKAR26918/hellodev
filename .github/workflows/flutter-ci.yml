@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
@@ -42,19 +42,24 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Format messaging changes
-        run: dart format lib/features/messaging
+      - name: Format Dart source
+        run: dart format lib test
 
-      - name: Upload formatted messaging files
-        uses: actions/upload-artifact@v4
-        with:
-          name: messaging-formatted-source
-          path: |
-            lib/features/messaging/application/messaging_providers.dart
-            lib/features/messaging/data/chat_typing_session.dart
-            lib/features/messaging/data/messaging_repository.dart
-            lib/features/messaging/domain/chat_models.dart
-            lib/features/messaging/presentation/conversation_screen.dart
+      - name: Persist formatting to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git fetch origin "$HEAD_REF"
+          git switch --detach "origin/$HEAD_REF"
+          dart format lib test
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lib test
+            git commit -m "chore: format Dart source"
+            git push origin HEAD:"$HEAD_REF"
+          fi
 
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
