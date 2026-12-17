@@ -626,11 +626,11 @@ class MessagingRepository {
           .limit(1);
       if (otherMembers.isNotEmpty) {
         final nextAdminId = otherMembers.first['user_id'] as String;
-        await _client
-            .from('conversation_members')
-            .update({'member_role': 'admin'})
-            .eq('conversation_id', conversationId)
-            .eq('user_id', nextAdminId);
+        await _client.from('conversation_admin_handoffs').insert({
+          'conversation_id': conversationId,
+          'from_user_id': userId,
+          'to_user_id': nextAdminId,
+        });
       }
     }
 
