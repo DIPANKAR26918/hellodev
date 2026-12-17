@@ -191,19 +191,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         maxLength: 120,
                         decoration: InputDecoration(
-                          labelText:
-                              _type == DeveloperPostType.projectShowcase
+                          labelText: _type == DeveloperPostType.projectShowcase
                               ? 'Project name or headline'
                               : 'Headline (optional)',
-                          hintText:
-                              _type == DeveloperPostType.projectShowcase
+                          hintText: _type == DeveloperPostType.projectShowcase
                               ? 'What did you build?'
                               : 'Give your update a useful headline',
                         ),
                         validator: (value) => validatePostTitle(
                           value,
-                          required:
-                              _type == DeveloperPostType.projectShowcase,
+                          required: _type == DeveloperPostType.projectShowcase,
                         ),
                       ),
                       const SizedBox(height: 13),

@@ -46,9 +46,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         const SizedBox(width: 24),
                         const SizedBox(
                           width: 276,
-                          child: SingleChildScrollView(
-                            child: _FeedSidebar(),
-                          ),
+                          child: SingleChildScrollView(child: _FeedSidebar()),
                         ),
                       ],
                     )
@@ -77,9 +75,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: _ComposerPrompt(
-              onTap: () => context.go(AppRoutes.create),
-            ),
+            child: _ComposerPrompt(onTap: () => context.go(AppRoutes.create)),
           ),
           SliverToBoxAdapter(
             child: _PostFilters(
@@ -663,11 +659,7 @@ class _FeedMessage extends StatelessWidget {
                     color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 30,
-                    color: colors.onPrimaryContainer,
-                  ),
+                  child: Icon(icon, size: 30, color: colors.onPrimaryContainer),
                 ),
                 const SizedBox(height: 19),
                 Text(

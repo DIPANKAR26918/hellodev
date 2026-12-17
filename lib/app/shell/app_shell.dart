@@ -43,8 +43,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useNavigationRail =
-            constraints.maxWidth >= _wideLayoutBreakpoint;
+        final useNavigationRail = constraints.maxWidth >= _wideLayoutBreakpoint;
 
         return Scaffold(
           appBar: AppBar(
@@ -123,9 +122,7 @@ class AppShell extends StatelessWidget {
                   ],
                 )
               : navigationShell,
-          bottomNavigationBar: useNavigationRail
-              ? null
-              : _buildNavigationBar(),
+          bottomNavigationBar: useNavigationRail ? null : _buildNavigationBar(),
         );
       },
     );
@@ -158,9 +155,7 @@ class AppShell extends StatelessWidget {
       onDestinationSelected: navigationShell.goBranch,
       leading: Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 18),
-        child: extended
-            ? const SizedBox.shrink()
-            : const _BrandMark(size: 38),
+        child: extended ? const SizedBox.shrink() : const _BrandMark(size: 38),
       ),
       destinations: [
         for (final item in _items)

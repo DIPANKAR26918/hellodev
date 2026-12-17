@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
@@ -41,34 +41,6 @@ jobs:
 
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
-
-      - name: Format Dart sources and restore the standard workflow
-        run: |
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git fetch origin main
-          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-          dart format lib test
-          git checkout origin/main -- .github/workflows/flutter-ci.yml
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lib .github/workflows/flutter-ci.yml
-          if ! git diff --cached --quiet; then
-            git commit -m "Apply Dart formatting to the social UI redesign"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
-
-      - name: Upload formatted source snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: hellodev-formatted-source
-          path: |
-            lib/app/shell/app_shell.dart
-            lib/app/theme/app_theme.dart
-            lib/features/create/presentation/create_screen.dart
-            lib/features/feed/presentation/feed_screen.dart
-            lib/features/posts/presentation/post_card.dart
-            lib/features/profile/presentation/profile_screen.dart
-            lib/shared/widgets/feature_empty_state.dart
 
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test

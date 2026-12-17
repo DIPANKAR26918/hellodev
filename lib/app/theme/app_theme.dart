@@ -15,29 +15,28 @@ abstract final class AppTheme {
         ? AppColors.darkMutedSurface
         : AppColors.lightMutedSurface;
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brand,
-      brightness: brightness,
-      surface: surface,
-    ).copyWith(
-      primary: AppColors.brand,
-      onPrimary: Colors.white,
-      primaryContainer: isDark
-          ? AppColors.darkBlueWash
-          : AppColors.lightBlueWash,
-      onPrimaryContainer: isDark
-          ? const Color(0xFFDCE5FF)
-          : AppColors.brandDark,
-      secondary: AppColors.accent,
-      onSecondary: Colors.white,
-      surface: surface,
-      onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
-      onSurfaceVariant: isDark
-          ? const Color(0xFFAAB7CA)
-          : AppColors.muted,
-      outline: border,
-      outlineVariant: border,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.brand,
+          brightness: brightness,
+          surface: surface,
+        ).copyWith(
+          primary: AppColors.brand,
+          onPrimary: Colors.white,
+          primaryContainer: isDark
+              ? AppColors.darkBlueWash
+              : AppColors.lightBlueWash,
+          onPrimaryContainer: isDark
+              ? const Color(0xFFDCE5FF)
+              : AppColors.brandDark,
+          secondary: AppColors.accent,
+          onSecondary: Colors.white,
+          surface: surface,
+          onSurface: isDark ? const Color(0xFFEAF0FA) : AppColors.ink,
+          onSurfaceVariant: isDark ? const Color(0xFFAAB7CA) : AppColors.muted,
+          outline: border,
+          outlineVariant: border,
+        );
 
     final roundedShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
@@ -117,10 +116,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -131,10 +127,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(13),
           ),
           side: BorderSide(color: border),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -174,9 +167,7 @@ abstract final class AppTheme {
         backgroundColor: surface,
         indicatorColor: AppColors.brand.withValues(alpha: 0.12),
         selectedIconTheme: const IconThemeData(color: AppColors.brand),
-        unselectedIconTheme: IconThemeData(
-          color: colorScheme.onSurfaceVariant,
-        ),
+        unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
         selectedLabelTextStyle: TextStyle(
           color: colorScheme.primary,
           fontWeight: FontWeight.w800,
@@ -190,9 +181,7 @@ abstract final class AppTheme {
         backgroundColor: mutedSurface,
         selectedColor: colorScheme.primaryContainer,
         side: BorderSide(color: border),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         labelStyle: TextStyle(
           color: colorScheme.onSurface,
           fontWeight: FontWeight.w600,
@@ -210,9 +199,7 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.brand,

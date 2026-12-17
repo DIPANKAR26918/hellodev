@@ -96,14 +96,15 @@ class FeatureEmptyState extends StatelessWidget {
                   SizedBox(height: compact ? 31 : 42),
                   Text(
                     title,
-                    style: (compact
-                            ? theme.textTheme.headlineMedium
-                            : theme.textTheme.headlineLarge)
-                        ?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          height: 1.08,
-                          letterSpacing: -1.05,
-                        ),
+                    style:
+                        (compact
+                                ? theme.textTheme.headlineMedium
+                                : theme.textTheme.headlineLarge)
+                            ?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              height: 1.08,
+                              letterSpacing: -1.05,
+                            ),
                   ),
                   const SizedBox(height: 14),
                   ConstrainedBox(

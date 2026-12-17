@@ -229,21 +229,21 @@ class _PostTypeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = switch (type) {
       DeveloperPostType.buildLog => (
-          const Color(0xFFEDF2FF),
-          const Color(0xFF3157C9),
-        ),
+        const Color(0xFFEDF2FF),
+        const Color(0xFF3157C9),
+      ),
       DeveloperPostType.projectShowcase => (
-          const Color(0xFFE8F8F2),
-          const Color(0xFF13795B),
-        ),
+        const Color(0xFFE8F8F2),
+        const Color(0xFF13795B),
+      ),
       DeveloperPostType.technicalDiscussion => (
-          const Color(0xFFFFF3E4),
-          const Color(0xFF9A5B13),
-        ),
+        const Color(0xFFFFF3E4),
+        const Color(0xFF9A5B13),
+      ),
       DeveloperPostType.collaborationRequest => (
-          const Color(0xFFF4EDFF),
-          const Color(0xFF7042B8),
-        ),
+        const Color(0xFFF4EDFF),
+        const Color(0xFF7042B8),
+      ),
     };
 
     return Container(
@@ -312,10 +312,7 @@ class _AuthorAvatar extends StatelessWidget {
       radius: 22,
       backgroundColor: Theme.of(context).colorScheme.primaryContainer,
       foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-      child: Text(
-        initial,
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
+      child: Text(initial, style: const TextStyle(fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -350,11 +347,7 @@ class _TechnologyChip extends StatelessWidget {
 }
 
 class _PostLink extends StatelessWidget {
-  const _PostLink({
-    required this.label,
-    required this.url,
-    required this.icon,
-  });
+  const _PostLink({required this.label, required this.url, required this.icon});
 
   final String label;
   final String url;
@@ -388,11 +381,7 @@ class _PostLink extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: colors.onPrimaryContainer,
-                ),
+                child: Icon(icon, size: 18, color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -198,10 +198,7 @@ class _ProfileHero extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(7),
@@ -231,10 +228,7 @@ class _ProfileHero extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _ProfileAvatar(
-                name: initial,
-                imageUrl: profile.avatarUrl,
-              ),
+              _ProfileAvatar(name: initial, imageUrl: profile.avatarUrl),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -304,7 +298,10 @@ class _ProfileAvatar extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 2),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.6),
+          width: 2,
+        ),
       ),
       child: CircleAvatar(
         radius: 33,
