@@ -64,7 +64,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   ) {
     return RefreshIndicator(
       onRefresh: () async {
-        await ref.refresh(postsFeedProvider.future);
+        final _ = await ref.refresh(postsFeedProvider.future);
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
