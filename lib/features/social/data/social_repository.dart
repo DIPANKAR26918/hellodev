@@ -365,6 +365,11 @@ class SocialRepository {
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
       throw ArgumentError('A reel must contain one video.');
     }
+    _validateCaptionTracks(
+      format: format,
+      mediaFiles: mediaFiles,
+      captionTracks: captionTracks,
+    );
 
     final mediaPaths = <String>[];
     String? coverPath;
@@ -762,6 +767,11 @@ class SocialRepository {
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
       throw ArgumentError('A Reel must contain exactly one video.');
     }
+    _validateCaptionTracks(
+      format: format,
+      mediaFiles: mediaFiles,
+      captionTracks: captionTracks,
+    );
     if (format == 'post' && mediaFiles.any(_isVideo)) {
       throw ArgumentError('Video files must be published as Reels.');
     }
@@ -1046,6 +1056,42 @@ class SocialRepository {
     );
     await completer.future;
     return objectName;
+  }
+
+  void _validateCaptionTracks({
+    required String format,
+    required List<XFile> mediaFiles,
+    required List<List<SocialCaptionCue>> captionTracks,
+  }) {
+    if (captionTracks.length > mediaFiles.length) {
+      throw ArgumentError('Subtitle tracks must match the selected media.');
+    }
+
+    for (var index = 0; index < captionTracks.length; index++) {
+      final cues = captionTracks[index];
+      if (cues.isEmpty) continue;
+      if (format != 'reel' || !_isVideo(mediaFiles[index])) {
+        throw ArgumentError('Timed subtitles are only supported on Reels.');
+      }
+      if (cues.length > 250) {
+        throw ArgumentError('A Reel can contain up to 250 subtitle cues.');
+      }
+
+      var previousEnd = -1;
+      for (final cue in cues) {
+        final text = cue.text.trim();
+        if (cue.startMs < 0 ||
+            cue.endMs <= cue.startMs ||
+            cue.startMs < previousEnd ||
+            text.isEmpty ||
+            text.length > 300) {
+          throw ArgumentError(
+            'Subtitle cues must be valid, ordered and non-overlapping.',
+          );
+        }
+        previousEnd = cue.endMs;
+      }
+    }
   }
 
   bool _isVideo(XFile file) {
