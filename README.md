@@ -59,9 +59,9 @@ The migrations are versioned in `supabase/migrations`. They must be reviewed and
 
 ## Current scope and next milestones
 
-The first social slice covers Home, story publishing/viewing, post/reel publishing, vertical Reels, feed engagement, creator search, public/private follow requests, direct/group text messaging, activity notifications and basic block/report controls.
+The current platform includes Home, Stories, posts, Reels, Explore, public/private follows, direct/group messaging, activity notifications, Creator Studio, scheduled drafts, Reel trimming and timed subtitles. Trust & Safety v1 adds user mute and keyword controls, comment permissions, report status, moderator-only report/appeal queues, timed restrictions and an audit log.
 
-Media/file attachments in chat, delivery receipts, typing presence, message reactions, full group administration, notification push delivery, report-review tooling, creator analytics, full video editing and advanced personalized ranking still need dedicated work before they should be represented as live features. The initial feed uses transparent query ordering rather than pretending an ML recommendation system exists.
+Age-aware defaults, provider-level authentication bans, more advanced abuse detection and advanced personalized ranking remain future work. The initial feed uses transparent query ordering rather than pretending an ML recommendation system exists.
 
 ## Quality checks
 
