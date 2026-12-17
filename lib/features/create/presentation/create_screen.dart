@@ -191,8 +191,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           break;
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _showMessage('Could not open media picker. Please try again.');
+      }
     }
   }
 
