@@ -170,7 +170,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                _SectionLabel(
+                const _SectionLabel(
                   title: 'Your update',
                   subtitle: 'Be clear. Be specific. Be yourself.',
                 ),
