@@ -1,3 +1,5 @@
+import '../../social/domain/social_models.dart';
+
 class CreatorTopic {
   const CreatorTopic({
     required this.id,
@@ -26,6 +28,7 @@ class CreatorDraftMedia {
     this.thumbnailPath,
     this.altText = '',
     this.transcript = '',
+    this.captionTracks = const <SocialCaptionCue>[],
     this.sortOrder = 0,
     this.url,
     this.thumbnailUrl,
@@ -36,6 +39,7 @@ class CreatorDraftMedia {
   final String? thumbnailPath;
   final String altText;
   final String transcript;
+  final List<SocialCaptionCue> captionTracks;
   final int sortOrder;
   final String? url;
   final String? thumbnailUrl;
@@ -47,6 +51,7 @@ class CreatorDraftMedia {
         thumbnailPath: map['thumbnail_path'] as String?,
         altText: map['alt_text'] as String? ?? '',
         transcript: map['transcript'] as String? ?? '',
+        captionTracks: SocialCaptionCue.parseList(map['caption_tracks']),
         sortOrder: map['sort_order'] as int? ?? 0,
         url: map['url'] as String?,
         thumbnailUrl: map['thumbnail_url'] as String?,
@@ -58,6 +63,7 @@ class CreatorDraftMedia {
     'thumbnail_path': thumbnailPath,
     'alt_text': altText.trim(),
     'transcript': transcript.trim(),
+    'caption_tracks': captionTracks.map((cue) => cue.toJson()).toList(),
     'sort_order': sortOrder,
   };
 }
