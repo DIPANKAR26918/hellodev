@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../application/social_providers.dart';
+import '../application/trust_safety_providers.dart';
 import '../domain/social_models.dart';
 
 class StoriesStrip extends ConsumerWidget {
@@ -297,6 +298,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                       ),
                     if (!widget.isOwnPost)
                       PopupMenuItem(
+                        value: 'mute',
+                        child: Text('Mute @${post.authorUsername}'),
+                      ),
+                    if (!widget.isOwnPost)
+                      PopupMenuItem(
                         value: 'block',
                         child: Text('Block @${post.authorUsername}'),
                       ),
@@ -515,6 +521,40 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     if (repository == null) return;
     if (value == 'copy') {
       await _copyReference();
+      return;
+    }
+    if (value == 'mute') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Mute @${widget.post.authorUsername}?'),
+          content: const Text(
+            'Their posts, Reels, Stories and comments will be hidden from your view. They will not be notified.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Mute'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      try {
+        await ref.read(trustSafetyRepositoryProvider)!.muteAccount(
+          widget.post.authorId,
+        );
+        ref.invalidate(homeFeedProvider(false));
+        ref.invalidate(homeFeedProvider(true));
+        ref.invalidate(storiesProvider);
+        _showMessage('Account muted.');
+      } catch (_) {
+        _showMessage('Could not mute this account.');
+      }
       return;
     }
     if (value == 'report') {
