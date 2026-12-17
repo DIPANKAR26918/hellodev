@@ -26,12 +26,6 @@ final homeFeedProvider = FutureProvider.family<List<SocialPost>, bool>((
       : repository.fetchPosts();
 });
 
-final creatorTopicsProvider = FutureProvider<List<CreatorTopic>>((ref) async {
-  final repository = ref.watch(socialRepositoryProvider);
-  if (repository == null) return const [];
-  return repository.fetchCreatorTopics();
-});
-
 final feedPreferencesProvider = FutureProvider<FeedPreferences>((ref) async {
   final repository = ref.watch(socialRepositoryProvider);
   if (repository == null) {
