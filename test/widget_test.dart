@@ -25,10 +25,7 @@ Future<void> _pumpReady(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _openDestination(
-  WidgetTester tester,
-  String destination,
-) async {
+Future<void> _openDestination(WidgetTester tester, String destination) async {
   final target = find.byKey(ValueKey('navigation-$destination'));
   expect(target, findsOneWidget);
   await tester.ensureVisible(target);
