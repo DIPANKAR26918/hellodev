@@ -1,12 +1,12 @@
 begin;
 
-do $
+do $$
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then
     execute 'create extension pg_cron with schema pg_catalog';
   end if;
 end;
-$;
+$$;
 
 grant usage on schema cron to postgres;
 grant all privileges on all tables in schema cron to postgres;
