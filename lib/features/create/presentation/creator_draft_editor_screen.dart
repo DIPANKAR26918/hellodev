@@ -76,7 +76,7 @@ class _CreatorDraftEditorScreenState
                         child: Text(
                           draft.status == 'failed'
                               ? 'Fix scheduled post'
-                              : 'Edit ' + draft.postFormat,
+                              : 'Edit ${draft.postFormat}',
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w900),
                         ),
@@ -182,8 +182,9 @@ class _CreatorDraftEditorScreenState
                     onChanged: _busy
                         ? null
                         : (value) {
-                            if (value != null)
+                            if (value != null) {
                               setState(() => _visibility = value);
+                            }
                           },
                   ),
                   const SizedBox(height: 18),
@@ -192,7 +193,7 @@ class _CreatorDraftEditorScreenState
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Text(
-                        'Scheduled for ' + _date(_scheduledAt!),
+                        'Scheduled for ${_date(_scheduledAt!)}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w800,
@@ -486,14 +487,14 @@ class _MediaInfo extends StatelessWidget {
                       Text(item.mediaType == 'video' ? 'Video' : 'Image'),
                       if (item.altText.isNotEmpty)
                         Text(
-                          'Alt text: ' + item.altText,
+                          'Alt text: ${item.altText}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                       if (item.transcript.isNotEmpty)
                         Text(
-                          'Transcript: ' + item.transcript,
+                          'Transcript: ${item.transcript}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall,
@@ -513,13 +514,9 @@ class _MediaInfo extends StatelessWidget {
 
 String _date(DateTime value) {
   final local = value.toLocal();
-  return local.day.toString().padLeft(2, '0') +
-      '/' +
-      local.month.toString().padLeft(2, '0') +
-      '/' +
-      local.year.toString() +
-      ' ' +
-      local.hour.toString().padLeft(2, '0') +
-      ':' +
-      local.minute.toString().padLeft(2, '0');
+  return '${local.day.toString().padLeft(2, '0')}/'
+      '${local.month.toString().padLeft(2, '0')}/'
+      '${local.year} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
 }
