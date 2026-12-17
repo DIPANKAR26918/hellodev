@@ -68,10 +68,7 @@ class DeveloperPostCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(30),
@@ -148,8 +145,18 @@ class DeveloperPostCard extends StatelessWidget {
     if (difference.inDays < 7) return '${difference.inDays}d ago';
 
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}';
   }
@@ -228,9 +235,9 @@ class _PostLink extends StatelessWidget {
           Expanded(
             child: SelectableText(
               url,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.primary,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.primary),
             ),
           ),
         ],
