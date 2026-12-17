@@ -455,10 +455,7 @@ class SocialRepository {
           // Preserve the original publishing error.
         }
       }
-      final cleanupPaths = <String>[
-        ...mediaPaths,
-        ?coverPath,
-      ];
+      final cleanupPaths = <String>[...mediaPaths, ?coverPath];
       if (cleanupPaths.isNotEmpty) {
         try {
           await _client.storage.from(mediaBucket).remove(cleanupPaths);
