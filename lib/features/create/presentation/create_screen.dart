@@ -151,7 +151,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   ),
                 ),
                 const SizedBox(height: 27),
-                _SectionHeading(
+                const _SectionHeading(
                   title: 'Choose your format',
                   subtitle: 'What kind of update are you sharing?',
                 ),
@@ -181,7 +181,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _SectionHeading(
+                      const _SectionHeading(
                         title: 'Your update',
                         subtitle: 'Make it clear, specific and yours.',
                       ),
