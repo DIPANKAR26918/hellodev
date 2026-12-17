@@ -240,7 +240,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
 
       setState(() {
         _progress = (_progress + elapsed.inMilliseconds / durationMs)
-            .clamp(0.0, 1.0);
+            .clamp(0.0, 1.0)
+            .toDouble();
       });
       if (_progress >= 1) {
         timer.cancel();
@@ -255,7 +256,9 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
   void _handleMediaDuration(Duration duration) {
     if (!mounted || duration <= Duration.zero) return;
     _activeDuration = duration;
-    if (_timer != null) _startStoryTimer(reset: false);
+    // Video playback begins only after initialization, so discard the
+    // temporary image-duration progress accumulated while the player loaded.
+    if (_timer != null) _startStoryTimer();
   }
 
   void _previous(List<SocialStory> stories) {
