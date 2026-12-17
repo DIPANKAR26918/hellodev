@@ -42,7 +42,8 @@ class UserContentReport {
       targetType: map['target_type'] as String? ?? 'content',
       reason: map['reason'] as String? ?? 'other',
       status: map['status'] as String? ?? 'open',
-      createdAt: DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
           DateTime.now(),
     );
   }
@@ -151,8 +152,9 @@ class ModerationAppeal {
           DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
           DateTime.now(),
       restrictionScope: map['restriction_scope'] as String? ?? 'account',
-      restrictionEndsAt:
-          DateTime.tryParse(map['restriction_ends_at'] as String? ?? '')?.toLocal(),
+      restrictionEndsAt: DateTime.tryParse(
+        map['restriction_ends_at'] as String? ?? '',
+      )?.toLocal(),
     );
   }
 }

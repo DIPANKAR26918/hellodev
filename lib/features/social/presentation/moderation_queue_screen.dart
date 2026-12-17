@@ -8,7 +8,8 @@ class ModerationQueueScreen extends ConsumerStatefulWidget {
   const ModerationQueueScreen({super.key});
 
   @override
-  ConsumerState<ModerationQueueScreen> createState() => _ModerationQueueScreenState();
+  ConsumerState<ModerationQueueScreen> createState() =>
+      _ModerationQueueScreenState();
 }
 
 class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
@@ -57,22 +58,26 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     if (decision == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await ref.read(trustSafetyRepositoryProvider)!.reviewReport(
-        reportId: report.id,
-        action: decision.action,
-        note: decision.note,
-        durationHours: decision.durationHours,
-      );
+      await ref
+          .read(trustSafetyRepositoryProvider)!
+          .reviewReport(
+            reportId: report.id,
+            action: decision.action,
+            note: decision.note,
+            durationHours: decision.durationHours,
+          );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Report review saved.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Report review saved.')));
       }
       await _refresh();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not complete this moderation action.')),
+          const SnackBar(
+            content: Text('Could not complete this moderation action.'),
+          ),
         );
       }
     } finally {
@@ -85,7 +90,9 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(decision == 'accepted' ? 'Accept appeal?' : 'Reject appeal?'),
+        title: Text(
+          decision == 'accepted' ? 'Accept appeal?' : 'Reject appeal?',
+        ),
         content: TextField(
           controller: controller,
           maxLength: 1000,
@@ -96,8 +103,14 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
         ],
       ),
     );
@@ -108,11 +121,13 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
 
     setState(() => _busy = true);
     try {
-      await ref.read(trustSafetyRepositoryProvider)!.reviewAppeal(
-        appealId: appeal.id,
-        decision: decision,
-        note: controller.text,
-      );
+      await ref
+          .read(trustSafetyRepositoryProvider)!
+          .reviewAppeal(
+            appealId: appeal.id,
+            decision: decision,
+            note: controller.text,
+          );
       await _refresh();
     } catch (_) {
       if (mounted) {
@@ -152,7 +167,10 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
                 children: [
                   const Text('Moderator access could not be verified.'),
                   const SizedBox(height: 12),
-                  OutlinedButton(onPressed: _refresh, child: const Text('Retry')),
+                  OutlinedButton(
+                    onPressed: _refresh,
+                    child: const Text('Retry'),
+                  ),
                 ],
               ),
             );
@@ -161,10 +179,7 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
           final data = snapshot.data!;
           return TabBarView(
             controller: _tabs,
-            children: [
-              _reportList(data.reports),
-              _appealList(data.appeals),
-            ],
+            children: [_reportList(data.reports), _appealList(data.appeals)],
           );
         },
       ),
@@ -194,14 +209,19 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
                       Expanded(
                         child: Text(
                           report.targetType.toUpperCase(),
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
                       Text('${report.reportCount} report(s)'),
                     ],
                   ),
                   const SizedBox(height: 9),
-                  Text(report.preview.isEmpty ? 'Content unavailable or already removed.' : report.preview),
+                  Text(
+                    report.preview.isEmpty
+                        ? 'Content unavailable or already removed.'
+                        : report.preview,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '${report.reason} · ${_date(report.createdAt)}',
@@ -244,22 +264,32 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Appeal · ${appeal.restrictionScope}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(
+                    'Appeal · ${appeal.restrictionScope}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   const SizedBox(height: 8),
                   Text(appeal.reason),
                   const SizedBox(height: 6),
-                  Text(_date(appeal.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    _date(appeal.createdAt),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
-                        onPressed: _busy ? null : () => _reviewAppeal(appeal, 'rejected'),
+                        onPressed: _busy
+                            ? null
+                            : () => _reviewAppeal(appeal, 'rejected'),
                         child: const Text('Reject'),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
-                        onPressed: _busy ? null : () => _reviewAppeal(appeal, 'accepted'),
+                        onPressed: _busy
+                            ? null
+                            : () => _reviewAppeal(appeal, 'accepted'),
                         child: const Text('Accept and lift restriction'),
                       ),
                     ],
@@ -283,7 +313,9 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     return Chip(
       label: Text(label),
       visualDensity: VisualDensity.compact,
-      backgroundColor: value == 3 ? colors.errorContainer : colors.surfaceContainerHighest,
+      backgroundColor: value == 3
+          ? colors.errorContainer
+          : colors.surfaceContainerHighest,
     );
   }
 
@@ -293,7 +325,11 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
       child: ListView(
         children: [
           const SizedBox(height: 180),
-          Icon(Icons.verified_user_outlined, size: 42, color: Theme.of(context).colorScheme.primary),
+          Icon(
+            Icons.verified_user_outlined,
+            size: 42,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           const SizedBox(height: 12),
           Center(child: Text(message)),
         ],
@@ -301,7 +337,8 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     ),
   );
 
-  String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+  String _date(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 }
 
 class _ReportDecision {
@@ -347,32 +384,53 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
     ];
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(18, 18, 18, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          18,
+          18,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Review report', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                'Review report',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _action,
                 decoration: const InputDecoration(labelText: 'Action'),
-                items: options.map((item) => DropdownMenuItem(value: item.$1, child: Text(item.$2))).toList(),
-                onChanged: (value) => setState(() => _action = value ?? 'dismiss'),
+                items: options
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item.$1,
+                        child: Text(item.$2),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) =>
+                    setState(() => _action = value ?? 'dismiss'),
               ),
               if (_action != 'dismiss' && _action != 'remove_content') ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   initialValue: _durationHours,
-                  decoration: const InputDecoration(labelText: 'Restriction duration'),
+                  decoration: const InputDecoration(
+                    labelText: 'Restriction duration',
+                  ),
                   items: const [
                     DropdownMenuItem(value: 24, child: Text('24 hours')),
                     DropdownMenuItem(value: 72, child: Text('3 days')),
                     DropdownMenuItem(value: 168, child: Text('7 days')),
                     DropdownMenuItem(value: 720, child: Text('30 days')),
                   ],
-                  onChanged: (value) => setState(() => _durationHours = value ?? 24),
+                  onChanged: (value) =>
+                      setState(() => _durationHours = value ?? 24),
                 ),
               ],
               const SizedBox(height: 12),
@@ -381,7 +439,10 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
                 maxLength: 1000,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Internal review note', alignLabelWithHint: true),
+                decoration: const InputDecoration(
+                  labelText: 'Internal review note',
+                  alignLabelWithHint: true,
+                ),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -389,7 +450,11 @@ class _ReportDecisionSheetState extends State<_ReportDecisionSheet> {
                 child: FilledButton(
                   onPressed: () => Navigator.pop(
                     context,
-                    _ReportDecision(_action, _noteController.text, _durationHours),
+                    _ReportDecision(
+                      _action,
+                      _noteController.text,
+                      _durationHours,
+                    ),
                   ),
                   child: const Text('Confirm decision'),
                 ),

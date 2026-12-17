@@ -33,7 +33,8 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
 
   Future<_SafetyData> _load() async {
     final repository = ref.read(trustSafetyRepositoryProvider);
-    if (repository == null) throw StateError('Safety settings are unavailable.');
+    if (repository == null)
+      throw StateError('Safety settings are unavailable.');
     final values = await Future.wait<dynamic>([
       repository.fetchBlockedAccounts(),
       repository.fetchMutedAccounts(),
@@ -66,12 +67,16 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     try {
       await action();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(success)));
       await _refresh();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That safety setting could not be updated.')),
+          const SnackBar(
+            content: Text('That safety setting could not be updated.'),
+          ),
         );
       }
     } finally {
@@ -109,7 +114,10 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   const SizedBox(height: 14),
                   Card(
                     child: ListTile(
-                      leading: Icon(Icons.admin_panel_settings_outlined, color: colors.primary),
+                      leading: Icon(
+                        Icons.admin_panel_settings_outlined,
+                        color: colors.primary,
+                      ),
                       title: const Text('Moderation workspace'),
                       subtitle: const Text('Review reports and appeals'),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -130,18 +138,28 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                     initialValue: data.commentPermission,
                     decoration: const InputDecoration(isDense: true),
                     items: const [
-                      DropdownMenuItem(value: 'everyone', child: Text('Everyone')),
-                      DropdownMenuItem(value: 'followers', child: Text('People I follow')),
+                      DropdownMenuItem(
+                        value: 'everyone',
+                        child: Text('Everyone'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'followers',
+                        child: Text('People I follow'),
+                      ),
                       DropdownMenuItem(value: 'nobody', child: Text('Nobody')),
                     ],
-                    onChanged: _busy ? null : (value) {
-                      if (value != null) {
-                        _run(
-                          () => ref.read(trustSafetyRepositoryProvider)!.updateCommentPermission(value),
-                          'Comment permissions updated.',
-                        );
-                      }
-                    },
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              _run(
+                                () => ref
+                                    .read(trustSafetyRepositoryProvider)!
+                                    .updateCommentPermission(value),
+                                'Comment permissions updated.',
+                              );
+                            }
+                          },
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -179,13 +197,23 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: data.keywords.map((word) => InputChip(
-                            label: Text(word),
-                            onDeleted: _busy ? null : () => _run(
-                              () => ref.read(trustSafetyRepositoryProvider)!.removeMutedKeyword(word),
-                              'Muted keyword removed.',
-                            ),
-                          )).toList(),
+                          children: data.keywords
+                              .map(
+                                (word) => InputChip(
+                                  label: Text(word),
+                                  onDeleted: _busy
+                                      ? null
+                                      : () => _run(
+                                          () => ref
+                                              .read(
+                                                trustSafetyRepositoryProvider,
+                                              )!
+                                              .removeMutedKeyword(word),
+                                          'Muted keyword removed.',
+                                        ),
+                                ),
+                              )
+                              .toList(),
                         ),
                     ],
                   ),
@@ -198,7 +226,9 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   data.muted,
                   'Unmute',
                   (account) => _run(
-                    () => ref.read(trustSafetyRepositoryProvider)!.unmuteAccount(account.id),
+                    () => ref
+                        .read(trustSafetyRepositoryProvider)!
+                        .unmuteAccount(account.id),
                     'Account unmuted.',
                   ),
                 ),
@@ -210,7 +240,9 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   data.blocked,
                   'Unblock',
                   (account) => _run(
-                    () => ref.read(trustSafetyRepositoryProvider)!.unblockAccount(account.id),
+                    () => ref
+                        .read(trustSafetyRepositoryProvider)!
+                        .unblockAccount(account.id),
                     'Account unblocked.',
                   ),
                 ),
@@ -222,12 +254,18 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   child: data.reports.isEmpty
                       ? _empty(context, 'You have not submitted any reports.')
                       : Column(
-                          children: data.reports.map((report) => ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${report.targetType.toUpperCase()} · ${report.reason}'),
-                            subtitle: Text(_date(report.createdAt)),
-                            trailing: _status(context, report.status),
-                          )).toList(),
+                          children: data.reports
+                              .map(
+                                (report) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                    '${report.targetType.toUpperCase()} · ${report.reason}',
+                                  ),
+                                  subtitle: Text(_date(report.createdAt)),
+                                  trailing: _status(context, report.status),
+                                ),
+                              )
+                              .toList(),
                         ),
                 ),
                 if (data.restrictions.isNotEmpty) ...[
@@ -254,17 +292,22 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                           maxLines: 5,
                           maxLength: 2000,
                           decoration: const InputDecoration(
-                            labelText: 'Explain why this restriction should be reviewed',
+                            labelText:
+                                'Explain why this restriction should be reviewed',
                             alignLabelWithHint: true,
                           ),
                         ),
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton(
-                            onPressed: _busy ? null : () => _run(
-                              () => ref.read(trustSafetyRepositoryProvider)!.submitAppeal(_appealController.text),
-                              'Appeal submitted.',
-                            ),
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => ref
+                                        .read(trustSafetyRepositoryProvider)!
+                                        .submitAppeal(_appealController.text),
+                                    'Appeal submitted.',
+                                  ),
                             child: const Text('Submit appeal'),
                           ),
                         ),
@@ -280,14 +323,19 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                     'Updates appear here when the team reviews your appeal.',
                     child: Wrap(
                       spacing: 8,
-                      children: data.appeals.map((status) => _status(context, status)).toList(),
+                      children: data.appeals
+                          .map((status) => _status(context, status))
+                          .toList(),
                     ),
                   ),
                 ],
                 const SizedBox(height: 16),
                 Text(
                   'HelloDev may restrict accounts that repeatedly violate community rules. Moderation decisions are recorded and can be appealed.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.5,
+                  ),
                 ),
               ],
             ),
@@ -312,14 +360,27 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your space, your boundaries.', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'Your space, your boundaries.',
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 6),
-        Text('Manage who can interact with you and what appears in your feed.', style: Theme.of(context).textTheme.bodyMedium),
+        Text(
+          'Manage who can interact with you and what appears in your feed.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
       ],
     ),
   );
 
-  Widget _section(BuildContext context, String title, String subtitle, {required Widget child}) {
+  Widget _section(
+    BuildContext context,
+    String title,
+    String subtitle, {
+    required Widget child,
+  }) {
     final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -331,9 +392,19 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 4),
-          Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          Text(
+            subtitle,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
           const SizedBox(height: 13),
           child,
         ],
@@ -355,19 +426,31 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     child: accounts.isEmpty
         ? _empty(context, 'No accounts here.')
         : Column(
-            children: accounts.map((account) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundImage: account.avatarUrl == null ? null : NetworkImage(account.avatarUrl!),
-                child: account.avatarUrl == null ? Text(account.displayName.isEmpty ? '?' : account.displayName[0].toUpperCase()) : null,
-              ),
-              title: Text(account.displayName),
-              subtitle: Text('@${account.username}'),
-              trailing: TextButton(
-                onPressed: _busy ? null : () => onAction(account),
-                child: Text(action),
-              ),
-            )).toList(),
+            children: accounts
+                .map(
+                  (account) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundImage: account.avatarUrl == null
+                          ? null
+                          : NetworkImage(account.avatarUrl!),
+                      child: account.avatarUrl == null
+                          ? Text(
+                              account.displayName.isEmpty
+                                  ? '?'
+                                  : account.displayName[0].toUpperCase(),
+                            )
+                          : null,
+                    ),
+                    title: Text(account.displayName),
+                    subtitle: Text('@${account.username}'),
+                    trailing: TextButton(
+                      onPressed: _busy ? null : () => onAction(account),
+                      child: Text(action),
+                    ),
+                  ),
+                )
+                .toList(),
           ),
   );
 
@@ -385,7 +468,12 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     );
   }
 
-  Widget _message(BuildContext context, String title, String body, {required VoidCallback onRetry}) => Center(
+  Widget _message(
+    BuildContext context,
+    String title,
+    String body, {
+    required VoidCallback onRetry,
+  }) => Center(
     child: Padding(
       padding: const EdgeInsets.all(28),
       child: Column(
@@ -401,7 +489,8 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     ),
   );
 
-  String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+  String _date(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 }
 
 class _SafetyData {

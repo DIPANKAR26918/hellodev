@@ -58,9 +58,7 @@ class TrustSafetyRepository {
         .eq('user_id', _requireUserId())
         .order('keyword');
 
-    return rows
-        .map((row) => row['keyword'] as String)
-        .toList(growable: false);
+    return rows.map((row) => row['keyword'] as String).toList(growable: false);
   }
 
   Future<String> fetchCommentPermission() async {
@@ -78,8 +76,13 @@ class TrustSafetyRepository {
     required String reason,
     String details = '',
   }) async {
-    if (!const {'post', 'profile', 'comment', 'story', 'message'}
-        .contains(targetType)) {
+    if (!const {
+      'post',
+      'profile',
+      'comment',
+      'story',
+      'message',
+    }.contains(targetType)) {
       throw ArgumentError.value(targetType, 'targetType');
     }
     if (details.trim().length > 1000) {
@@ -154,9 +157,8 @@ class TrustSafetyRepository {
     );
     return rows
         .map(
-          (row) => ModerationAppeal.fromMap(
-            Map<String, dynamic>.from(row as Map),
-          ),
+          (row) =>
+              ModerationAppeal.fromMap(Map<String, dynamic>.from(row as Map)),
         )
         .toList(growable: false);
   }
@@ -187,8 +189,12 @@ class TrustSafetyRepository {
 
   Future<void> addMutedKeyword(String value) async {
     final keyword = value.trim().toLowerCase();
-    if (keyword.length < 2 || keyword.length > 40 || keyword.contains(RegExp(r'\s'))) {
-      throw ArgumentError('Muted words must be 2–40 characters with no spaces.');
+    if (keyword.length < 2 ||
+        keyword.length > 40 ||
+        keyword.contains(RegExp(r'\s'))) {
+      throw ArgumentError(
+        'Muted words must be 2–40 characters with no spaces.',
+      );
     }
     await _client.from('muted_keywords').insert({
       'user_id': _requireUserId(),
@@ -245,11 +251,7 @@ class TrustSafetyRepository {
   }) async {
     await _client.rpc<void>(
       'review_moderation_appeal',
-      params: {
-        'p_appeal_id': appealId,
-        'p_decision': decision,
-        'p_note': note,
-      },
+      params: {'p_appeal_id': appealId, 'p_decision': decision, 'p_note': note},
     );
   }
 

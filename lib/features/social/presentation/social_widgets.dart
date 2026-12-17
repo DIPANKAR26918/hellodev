@@ -545,9 +545,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       );
       if (confirmed != true || !mounted) return;
       try {
-        await ref.read(trustSafetyRepositoryProvider)!.muteAccount(
-          widget.post.authorId,
-        );
+        await ref
+            .read(trustSafetyRepositoryProvider)!
+            .muteAccount(widget.post.authorId);
         ref.invalidate(homeFeedProvider(false));
         ref.invalidate(homeFeedProvider(true));
         ref.invalidate(storiesProvider);
@@ -564,11 +564,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       );
       if (reason == null || !mounted) return;
       try {
-        await ref.read(trustSafetyRepositoryProvider)!.submitContentReport(
-          targetType: 'post',
-          targetId: widget.post.id,
-          reason: reason,
-        );
+        await ref
+            .read(trustSafetyRepositoryProvider)!
+            .submitContentReport(
+              targetType: 'post',
+              targetId: widget.post.id,
+              reason: reason,
+            );
         _showMessage(
           'Report submitted. Thanks for helping keep HelloDev safe.',
         );
@@ -919,8 +921,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                   ),
                 ),
                 data: (items) {
-                  final currentUserId =
-                      ref.read(socialRepositoryProvider)?.currentUserId;
+                  final currentUserId = ref
+                      .read(socialRepositoryProvider)
+                      ?.currentUserId;
                   if (items.isEmpty) {
                     return Center(
                       child: Padding(
@@ -1058,11 +1061,13 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     );
     if (reason == null || !mounted) return;
     try {
-      await ref.read(trustSafetyRepositoryProvider)!.submitContentReport(
-        targetType: 'comment',
-        targetId: commentId,
-        reason: reason,
-      );
+      await ref
+          .read(trustSafetyRepositoryProvider)!
+          .submitContentReport(
+            targetType: 'comment',
+            targetId: commentId,
+            reason: reason,
+          );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Comment report submitted.')),
