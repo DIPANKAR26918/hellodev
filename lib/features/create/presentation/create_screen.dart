@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../posts/application/posts_providers.dart';
-import '../../posts/domain/developer_post.dart';
-import '../../posts/domain/post_validators.dart';
+import '../../social/application/social_providers.dart';
+
+enum _CreateMode { post, reel, story }
 
 class CreateScreen extends ConsumerStatefulWidget {
   const CreateScreen({super.key});
@@ -15,69 +16,34 @@ class CreateScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateScreenState extends ConsumerState<CreateScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _bodyController = TextEditingController();
-  final _repositoryController = TextEditingController();
-  final _projectController = TextEditingController();
-  final _techStackController = TextEditingController();
-
-  DeveloperPostType _type = DeveloperPostType.buildLog;
-  bool _isPublishing = false;
+  final _captionController = TextEditingController();
+  final _picker = ImagePicker();
+  List<XFile> _media = const [];
+  _CreateMode _mode = _CreateMode.post;
+  bool _modeFromRouteResolved = false;
+  bool _publishing = false;
+  double _progress = 0;
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _bodyController.dispose();
-    _repositoryController.dispose();
-    _projectController.dispose();
-    _techStackController.dispose();
+    _captionController.dispose();
     super.dispose();
-  }
-
-  Future<void> _publish() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    final repository = ref.read(postsRepositoryProvider);
-    if (repository == null) {
-      _showMessage('An active HelloDev session is required to publish.');
-      return;
-    }
-
-    setState(() => _isPublishing = true);
-    try {
-      await repository.createPost(
-        type: _type,
-        title: _titleController.text,
-        body: _bodyController.text,
-        repositoryUrl: _repositoryController.text,
-        projectUrl: _projectController.text,
-        techStack: normalizeTechStack(_techStackController.text),
-      );
-
-      ref.invalidate(postsFeedProvider);
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your post is live in the community.')),
-      );
-      context.go(AppRoutes.feed);
-    } catch (error) {
-      if (mounted) _showMessage('Could not publish the post: $error');
-    } finally {
-      if (mounted) setState(() => _isPublishing = false);
-    }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final repositoryAvailable = ref.watch(postsRepositoryProvider) != null;
+    if (!_modeFromRouteResolved) {
+      final requestedMode = GoRouterState.of(
+        context,
+      ).uri.queryParameters['mode'];
+      _mode = switch (requestedMode) {
+        'reel' => _CreateMode.reel,
+        'story' => _CreateMode.story,
+        _ => _CreateMode.post,
+      };
+      _modeFromRouteResolved = true;
+    }
+
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -85,416 +51,508 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 25, 20, 38),
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 43,
-                      height: 43,
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Icon(
-                        Icons.edit_note_rounded,
-                        color: colors.onPrimaryContainer,
-                        size: 23,
-                      ),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CREATE SOMETHING',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.05,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Start a conversation',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.7,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _isPublishing
-                          ? null
-                          : () => context.go(AppRoutes.feed),
-                      child: const Text('Cancel'),
-                    ),
-                  ],
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 38),
+            children: [
+              Text(
+                'Create',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.8,
                 ),
-                const SizedBox(height: 11),
-                Padding(
-                  padding: const EdgeInsets.only(left: 56, right: 12),
-                  child: Text(
-                    'Share what you are making, learning or figuring out. A little context helps the right people join in.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.55,
-                    ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                'Share a build, a demo or a moment from your work.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 19),
+              _ModeSelector(
+                selected: _mode,
+                onChanged: _publishing
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _mode = value;
+                          _media = const [];
+                        });
+                      },
+              ),
+              const SizedBox(height: 20),
+              _MediaPickerPanel(
+                mode: _mode,
+                media: _media,
+                onPick: _publishing ? null : _pickMedia,
+                onRemove: _publishing ? null : _removeMedia,
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: _captionController,
+                minLines: 3,
+                maxLines: 7,
+                maxLength: _mode == _CreateMode.story ? 280 : 3000,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: _mode == _CreateMode.story
+                      ? 'Add a story caption'
+                      : 'Write a caption or build update',
+                  hintText: switch (_mode) {
+                    _CreateMode.post =>
+                      'What did you build? What did you learn? What feedback would help?',
+                    _CreateMode.reel =>
+                      'Explain the demo, the tool or the engineering idea behind this reel.',
+                    _CreateMode.story =>
+                      'A short thought for the next 24 hours.',
+                  },
+                  alignLabelWithHint: true,
+                ),
+              ),
+              if (_publishing) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: _progress == 0 ? null : _progress,
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'Uploading ${(_progress * 100).round()}%',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 27),
-                const _SectionHeading(
-                  title: 'Choose your format',
-                  subtitle: 'What kind of update are you sharing?',
+              ],
+              const SizedBox(height: 17),
+              FilledButton.icon(
+                onPressed: _publishing ? null : _publish,
+                icon: _publishing
+                    ? const SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.publish_rounded),
+                label: Text(
+                  _publishing
+                      ? 'Publishing…'
+                      : switch (_mode) {
+                          _CreateMode.post => 'Share post',
+                          _CreateMode.reel => 'Publish reel',
+                          _CreateMode.story => 'Share story',
+                        },
                 ),
-                const SizedBox(height: 13),
-                Wrap(
-                  spacing: 9,
-                  runSpacing: 9,
-                  children: [
-                    for (final type in DeveloperPostType.values)
-                      _PostFormatTile(
-                        type: type,
-                        selected: _type == type,
-                        onTap: _isPublishing
-                            ? null
-                            : () => setState(() => _type = type),
-                      ),
-                  ],
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
+              ),
+              const SizedBox(height: 11),
+              Text(
+                _mode == _CreateMode.story
+                    ? 'Stories disappear from the active story rail after 24 hours.'
+                    : 'Your media is stored privately. HelloDev generates short-lived viewing links for people allowed to see it.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
                 ),
-                const SizedBox(height: 23),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(18, 19, 18, 18),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    border: Border.all(color: colors.outlineVariant),
-                    borderRadius: BorderRadius.circular(19),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickMedia() async {
+    try {
+      switch (_mode) {
+        case _CreateMode.post:
+          final files = await _picker.pickMultiImage(limit: 10);
+          if (!mounted || files.isEmpty) {
+            return;
+          }
+          setState(() => _media = files);
+          break;
+        case _CreateMode.reel:
+          final file = await _picker.pickVideo(source: ImageSource.gallery);
+          if (!mounted || file == null) {
+            return;
+          }
+          setState(() => _media = [file]);
+          break;
+        case _CreateMode.story:
+          final file = await _picker.pickMedia();
+          if (!mounted || file == null) {
+            return;
+          }
+          setState(() => _media = [file]);
+          break;
+      }
+    } catch (error) {
+      if (mounted) {
+        _showMessage('Could not open media picker. Please try again.');
+      }
+    }
+  }
+
+  void _removeMedia(int index) {
+    setState(() {
+      final next = [..._media]..removeAt(index);
+      _media = next;
+    });
+  }
+
+  Future<void> _publish() async {
+    final repository = ref.read(socialRepositoryProvider);
+    if (repository == null) {
+      _showMessage('Sign in before publishing.');
+      return;
+    }
+    if (_mode != _CreateMode.post && _media.isEmpty) {
+      _showMessage('Choose a photo or video first.');
+      return;
+    }
+    if (_mode == _CreateMode.reel &&
+        (_media.length != 1 || !_isVideo(_media.first))) {
+      _showMessage('A reel needs one video file.');
+      return;
+    }
+    if (_mode == _CreateMode.post && _media.any(_isVideo)) {
+      _showMessage('Use the Reel option to publish a video.');
+      return;
+    }
+    if (_mode == _CreateMode.story && _media.length != 1) {
+      _showMessage('A story can contain one photo or video.');
+      return;
+    }
+
+    setState(() {
+      _publishing = true;
+      _progress = 0;
+    });
+
+    try {
+      if (_mode == _CreateMode.story) {
+        await repository.publishStory(
+          mediaFile: _media.single,
+          caption: _captionController.text,
+          onProgress: (value) {
+            if (mounted) setState(() => _progress = value);
+          },
+        );
+        ref.invalidate(storiesProvider);
+      } else {
+        await repository.publishPost(
+          caption: _captionController.text,
+          mediaFiles: _media,
+          format: _mode == _CreateMode.reel ? 'reel' : 'post',
+          onProgress: (value) {
+            if (mounted) setState(() => _progress = value);
+          },
+        );
+        ref.invalidate(homeFeedProvider(false));
+        ref.invalidate(homeFeedProvider(true));
+        ref.invalidate(reelsFeedProvider);
+        ref.invalidate(popularReelsProvider);
+      }
+      if (!mounted) {
+        return;
+      }
+      _captionController.clear();
+      setState(() => _media = const []);
+      _showMessage(
+        _mode == _CreateMode.story
+            ? 'Your story is live for the next 24 hours.'
+            : 'Your update has been published.',
+      );
+      context.go(AppRoutes.feed);
+    } catch (error) {
+      if (mounted) {
+        _showMessage('Could not publish. Check your connection and try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _publishing = false;
+          _progress = 0;
+        });
+      }
+    }
+  }
+
+  bool _isVideo(XFile file) {
+    final type = file.mimeType?.toLowerCase() ?? '';
+    final name = file.name.toLowerCase();
+    return type.startsWith('video/') ||
+        name.endsWith('.mp4') ||
+        name.endsWith('.mov') ||
+        name.endsWith('.webm');
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _ModeSelector extends StatelessWidget {
+  const _ModeSelector({required this.selected, required this.onChanged});
+
+  final _CreateMode selected;
+  final ValueChanged<_CreateMode>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SegmentedButton<_CreateMode>(
+      segments: const [
+        ButtonSegment(
+          value: _CreateMode.post,
+          icon: Icon(Icons.photo_library_outlined),
+          label: Text('Post'),
+        ),
+        ButtonSegment(
+          value: _CreateMode.reel,
+          icon: Icon(Icons.movie_creation_outlined),
+          label: Text('Reel'),
+        ),
+        ButtonSegment(
+          value: _CreateMode.story,
+          icon: Icon(Icons.add_a_photo_outlined),
+          label: Text('Story'),
+        ),
+      ],
+      selected: {selected},
+      onSelectionChanged: onChanged == null
+          ? null
+          : (values) => onChanged!(values.first),
+      showSelectedIcon: false,
+      style: ButtonStyle(
+        visualDensity: VisualDensity.comfortable,
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? colors.primaryContainer
+              : colors.surface;
+        }),
+      ),
+    );
+  }
+}
+
+class _MediaPickerPanel extends StatelessWidget {
+  const _MediaPickerPanel({
+    required this.mode,
+    required this.media,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  final _CreateMode mode;
+  final List<XFile> media;
+  final VoidCallback? onPick;
+  final ValueChanged<int>? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final hint = switch (mode) {
+      _CreateMode.post => 'Add photos',
+      _CreateMode.reel => 'Choose a video',
+      _CreateMode.story => 'Choose a photo or video',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                hint,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                mode == _CreateMode.post ? 'Up to 10' : '1 item',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (media.isEmpty)
+            InkWell(
+              onTap: onPick,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 155,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.outlineVariant,
+                    style: BorderStyle.solid,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _SectionHeading(
-                        title: 'Your update',
-                        subtitle: 'Make it clear, specific and yours.',
-                      ),
-                      const SizedBox(height: 17),
-                      TextFormField(
-                        controller: _titleController,
-                        textCapitalization: TextCapitalization.sentences,
-                        maxLength: 120,
-                        decoration: InputDecoration(
-                          labelText: _type == DeveloperPostType.projectShowcase
-                              ? 'Project name or headline'
-                              : 'Headline (optional)',
-                          hintText: _type == DeveloperPostType.projectShowcase
-                              ? 'What did you build?'
-                              : 'Give your update a useful headline',
-                        ),
-                        validator: (value) => validatePostTitle(
-                          value,
-                          required: _type == DeveloperPostType.projectShowcase,
-                        ),
-                      ),
-                      const SizedBox(height: 13),
-                      TextFormField(
-                        controller: _bodyController,
-                        minLines: 7,
-                        maxLines: 12,
-                        maxLength: 3000,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          alignLabelWithHint: true,
-                          labelText: 'Your story',
-                          hintText:
-                              'What are you working on? What did you try? What worked, what did not, and what would you like feedback on?',
-                        ),
-                        validator: validatePostBody,
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerHighest.withValues(
-                            alpha: 0.4,
-                          ),
-                          border: Border.all(
-                            color: colors.outlineVariant.withValues(alpha: 0.8),
-                          ),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Theme(
-                          data: theme.copyWith(
-                            dividerColor: Colors.transparent,
-                          ),
-                          child: ExpansionTile(
-                            tilePadding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                            ),
-                            childrenPadding: const EdgeInsets.fromLTRB(
-                              13,
-                              0,
-                              13,
-                              15,
-                            ),
-                            leading: Icon(
-                              Icons.link_rounded,
-                              color: colors.primary,
-                            ),
-                            title: Text(
-                              'Add project details',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            subtitle: Text(
-                              'Repository, demo and technologies',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                            children: [
-                              TextFormField(
-                                controller: _repositoryController,
-                                keyboardType: TextInputType.url,
-                                autocorrect: false,
-                                decoration: const InputDecoration(
-                                  labelText: 'Repository URL',
-                                  hintText: 'https://github.com/you/project',
-                                  prefixIcon: Icon(Icons.code_rounded),
-                                ),
-                                validator: validatePostUrl,
-                              ),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                controller: _projectController,
-                                keyboardType: TextInputType.url,
-                                autocorrect: false,
-                                decoration: const InputDecoration(
-                                  labelText: 'Live project URL',
-                                  hintText: 'https://your-project.com',
-                                  prefixIcon: Icon(Icons.open_in_new_rounded),
-                                ),
-                                validator: validatePostUrl,
-                              ),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                controller: _techStackController,
-                                textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(
-                                  labelText: 'Tech stack',
-                                  hintText: 'Flutter, Dart, Supabase',
-                                  prefixIcon: Icon(Icons.layers_outlined),
-                                  helperText:
-                                      'Separate technologies with commas. Up to 8.',
-                                ),
-                                validator: validateTechStack,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (!repositoryAvailable) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(13),
-                          decoration: BoxDecoration(
-                            color: colors.errorContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Connect an authenticated HelloDev account before publishing.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onErrorContainer,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.public_rounded,
-                            size: 17,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'This update will be shared on the public community feed.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _isPublishing || !repositoryAvailable
-                              ? null
-                              : _publish,
-                          icon: _isPublishing
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.send_rounded, size: 18),
-                          label: Text(
-                            _isPublishing
-                                ? 'Publishing…'
-                                : 'Publish to community',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-                const SizedBox(height: 17),
-                Row(
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.tips_and_updates_outlined,
-                      size: 16,
-                      color: colors.onSurfaceVariant,
+                      mode == _CreateMode.reel
+                          ? Icons.video_call_outlined
+                          : Icons.add_photo_alternate_outlined,
+                      size: 34,
+                      color: colors.primary,
                     ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        'Useful posts create better conversations.',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Choose from gallery',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Photos and videos stay on your device until you publish.',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
+              ),
+            )
+          else ...[
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: [
+                for (var index = 0; index < media.length; index++)
+                  _SelectedMediaTile(
+                    file: media[index],
+                    onRemove: onRemove == null ? null : () => onRemove!(index),
+                  ),
+                if (mode == _CreateMode.post && media.length < 10)
+                  InkWell(
+                    onTap: onPick,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 94,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.add_rounded, size: 28),
+                    ),
+                  ),
               ],
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
 }
 
-class _PostFormatTile extends StatelessWidget {
-  const _PostFormatTile({
-    required this.type,
-    required this.selected,
-    required this.onTap,
-  });
+class _SelectedMediaTile extends StatelessWidget {
+  const _SelectedMediaTile({required this.file, required this.onRemove});
 
-  final DeveloperPostType type;
-  final bool selected;
-  final VoidCallback? onTap;
+  final XFile file;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
+    final isVideo = _looksLikeVideo(file);
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
-      width: 170,
-      child: Material(
-        color: selected ? colors.primaryContainer : colors.surface,
-        borderRadius: BorderRadius.circular(13),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(13),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 87),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: selected ? colors.primary : colors.outlineVariant,
-                width: selected ? 1.5 : 1,
+      width: 94,
+      height: 96,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (isVideo)
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF16233F),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.play_circle_outline_rounded,
+                size: 35,
+                color: Colors.white,
+              ),
+            )
+          else
+            FutureBuilder(
+              future: file.readAsBytes(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  );
+                }
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(snapshot.data!, fit: BoxFit.cover),
+                );
+              },
+            ),
+          Positioned(
+            left: 4,
+            right: 4,
+            bottom: 4,
+            child: Text(
+              file.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                shadows: [Shadow(color: Colors.black, blurRadius: 4)],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  _postTypeIcon(type),
-                  size: 19,
-                  color: selected
-                      ? colors.onPrimaryContainer
-                      : colors.onSurfaceVariant,
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  type.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: selected
-                        ? colors.onPrimaryContainer
-                        : colors.onSurface,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+          ),
+          Positioned(
+            top: 3,
+            right: 3,
+            child: IconButton.filledTonal(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 25, height: 25),
+              onPressed: onRemove,
+              icon: const Icon(Icons.close_rounded, size: 15),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
-}
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.2,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
+  bool _looksLikeVideo(XFile file) {
+    final mime = file.mimeType?.toLowerCase() ?? '';
+    final name = file.name.toLowerCase();
+    return mime.startsWith('video/') ||
+        name.endsWith('.mp4') ||
+        name.endsWith('.mov') ||
+        name.endsWith('.webm');
   }
-}
-
-IconData _postTypeIcon(DeveloperPostType type) {
-  return switch (type) {
-    DeveloperPostType.buildLog => Icons.terminal_rounded,
-    DeveloperPostType.projectShowcase => Icons.rocket_launch_outlined,
-    DeveloperPostType.technicalDiscussion => Icons.forum_outlined,
-    DeveloperPostType.collaborationRequest => Icons.handshake_outlined,
-  };
 }

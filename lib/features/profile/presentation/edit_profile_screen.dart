@@ -52,6 +52,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   late final _stackController = TextEditingController(
     text: widget.profile.techStack.join(', '),
   );
+  late bool _isPrivate = widget.profile.isPrivate;
   bool _isSaving = false;
 
   @override
@@ -102,6 +103,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             ? null
             : _websiteController.text.trim(),
         techStack: techStack,
+        isPrivate: _isPrivate,
       );
 
       ref.invalidate(currentDeveloperProfileProvider);
@@ -201,7 +203,19 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
               ),
               validator: validateOptionalHttpsUrl,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            SwitchListTile.adaptive(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              value: _isPrivate,
+              onChanged: _isSaving
+                  ? null
+                  : (value) => setState(() => _isPrivate = value),
+              title: const Text('Private account'),
+              subtitle: const Text(
+                'Only approved followers can see your posts and stories.',
+              ),
+            ),
+            const SizedBox(height: 12),
             FormSubmitButton(
               label: 'Save profile',
               isLoading: _isSaving,

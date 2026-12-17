@@ -1,0 +1,102 @@
+class ChatParticipant {
+  const ChatParticipant({
+    required this.userId,
+    required this.username,
+    required this.displayName,
+    required this.avatarUrl,
+    required this.role,
+  });
+
+  final String userId;
+  final String username;
+  final String displayName;
+  final String? avatarUrl;
+  final String role;
+
+  factory ChatParticipant.fromMap(Map<String, dynamic> map) {
+    final rawProfile = map['profile'];
+    final profile = rawProfile is Map
+        ? Map<String, dynamic>.from(rawProfile)
+        : const <String, dynamic>{};
+
+    return ChatParticipant(
+      userId: map['user_id'] as String,
+      username: profile['username'] as String? ?? 'developer',
+      displayName: profile['display_name'] as String? ?? 'Developer',
+      avatarUrl: profile['avatar_url'] as String?,
+      role: map['member_role'] as String? ?? 'member',
+    );
+  }
+}
+
+class ChatConversation {
+  const ChatConversation({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.createdBy,
+    required this.members,
+    required this.lastMessagePreview,
+    required this.lastMessageAt,
+    required this.hasUnread,
+  });
+
+  final String id;
+  final String type;
+  final String title;
+  final String createdBy;
+  final List<ChatParticipant> members;
+  final String lastMessagePreview;
+  final DateTime? lastMessageAt;
+  final bool hasUnread;
+
+  bool get isGroup => type == 'group';
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.conversationId,
+    required this.senderId,
+    required this.senderUsername,
+    required this.senderDisplayName,
+    required this.senderAvatarUrl,
+    required this.body,
+    required this.messageType,
+    required this.createdAt,
+    required this.isDeleted,
+  });
+
+  final String id;
+  final String conversationId;
+  final String senderId;
+  final String senderUsername;
+  final String senderDisplayName;
+  final String? senderAvatarUrl;
+  final String body;
+  final String messageType;
+  final DateTime createdAt;
+  final bool isDeleted;
+
+  factory ChatMessage.fromMap(Map<String, dynamic> map) {
+    final rawSender = map['sender'];
+    final sender = rawSender is Map
+        ? Map<String, dynamic>.from(rawSender)
+        : const <String, dynamic>{};
+
+    return ChatMessage(
+      id: map['id'] as String,
+      conversationId: map['conversation_id'] as String,
+      senderId: map['sender_id'] as String,
+      senderUsername: sender['username'] as String? ?? 'developer',
+      senderDisplayName: sender['display_name'] as String? ?? 'Developer',
+      senderAvatarUrl: sender['avatar_url'] as String?,
+      body: map['body'] as String? ?? '',
+      messageType: map['message_type'] as String? ?? 'text',
+      createdAt:
+          DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
+          DateTime.now(),
+      isDeleted: map['deleted_at'] != null,
+    );
+  }
+}

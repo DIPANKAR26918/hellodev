@@ -7,8 +7,12 @@ import '../../features/create/presentation/create_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
+import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/social/presentation/notifications_screen.dart';
+import '../../features/social/presentation/reels_screen.dart';
+import '../../features/social/presentation/story_viewer_screen.dart';
 import '../shell/app_shell.dart';
 import 'app_route_error_screen.dart';
 import 'app_routes.dart';
@@ -31,8 +35,6 @@ GoRouter buildAppRouter({
           location == AppRoutes.signUp ||
           location == AppRoutes.forgotPassword;
 
-      // Keep recovery links routable while Supabase exchanges the deep-link
-      // token for a recovery session. The password update remains server-guarded.
       if (location == AppRoutes.updatePassword) return null;
       if (!hasSession && !isPublicAuthRoute) {
         return AppRoutes.auth;
@@ -65,15 +67,32 @@ GoRouter buildAppRouter({
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return AppShell(navigationShell: navigationShell);
+          return AppShell(
+            navigationShell: navigationShell,
+            isImmersive: state.matchedLocation.startsWith('/story/'),
+          );
         },
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.feed,
-                name: 'feed',
+                name: 'home',
                 builder: (context, state) => const FeedScreen(),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.storyViewer,
+                    name: 'story-viewer',
+                    builder: (context, state) => StoryViewerScreen(
+                      storyId: state.pathParameters['storyId']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: AppRoutes.notificationsRoute,
+                    name: 'notifications',
+                    builder: (context, state) => const NotificationsScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -98,9 +117,29 @@ GoRouter buildAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: AppRoutes.reels,
+                name: 'reels',
+                builder: (context, state) => ReelsScreen(
+                  initialPostId: state.uri.queryParameters['postId'],
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.inbox,
                 name: 'inbox',
                 builder: (context, state) => const InboxScreen(),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.conversation,
+                    name: 'conversation',
+                    builder: (context, state) => ConversationScreen(
+                      conversationId: state.pathParameters['conversationId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

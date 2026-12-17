@@ -3,11 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../app/theme/app_colors.dart';
-import '../../../core/providers/supabase_client_provider.dart';
-import '../../posts/application/posts_providers.dart';
-import '../../posts/domain/developer_post.dart';
-import '../../posts/presentation/post_card.dart';
+import '../../social/application/social_providers.dart';
+import '../../social/domain/social_models.dart';
+import '../../social/presentation/social_widgets.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
@@ -17,353 +15,307 @@ class FeedScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
-  DeveloperPostType? _selectedType;
+  bool _followingOnly = false;
 
   @override
   Widget build(BuildContext context) {
-    final posts = ref.watch(postsFeedProvider);
-    final currentUserId = ref
-        .watch(supabaseClientProvider)
-        ?.auth
-        .currentUser
-        ?.id;
+    final stories = ref.watch(storiesProvider);
+    final posts = ref.watch(homeFeedProvider(_followingOnly));
+    final reels = ref.watch(popularReelsProvider);
+    final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 1020;
-        final feed = _buildFeed(posts, currentUserId);
-
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1160),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: isWide ? 28 : 16),
-              child: isWide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: feed),
-                        const SizedBox(width: 24),
-                        const SizedBox(
-                          width: 276,
-                          child: SingleChildScrollView(child: _FeedSidebar()),
-                        ),
-                      ],
-                    )
-                  : feed,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildFeed(
-    AsyncValue<List<DeveloperPost>> posts,
-    String? currentUserId,
-  ) {
     return RefreshIndicator(
-      onRefresh: () async {
-        final _ = await ref.refresh(postsFeedProvider.future);
-      },
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _FeedHeader(
-              onRefresh: () => ref.invalidate(postsFeedProvider),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: _ComposerPrompt(onTap: () => context.go(AppRoutes.create)),
-          ),
-          SliverToBoxAdapter(
-            child: _PostFilters(
-              selectedType: _selectedType,
-              onSelected: (type) => setState(() => _selectedType = type),
-            ),
-          ),
-          posts.when(
-            loading: () => const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, stackTrace) => _FeedMessage(
-              icon: Icons.wifi_off_rounded,
-              title: 'Your feed could not load.',
-              description:
-                  'Check your connection and try again. Your published posts are still safe.',
-              actionLabel: 'Refresh feed',
-              onAction: () => ref.invalidate(postsFeedProvider),
-            ),
-            data: (allPosts) {
-              final visiblePosts = _selectedType == null
-                  ? allPosts
-                  : allPosts
-                        .where((post) => post.type == _selectedType)
-                        .toList(growable: false);
-
-              if (visiblePosts.isEmpty) {
-                return _FeedMessage(
-                  icon: Icons.forum_outlined,
-                  title: _selectedType == null
-                      ? 'A good community starts with a first post.'
-                      : 'Nothing here yet.',
-                  description: _selectedType == null
-                      ? 'Share what you are building, a lesson you learned, or a problem the community can help you solve.'
-                      : 'There are no posts in this format yet. Be the first to start the conversation.',
-                  actionLabel: 'Create a post',
-                  onAction: () => context.go(AppRoutes.create),
-                );
-              }
-
-              return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(0, 3, 0, 32),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final post = visiblePosts[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 15),
-                      child: DeveloperPostCard(
-                        post: post,
-                        isOwnPost: post.authorId == currentUserId,
-                        onDelete: () => _deletePost(post),
+      onRefresh: _refresh,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _HomeIntro(
+                  onCreate: () => context.go(AppRoutes.create),
+                  onExplore: () => context.go(AppRoutes.explore),
+                ),
+              ),
+              SliverToBoxAdapter(child: _StoriesSection(stories: stories)),
+              reels.when(
+                loading: () =>
+                    const SliverToBoxAdapter(child: SizedBox(height: 4)),
+                error: (error, stackTrace) =>
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                data: (items) => items.isEmpty
+                    ? const SliverToBoxAdapter(child: SizedBox.shrink())
+                    : SliverToBoxAdapter(
+                        child: _ReelsSpotlight(posts: items.take(8).toList()),
+                      ),
+              ),
+              SliverToBoxAdapter(
+                child: _FeedModeSelector(
+                  followingOnly: _followingOnly,
+                  onChanged: (value) => setState(() => _followingOnly = value),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _SectionHeading(
+                  title: _followingOnly
+                      ? 'From your circle'
+                      : 'Developer updates',
+                  subtitle: _followingOnly
+                      ? 'The newest work from people you follow.'
+                      : 'Build logs, project drops and ideas from the community.',
+                ),
+              ),
+              posts.when(
+                loading: () => const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (error, stackTrace) => SliverToBoxAdapter(
+                  child: _FeedEmptyState(
+                    title: 'Your feed could not load.',
+                    description: 'Check your connection and try refreshing.',
+                    actionLabel: 'Retry',
+                    onAction: () =>
+                        ref.invalidate(homeFeedProvider(_followingOnly)),
+                  ),
+                ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return SliverToBoxAdapter(
+                      child: _FeedEmptyState(
+                        title: _followingOnly
+                            ? 'Your circle is quiet for now.'
+                            : 'The first post is waiting to be shared.',
+                        description: _followingOnly
+                            ? 'Follow developers whose work you want to keep up with, or switch to For you to discover public updates.'
+                            : 'Share a build log, a project, a screen recording or a useful lesson. Real work makes a better community.',
+                        actionLabel: _followingOnly
+                            ? 'Explore builders'
+                            : 'Create your first post',
+                        onAction: () => context.go(
+                          _followingOnly ? AppRoutes.explore : AppRoutes.create,
+                        ),
                       ),
                     );
-                  }, childCount: visiblePosts.length),
-                ),
-              );
-            },
+                  }
+
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(14, 3, 14, 28),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final post = items[index];
+                        return SocialPostCard(
+                          post: post,
+                          isOwnPost: post.authorId == currentUserId,
+                        );
+                      }, childCount: items.length),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Future<void> _deletePost(DeveloperPost post) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.delete_outline_rounded),
-        title: const Text('Delete this post?'),
-        content: const Text(
-          'This removes the post from the community feed. This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep post'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete post'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    final repository = ref.read(postsRepositoryProvider);
-    if (repository == null) return;
-
-    try {
-      final deleted = await repository.deletePost(post.id);
-      if (!mounted) return;
-
-      if (!deleted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('The post could not be deleted.')),
-        );
-        return;
-      }
-
-      ref.invalidate(postsFeedProvider);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Post deleted.')));
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete the post: $error')),
-      );
-    }
+  Future<void> _refresh() async {
+    ref.invalidate(storiesProvider);
+    ref.invalidate(popularReelsProvider);
+    ref.invalidate(homeFeedProvider(_followingOnly));
+    await Future.wait([
+      ref.read(storiesProvider.future),
+      ref.read(popularReelsProvider.future),
+      ref.read(homeFeedProvider(_followingOnly).future),
+    ]);
   }
 }
 
-class _FeedHeader extends StatelessWidget {
-  const _FeedHeader({required this.onRefresh});
+class _HomeIntro extends StatelessWidget {
+  const _HomeIntro({required this.onCreate, required this.onExplore});
 
-  final VoidCallback onRefresh;
+  final VoidCallback onCreate;
+  final VoidCallback onExplore;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final showArtwork = constraints.maxWidth >= 560;
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(2, 26, 0, 20),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.accent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'THE DEVELOPER COMMUNITY',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.05,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Community',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.9,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Ideas, experiments and progress from people who build.',
-                      maxLines: showArtwork ? 2 : 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (showArtwork) ...[
-                const SizedBox(width: 8),
-                Container(
-                  width: 138,
-                  height: 92,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colors.outlineVariant),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 21, 18, 13),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your developer circle',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.65,
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: Image.asset(
-                      'assets/images/community-illustration.webp',
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'See what people are building today.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
-              const SizedBox(width: 5),
-              IconButton(
-                tooltip: 'Refresh feed',
-                onPressed: onRefresh,
-                style: IconButton.styleFrom(
-                  backgroundColor: colors.surface,
-                  side: BorderSide(color: colors.outlineVariant),
-                  fixedSize: const Size(42, 42),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 20),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+          IconButton(
+            tooltip: 'Explore developers',
+            onPressed: onExplore,
+            icon: const Icon(Icons.search_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: colors.surface,
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Create a post',
+            onPressed: onCreate,
+            icon: const Icon(Icons.add_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: colors.primaryContainer,
+              foregroundColor: colors.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ComposerPrompt extends StatelessWidget {
-  const _ComposerPrompt({required this.onTap});
+class _StoriesSection extends StatelessWidget {
+  const _StoriesSection({required this.stories});
 
+  final AsyncValue<List<SocialStory>> stories;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.only(top: 11, bottom: 5),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Row(
+              children: [
+                Text(
+                  'Stories',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const Spacer(),
+                Text(
+                  '24 hours',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 7),
+          stories.when(
+            loading: () => const SizedBox(
+              height: 78,
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+            error: (error, stackTrace) => const SizedBox(
+              height: 78,
+              child: Center(child: Text('Stories are unavailable right now.')),
+            ),
+            data: (items) => StoriesStrip(stories: items),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedModeSelector extends StatelessWidget {
+  const _FeedModeSelector({
+    required this.followingOnly,
+    required this.onChanged,
+  });
+
+  final bool followingOnly;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 7, 17, 17),
+      child: Row(
+        children: [
+          _ModeTab(
+            label: 'For you',
+            selected: !followingOnly,
+            onTap: () => onChanged(false),
+          ),
+          const SizedBox(width: 9),
+          _ModeTab(
+            label: 'Following',
+            selected: followingOnly,
+            onTap: () => onChanged(true),
+          ),
+          const Spacer(),
+          Icon(Icons.tune_rounded, color: colors.onSurfaceVariant, size: 19),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeTab extends StatelessWidget {
+  const _ModeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 23),
-      child: Material(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(17),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(15, 14, 14, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Image.asset(
-                    'assets/icons/code.webp',
-                    width: 23,
-                    height: 23,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'What are you working on?',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Share a build log, project or question',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Post'),
-                ),
-              ],
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? colors.primaryContainer : colors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: selected
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -372,68 +324,117 @@ class _ComposerPrompt extends StatelessWidget {
   }
 }
 
-class _PostFilters extends StatelessWidget {
-  const _PostFilters({required this.selectedType, required this.onSelected});
+class _ReelsSpotlight extends StatelessWidget {
+  const _ReelsSpotlight({required this.posts});
 
-  final DeveloperPostType? selectedType;
-  final ValueChanged<DeveloperPostType?> onSelected;
+  final List<SocialPost> posts;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final filters = <(DeveloperPostType?, String)>[
-      (null, 'Everything'),
-      for (final type in DeveloperPostType.values) (type, type.label),
-    ];
+    if (posts.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Latest activity',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.25,
-                ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.schedule_rounded,
-                size: 15,
-                color: colors.onSurfaceVariant,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'Recent',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(17, 0, 17, 10),
             child: Row(
               children: [
-                for (final filter in filters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(filter.$2),
-                      selected: selectedType == filter.$1,
-                      onSelected: (_) => onSelected(filter.$1),
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
+                const Icon(Icons.play_circle_outline_rounded, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Reels from the community',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.reels),
+                  child: const Text('See all'),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 190,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 17),
+              itemCount: posts.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final post = posts[index];
+                final media = post.media.isEmpty ? null : post.media.first;
+                return SizedBox(
+                  width: 126,
+                  child: InkWell(
+                    onTap: () =>
+                        context.push('${AppRoutes.reels}?postId=${post.id}'),
+                    borderRadius: BorderRadius.circular(15),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (media?.thumbnailUrl != null)
+                            Image.network(
+                              media!.thumbnailUrl!,
+                              fit: BoxFit.cover,
+                            )
+                          else if (media != null &&
+                              media.mediaType == SocialMediaType.image)
+                            Image.network(media.url, fit: BoxFit.cover)
+                          else
+                            const ColoredBox(
+                              color: Color(0xFF14213D),
+                              child: Center(
+                                child: Icon(
+                                  Icons.code_rounded,
+                                  size: 34,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Color(0xD9000000)],
+                              ),
+                            ),
+                          ),
+                          const Center(
+                            child: Icon(
+                              Icons.play_circle_fill_rounded,
+                              size: 39,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Positioned(
+                            left: 9,
+                            right: 8,
+                            bottom: 9,
+                            child: Text(
+                              post.authorDisplayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-              ],
+                );
+              },
             ),
           ),
         ],
@@ -442,8 +443,11 @@ class _PostFilters extends StatelessWidget {
   }
 }
 
-class _FeedSidebar extends StatelessWidget {
-  const _FeedSidebar();
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -451,153 +455,22 @@ class _FeedSidebar extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 32, bottom: 30),
+      padding: const EdgeInsets.fromLTRB(17, 2, 17, 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(19),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF1B2F68), Color(0xFF365FE8)],
-              ),
-              borderRadius: BorderRadius.circular(19),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.rocket_launch_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(height: 17),
-                Text(
-                  'Build in public.',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.55,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  'The best work has a story. Share the rough edges, the breakthroughs and what you learned.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.84),
-                    height: 1.55,
-                  ),
-                ),
-                const SizedBox(height: 17),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => context.go(AppRoutes.create),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.brandDark,
-                      minimumSize: const Size(0, 43),
-                    ),
-                    icon: const Icon(Icons.edit_rounded, size: 17),
-                    label: const Text('Write an update'),
-                  ),
-                ),
-              ],
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(height: 15),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'MAKE IT USEFUL',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                const _FeedGuideline(
-                  icon: Icons.lightbulb_outline_rounded,
-                  title: 'Add context',
-                  description: 'What were you trying to solve?',
-                ),
-                const SizedBox(height: 15),
-                const _FeedGuideline(
-                  icon: Icons.terminal_rounded,
-                  title: 'Show the process',
-                  description: 'Share decisions, not only results.',
-                ),
-                const SizedBox(height: 15),
-                const _FeedGuideline(
-                  icon: Icons.question_answer_outlined,
-                  title: 'Invite feedback',
-                  description: 'Ask a clear, specific question.',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 15),
-          Container(
-            padding: const EdgeInsets.all(17),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'POST FORMATS',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.9,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                for (final type in DeveloperPostType.values) ...[
-                  Row(
-                    children: [
-                      Icon(
-                        _postTypeIcon(type),
-                        size: 17,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          type.label,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (type != DeveloperPostType.values.last)
-                    const SizedBox(height: 11),
-                ],
-              ],
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -606,132 +479,67 @@ class _FeedSidebar extends StatelessWidget {
   }
 }
 
-class _FeedGuideline extends StatelessWidget {
-  const _FeedGuideline({
-    required this.icon,
+class _FeedEmptyState extends StatelessWidget {
+  const _FeedEmptyState({
     required this.title,
     required this.description,
+    required this.actionLabel,
+    required this.onAction,
   });
 
-  final IconData icon;
   final String title;
   final String description;
+  final String actionLabel;
+  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 19, color: colors.primary),
-        const SizedBox(width: 10),
-        Expanded(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 410),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(19),
+                ),
+                child: Icon(
+                  Icons.dynamic_feed_rounded,
+                  color: colors.onPrimaryContainer,
+                  size: 29,
+                ),
+              ),
+              const SizedBox(height: 14),
               Text(
                 title,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 7),
               Text(
                 description,
-                style: theme.textTheme.bodySmall?.copyWith(
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
-                  height: 1.4,
+                  height: 1.5,
                 ),
               ),
+              const SizedBox(height: 15),
+              FilledButton(onPressed: onAction, child: Text(actionLabel)),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeedMessage extends StatelessWidget {
-  const _FeedMessage({
-    required this.icon,
-    required this.title,
-    required this.description,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 410),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 66,
-                  height: 66,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(icon, size: 30, color: colors.onPrimaryContainer),
-                ),
-                const SizedBox(height: 19),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.55,
-                  ),
-                ),
-                if (actionLabel != null && onAction != null) ...[
-                  const SizedBox(height: 21),
-                  FilledButton.icon(
-                    onPressed: onAction,
-                    icon: const Icon(Icons.edit_rounded, size: 18),
-                    label: Text(actionLabel!),
-                  ),
-                ],
-              ],
-            ),
           ),
         ),
       ),
     );
   }
-}
-
-IconData _postTypeIcon(DeveloperPostType type) {
-  return switch (type) {
-    DeveloperPostType.buildLog => Icons.terminal_rounded,
-    DeveloperPostType.projectShowcase => Icons.rocket_launch_outlined,
-    DeveloperPostType.technicalDiscussion => Icons.forum_outlined,
-    DeveloperPostType.collaborationRequest => Icons.handshake_outlined,
-  };
 }
