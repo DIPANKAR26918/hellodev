@@ -13,10 +13,7 @@ pub struct UserContext {
     pub access_token: String,
 }
 
-pub async fn authenticate(
-    state: &AppState,
-    headers: &HeaderMap,
-) -> EngineResult<UserContext> {
+pub async fn authenticate(state: &AppState, headers: &HeaderMap) -> EngineResult<UserContext> {
     let token = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
@@ -66,13 +63,13 @@ pub async fn get_rows(
     table: &str,
     params: &[(String, String)],
 ) -> EngineResult<Vec<Value>> {
-    let mut url = Url::parse(&format!(
-        "{}/rest/v1/{}",
-        state.config.supabase_url, table
-    ))
-    .map_err(|_| EngineError::Internal)?;
-    url.query_pairs_mut()
-        .extend_pairs(params.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    let mut url = Url::parse(&format!("{}/rest/v1/{}", state.config.supabase_url, table))
+        .map_err(|_| EngineError::Internal)?;
+    url.query_pairs_mut().extend_pairs(
+        params
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
 
     let response = state
         .http
@@ -105,13 +102,13 @@ pub async fn post_rows(
     body: &Value,
     prefer: &str,
 ) -> EngineResult<()> {
-    let mut url = Url::parse(&format!(
-        "{}/rest/v1/{}",
-        state.config.supabase_url, table
-    ))
-    .map_err(|_| EngineError::Internal)?;
-    url.query_pairs_mut()
-        .extend_pairs(params.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    let mut url = Url::parse(&format!("{}/rest/v1/{}", state.config.supabase_url, table))
+        .map_err(|_| EngineError::Internal)?;
+    url.query_pairs_mut().extend_pairs(
+        params
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
 
     let response = state
         .http
@@ -143,18 +140,22 @@ pub async fn sign_storage_object(
 ) -> EngineResult<String> {
     let clean_path = storage_path.trim().trim_start_matches('/');
     let bucket_prefix = format!("{bucket}/");
-    let clean_path = clean_path.strip_prefix(&bucket_prefix).unwrap_or(clean_path);
+    let clean_path = clean_path
+        .strip_prefix(&bucket_prefix)
+        .unwrap_or(clean_path);
     if clean_path.is_empty()
-        || clean_path.split('/').any(|part| part.is_empty() || part == "." || part == "..")
+        || clean_path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
     {
-        return Err(EngineError::BadRequest("A media item has an invalid storage path.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "A media item has an invalid storage path.".to_owned(),
+        ));
     }
 
     let mut url = Url::parse(&state.config.supabase_url).map_err(|_| EngineError::Internal)?;
     {
-        let mut segments = url
-            .path_segments_mut()
-            .map_err(|_| EngineError::Internal)?;
+        let mut segments = url.path_segments_mut().map_err(|_| EngineError::Internal)?;
         segments.pop_if_empty();
         segments
             .push("storage")
@@ -197,10 +198,12 @@ pub async fn sign_storage_object(
     if relative.starts_with("storage/v1/") {
         Ok(format!("{}/{}", state.config.supabase_url, relative))
     } else {
-        Ok(format!("{}/storage/v1/{}", state.config.supabase_url, relative))
+        Ok(format!(
+            "{}/storage/v1/{}",
+            state.config.supabase_url, relative
+        ))
     }
 }
-
 
 pub async fn insert_rows(
     state: &AppState,
@@ -209,13 +212,13 @@ pub async fn insert_rows(
     params: &[(String, String)],
     body: &Value,
 ) -> EngineResult<Vec<Value>> {
-    let mut url = Url::parse(&format!(
-        "{}/rest/v1/{}",
-        state.config.supabase_url, table
-    ))
-    .map_err(|_| EngineError::Internal)?;
-    url.query_pairs_mut()
-        .extend_pairs(params.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    let mut url = Url::parse(&format!("{}/rest/v1/{}", state.config.supabase_url, table))
+        .map_err(|_| EngineError::Internal)?;
+    url.query_pairs_mut().extend_pairs(
+        params
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
 
     let response = state
         .http
@@ -248,13 +251,13 @@ pub async fn delete_rows(
     table: &str,
     params: &[(String, String)],
 ) -> EngineResult<()> {
-    let mut url = Url::parse(&format!(
-        "{}/rest/v1/{}",
-        state.config.supabase_url, table
-    ))
-    .map_err(|_| EngineError::Internal)?;
-    url.query_pairs_mut()
-        .extend_pairs(params.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    let mut url = Url::parse(&format!("{}/rest/v1/{}", state.config.supabase_url, table))
+        .map_err(|_| EngineError::Internal)?;
+    url.query_pairs_mut().extend_pairs(
+        params
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
 
     let response = state
         .http
@@ -276,7 +279,6 @@ pub async fn delete_rows(
     Ok(())
 }
 
-
 pub async fn patch_rows(
     state: &AppState,
     user: &UserContext,
@@ -284,13 +286,13 @@ pub async fn patch_rows(
     params: &[(String, String)],
     body: &Value,
 ) -> EngineResult<()> {
-    let mut url = Url::parse(&format!(
-        "{}/rest/v1/{}",
-        state.config.supabase_url, table
-    ))
-    .map_err(|_| EngineError::Internal)?;
-    url.query_pairs_mut()
-        .extend_pairs(params.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    let mut url = Url::parse(&format!("{}/rest/v1/{}", state.config.supabase_url, table))
+        .map_err(|_| EngineError::Internal)?;
+    url.query_pairs_mut().extend_pairs(
+        params
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
 
     let response = state
         .http

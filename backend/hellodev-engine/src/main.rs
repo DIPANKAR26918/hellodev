@@ -7,10 +7,10 @@ mod supabase;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use axum::{
-    extract::DefaultBodyLimit,
-    http::{header, HeaderValue, Method},
-    routing::{get, post},
     Json, Router,
+    extract::DefaultBodyLimit,
+    http::{HeaderValue, Method, header},
+    routing::{get, post},
 };
 use serde_json::json;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
@@ -44,27 +44,53 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let cors = CorsLayer::new()
         .allow_origin(allowed_origins)
-        .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE, Method::OPTIONS])
-        .allow_headers([
-            header::AUTHORIZATION,
-            header::CONTENT_TYPE,
-            header::ACCEPT,
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
         ])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::ACCEPT])
         .max_age(Duration::from_secs(600));
 
     let state = Arc::new(AppState { config, http });
     let app = Router::new()
-        .route("/health", get(|| async { Json(json!({"ok": true, "service": "hellodev-engine"})) }))
+        .route(
+            "/health",
+            get(|| async { Json(json!({"ok": true, "service": "hellodev-engine"})) }),
+        )
         .route("/v1/feed", post(feed))
-        .route("/v1/feed/preferences", get(social::feed_preferences).patch(social::update_feed_preferences))
-        .route("/v1/feed/feedback/{post_id}", post(social::mark_not_interested))
-        .route("/v1/topics/{topic_id}/follow", post(social::follow_topic).delete(social::unfollow_topic))
-        .route("/v1/profiles/{profile_id}/follow", post(social::toggle_follow))
+        .route(
+            "/v1/feed/preferences",
+            get(social::feed_preferences).patch(social::update_feed_preferences),
+        )
+        .route(
+            "/v1/feed/feedback/{post_id}",
+            post(social::mark_not_interested),
+        )
+        .route(
+            "/v1/topics/{topic_id}/follow",
+            post(social::follow_topic).delete(social::unfollow_topic),
+        )
+        .route(
+            "/v1/profiles/{profile_id}/follow",
+            post(social::toggle_follow),
+        )
         .route("/v1/posts", post(social::publish_post))
-        .route("/v1/posts/{post_id}/comments", get(social::post_comments).post(social::add_post_comment))
-        .route("/v1/posts/{post_id}/{reaction}", post(social::set_post_reaction).delete(social::unset_post_reaction))
+        .route(
+            "/v1/posts/{post_id}/comments",
+            get(social::post_comments).post(social::add_post_comment),
+        )
+        .route(
+            "/v1/posts/{post_id}/{reaction}",
+            post(social::set_post_reaction).delete(social::unset_post_reaction),
+        )
         .route("/v1/stories", get(stories).post(social::publish_story))
-        .route("/v1/stories/{story_id}/view", post(social::mark_story_viewed))
+        .route(
+            "/v1/stories/{story_id}/view",
+            post(social::mark_story_viewed),
+        )
         .route("/v1/search/creators", get(search_creators))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(TraceLayer::new_for_http())

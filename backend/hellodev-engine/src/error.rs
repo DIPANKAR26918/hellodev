@@ -1,7 +1,7 @@
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde_json::json;
 
@@ -27,11 +27,7 @@ impl IntoResponse for EngineError {
                 "unauthorized",
                 "Your session is missing or expired.".to_owned(),
             ),
-            Self::BadRequest(message) => (
-                StatusCode::BAD_REQUEST,
-                "invalid_request",
-                message,
-            ),
+            Self::BadRequest(message) => (StatusCode::BAD_REQUEST, "invalid_request", message),
             Self::Upstream => (
                 StatusCode::BAD_GATEWAY,
                 "upstream_unavailable",

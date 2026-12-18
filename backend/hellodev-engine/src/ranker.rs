@@ -71,8 +71,14 @@ pub fn rank_posts(
         remaining.sort_by(|left, right| {
             let left_id = left.get("id").and_then(Value::as_str).unwrap_or_default();
             let right_id = right.get("id").and_then(Value::as_str).unwrap_or_default();
-            let left_author = left.get("author_id").and_then(Value::as_str).unwrap_or_default();
-            let right_author = right.get("author_id").and_then(Value::as_str).unwrap_or_default();
+            let left_author = left
+                .get("author_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let right_author = right
+                .get("author_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             let left_score = scores.get(left_id).copied().unwrap_or_default()
                 - (*author_counts.get(left_author).unwrap_or(&0) as f64 * 14.0);
             let right_score = scores.get(right_id).copied().unwrap_or_default()
@@ -141,7 +147,10 @@ mod tests {
             now,
             30,
         );
-        assert_eq!(ranked.first().and_then(|value| value["id"].as_str()), Some("fresh"));
+        assert_eq!(
+            ranked.first().and_then(|value| value["id"].as_str()),
+            Some("fresh")
+        );
     }
 
     #[test]
@@ -152,13 +161,22 @@ mod tests {
         let (ranked, scores) = rank_posts(
             vec![
                 post("general", "alice", "2026-12-18T11:00:00Z", 0, &[]),
-                post("flutter", "bob", "2026-12-18T11:00:00Z", 0, &["flutter-dart"]),
+                post(
+                    "flutter",
+                    "bob",
+                    "2026-12-18T11:00:00Z",
+                    0,
+                    &["flutter-dart"],
+                ),
             ],
             &HashSet::from(["flutter-dart".to_owned()]),
             now,
             30,
         );
-        assert_eq!(ranked.first().and_then(|value| value["id"].as_str()), Some("flutter"));
+        assert_eq!(
+            ranked.first().and_then(|value| value["id"].as_str()),
+            Some("flutter")
+        );
         assert!(scores["flutter"] > scores["general"]);
     }
 

@@ -1,22 +1,22 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::{
+    Json,
     extract::{Path, Query, State},
     http::HeaderMap,
-    Json,
 };
 use chrono::Utc;
-use futures_util::{stream, StreamExt, TryStreamExt};
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::{
     config::AppState,
     error::{EngineError, EngineResult},
     ranker::rank_posts,
     supabase::{
-        authenticate, delete_rows, get_rows, insert_rows, patch_rows, post_rows,
-        sign_storage_object, UserContext,
+        UserContext, authenticate, delete_rows, get_rows, insert_rows, patch_rows, post_rows,
+        sign_storage_object,
     },
 };
 
@@ -146,15 +146,14 @@ async fn fetch_feed(
         .collect::<Vec<_>>();
     let post_filter = format!("in.({})", post_ids.join(","));
 
-    let (hidden_ids, liked_ids, saved_ids, reposted_ids, followed_topic_slugs, preferences) =
-        tokio::try_join!(
-            fetch_user_post_ids(state, user, "user_post_feedback", "post_id", &post_filter),
-            fetch_user_post_ids(state, user, "post_likes", "post_id", &post_filter),
-            fetch_user_post_ids(state, user, "post_saves", "post_id", &post_filter),
-            fetch_user_post_ids(state, user, "post_reposts", "post_id", &post_filter),
-            fetch_followed_topic_slugs(state, user),
-            fetch_feed_preferences(state, user)
-        )?;
+    let (hidden_ids, liked_ids, saved_ids, reposted_ids, followed_topic_slugs, preferences) = tokio::try_join!(
+        fetch_user_post_ids(state, user, "user_post_feedback", "post_id", &post_filter),
+        fetch_user_post_ids(state, user, "post_likes", "post_id", &post_filter),
+        fetch_user_post_ids(state, user, "post_saves", "post_id", &post_filter),
+        fetch_user_post_ids(state, user, "post_reposts", "post_id", &post_filter),
+        fetch_followed_topic_slugs(state, user),
+        fetch_feed_preferences(state, user)
+    )?;
 
     rows.retain(|row| {
         row.get("id")
@@ -229,10 +228,7 @@ async fn fetch_feed(
     .try_collect::<Vec<_>>()
     .await?;
     mapped.sort_by_key(|(index, _)| *index);
-    let mapped = mapped
-        .into_iter()
-        .map(|(_, post)| post)
-        .collect::<Vec<_>>();
+    let mapped = mapped.into_iter().map(|(_, post)| post).collect::<Vec<_>>();
 
     if requested_format != Some("reel") {
         record_feed_delivery(state, user, &mapped, &mode, ranking_variant, &scores).await;
@@ -257,13 +253,21 @@ async fn map_post(
 ) -> EngineResult<Value> {
     let id = string(&row, "id");
     let author_id = string(&row, "author_id");
-    let author = row.get("author").filter(|value| value.is_object()).cloned().unwrap_or_else(|| json!({}));
+    let author = row
+        .get("author")
+        .filter(|value| value.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     let mut media_rows = row
         .get("media")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    media_rows.sort_by_key(|item| item.get("sort_order").and_then(Value::as_i64).unwrap_or_default());
+    media_rows.sort_by_key(|item| {
+        item.get("sort_order")
+            .and_then(Value::as_i64)
+            .unwrap_or_default()
+    });
 
     let media = stream::iter(media_rows.into_iter().map(|mut item| async move {
         let storage_path = string(&item, "storage_path");
@@ -282,7 +286,11 @@ async fn map_post(
     .try_collect::<Vec<_>>()
     .await?;
 
-    let raw_topics = row.get("topics").and_then(Value::as_array).cloned().unwrap_or_default();
+    let raw_topics = row
+        .get("topics")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let mut topic_labels = Vec::new();
     let mut topic_slugs = Vec::new();
     for item in raw_topics {
@@ -423,7 +431,10 @@ async fn find_creators(
         user,
         "profiles",
         &[
-            ("select".to_owned(), "id,username,display_name,bio,avatar_url,is_private".to_owned()),
+            (
+                "select".to_owned(),
+                "id,username,display_name,bio,avatar_url,is_private".to_owned(),
+            ),
             ("username".to_owned(), pattern),
             ("id".to_owned(), format!("neq.{}", user.user_id)),
             ("order".to_owned(), "username.asc".to_owned()),
@@ -647,18 +658,14 @@ fn created_at(value: &Value) -> chrono::DateTime<Utc> {
 
 fn is_uuid_like(value: &str) -> bool {
     value.len() == 36
-        && value
-            .chars()
-            .enumerate()
-            .all(|(index, character)| {
-                if [8, 13, 18, 23].contains(&index) {
-                    character == '-'
-                } else {
-                    character.is_ascii_hexdigit()
-                }
-            })
+        && value.chars().enumerate().all(|(index, character)| {
+            if [8, 13, 18, 23].contains(&index) {
+                character == '-'
+            } else {
+                character.is_ascii_hexdigit()
+            }
+        })
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct PublishPostRequest {
@@ -736,27 +743,47 @@ async fn create_post(
         return Err(EngineError::BadRequest("Invalid post type.".to_owned()));
     }
     if !matches!(request.format.as_str(), "post" | "reel") {
-        return Err(EngineError::BadRequest("Format must be post or reel.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Format must be post or reel.".to_owned(),
+        ));
     }
     if !matches!(request.visibility.as_str(), "public" | "followers") {
-        return Err(EngineError::BadRequest("Visibility must be public or followers.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Visibility must be public or followers.".to_owned(),
+        ));
     }
     if request.media.len() > 10 {
-        return Err(EngineError::BadRequest("A post can contain at most 10 media items.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "A post can contain at most 10 media items.".to_owned(),
+        ));
     }
     if request.topic_slugs.len() > 5 {
-        return Err(EngineError::BadRequest("Choose up to five topics.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Choose up to five topics.".to_owned(),
+        ));
     }
     if request.tech_stack.len() > 8
-        || request.tech_stack.iter().any(|item| item.trim().is_empty() || item.chars().count() > 32)
+        || request
+            .tech_stack
+            .iter()
+            .any(|item| item.trim().is_empty() || item.chars().count() > 32)
     {
-        return Err(EngineError::BadRequest("Choose up to eight valid technology tags.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Choose up to eight valid technology tags.".to_owned(),
+        ));
     }
     if request.topic_slugs.iter().any(|slug| {
         slug.is_empty()
-            || !slug.chars().all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-' || character == '_')
+            || !slug.chars().all(|character| {
+                character.is_ascii_lowercase()
+                    || character.is_ascii_digit()
+                    || character == '-'
+                    || character == '_'
+            })
     }) {
-        return Err(EngineError::BadRequest("One or more topic identifiers are invalid.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "One or more topic identifiers are invalid.".to_owned(),
+        ));
     }
     let unique_topics = request.topic_slugs.iter().collect::<HashSet<_>>();
     if unique_topics.len() != request.topic_slugs.len() {
@@ -765,26 +792,41 @@ async fn create_post(
     if request.format == "reel"
         && (request.media.len() != 1 || request.media[0].media_type != "video")
     {
-        return Err(EngineError::BadRequest("A Reel must contain exactly one video.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "A Reel must contain exactly one video.".to_owned(),
+        ));
     }
     if request.format == "post"
-        && request.media.iter().any(|media| media.media_type == "video")
+        && request
+            .media
+            .iter()
+            .any(|media| media.media_type == "video")
     {
-        return Err(EngineError::BadRequest("Video files must be published as Reels.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Video files must be published as Reels.".to_owned(),
+        ));
     }
 
-    let expected_folder = if request.format == "reel" { "reels" } else { "posts" };
+    let expected_folder = if request.format == "reel" {
+        "reels"
+    } else {
+        "posts"
+    };
     let mut media_rows = Vec::with_capacity(request.media.len());
     for media in &request.media {
         if !matches!(media.media_type.as_str(), "image" | "video") {
             return Err(EngineError::BadRequest("Invalid media type.".to_owned()));
         }
         if !valid_user_media_path(&user.user_id, &media.storage_path, expected_folder) {
-            return Err(EngineError::BadRequest("Media path does not belong to the authenticated account.".to_owned()));
+            return Err(EngineError::BadRequest(
+                "Media path does not belong to the authenticated account.".to_owned(),
+            ));
         }
         if let Some(path) = media.thumbnail_path.as_deref() {
             if !valid_user_media_path(&user.user_id, path, "post-covers") {
-                return Err(EngineError::BadRequest("Cover path does not belong to the authenticated account.".to_owned()));
+                return Err(EngineError::BadRequest(
+                    "Cover path does not belong to the authenticated account.".to_owned(),
+                ));
             }
         }
         media_rows.push(json!({
@@ -849,7 +891,12 @@ async fn create_post(
         if !request.topic_slugs.is_empty() {
             let topic_filter = format!(
                 "in.({})",
-                request.topic_slugs.iter().map(|slug| quote_filter_value(slug)).collect::<Vec<_>>().join(",")
+                request
+                    .topic_slugs
+                    .iter()
+                    .map(|slug| quote_filter_value(slug))
+                    .collect::<Vec<_>>()
+                    .join(",")
             );
             let topics = get_rows(
                 state,
@@ -909,13 +956,19 @@ pub async fn publish_story(
 ) -> EngineResult<Json<Value>> {
     let user = authenticate(&state, &headers).await?;
     if !valid_user_media_path(&user.user_id, &request.storage_path, "stories") {
-        return Err(EngineError::BadRequest("Story media path does not belong to the authenticated account.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Story media path does not belong to the authenticated account.".to_owned(),
+        ));
     }
     if !matches!(request.media_type.as_str(), "image" | "video") {
-        return Err(EngineError::BadRequest("Invalid story media type.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Invalid story media type.".to_owned(),
+        ));
     }
     if request.caption.chars().count() > 280 {
-        return Err(EngineError::BadRequest("Story captions can contain at most 280 characters.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Story captions can contain at most 280 characters.".to_owned(),
+        ));
     }
     insert_rows(
         &state,
@@ -967,7 +1020,11 @@ pub async fn set_post_reaction(
         "like" => "post_likes",
         "save" => "post_saves",
         "repost" => "post_reposts",
-        _ => return Err(EngineError::BadRequest("Unsupported post action.".to_owned())),
+        _ => {
+            return Err(EngineError::BadRequest(
+                "Unsupported post action.".to_owned(),
+            ));
+        }
     };
     post_rows(
         &state,
@@ -994,7 +1051,11 @@ pub async fn unset_post_reaction(
         "like" => ("post_likes", "user_id"),
         "save" => ("post_saves", "user_id"),
         "repost" => ("post_reposts", "user_id"),
-        _ => return Err(EngineError::BadRequest("Unsupported post action.".to_owned())),
+        _ => {
+            return Err(EngineError::BadRequest(
+                "Unsupported post action.".to_owned(),
+            ));
+        }
     };
     delete_rows(
         &state,
@@ -1045,7 +1106,9 @@ pub async fn add_post_comment(
         return Err(EngineError::BadRequest("Invalid post id.".to_owned()));
     }
     if body.is_empty() || body.chars().count() > 1000 {
-        return Err(EngineError::BadRequest("Comments must contain 1–1000 characters.".to_owned()));
+        return Err(EngineError::BadRequest(
+            "Comments must contain 1–1000 characters.".to_owned(),
+        ));
     }
     insert_rows(
         &state,
@@ -1063,13 +1126,14 @@ fn valid_user_media_path(user_id: &str, path: &str, folder: &str) -> bool {
     let expected = format!("{user_id}/{folder}/");
     normalized.starts_with(&expected)
         && normalized.len() > expected.len()
-        && !normalized.split('/').any(|part| part.is_empty() || part == "." || part == "..")
+        && !normalized
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
 }
 
 fn quote_filter_value(value: &str) -> String {
     value.replace('\\', "\\\\").replace('"', "\\\"")
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct FeedPreferenceRequest {
@@ -1106,8 +1170,13 @@ pub async fn update_feed_preferences(
     Json(request): Json<FeedPreferenceRequest>,
 ) -> EngineResult<Json<Value>> {
     let user = authenticate(&state, &headers).await?;
-    if !matches!(request.default_feed_mode.as_str(), "recommended" | "latest" | "following") {
-        return Err(EngineError::BadRequest("Feed mode must be recommended, latest or following.".to_owned()));
+    if !matches!(
+        request.default_feed_mode.as_str(),
+        "recommended" | "latest" | "following"
+    ) {
+        return Err(EngineError::BadRequest(
+            "Feed mode must be recommended, latest or following.".to_owned(),
+        ));
     }
     patch_rows(
         &state,
@@ -1247,8 +1316,14 @@ pub async fn toggle_follow(
         ],
     )
     .await?;
-    let profile = profile.first().ok_or_else(|| EngineError::BadRequest("Creator not found.".to_owned()))?;
-    let status = if profile.get("is_private").and_then(Value::as_bool).unwrap_or(false) {
+    let profile = profile
+        .first()
+        .ok_or_else(|| EngineError::BadRequest("Creator not found.".to_owned()))?;
+    let status = if profile
+        .get("is_private")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
         "pending"
     } else {
         "accepted"

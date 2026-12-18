@@ -59,7 +59,8 @@ impl AppConfig {
 }
 
 fn required(name: &str) -> Result<String, Box<dyn std::error::Error>> {
-    let value = env::var(name).map_err(|_| format!("Missing required environment variable {name}"))?;
+    let value =
+        env::var(name).map_err(|_| format!("Missing required environment variable {name}"))?;
     if value.trim().is_empty() {
         return Err(format!("{name} cannot be empty").into());
     }
