@@ -336,13 +336,18 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              post.authorDisplayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.15,
+                            child: InkWell(
+                              onTap: () => context.push(
+                                AppRoutes.publicProfilePath(post.authorId),
+                              ),
+                              child: Text(
+                                post.authorDisplayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.15,
+                                ),
                               ),
                             ),
                           ),
