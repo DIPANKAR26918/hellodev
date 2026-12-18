@@ -1,20 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/providers/supabase_client_provider.dart';
-import '../data/rust_engine_client.dart';
 import '../data/social_repository.dart';
 import '../domain/social_models.dart';
 
 final socialRepositoryProvider = Provider<SocialRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) return null;
-  final engineUrl = AppConfig.rustEngineUrl.trim();
-  final rustEngine = engineUrl.isEmpty
-      ? null
-      : RustEngineClient(client, engineUrl);
-  if (rustEngine != null) ref.onDispose(rustEngine.dispose);
-  return SocialRepository(client, rustEngine: rustEngine);
+  return client == null ? null : SocialRepository(client);
 });
 
 final storiesProvider = FutureProvider<List<SocialStory>>((ref) async {
