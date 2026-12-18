@@ -67,13 +67,16 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   Widget build(BuildContext context) {
     final profile = widget.profile;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final stats = ref.watch(currentDeveloperProfileStatsProvider);
     final posts = ref.watch(profilePostsProvider(profile.id));
     final stories = ref.watch(storiesProvider);
     final ownStories = stories.maybeWhen(
-      data: (items) => items.where((story) => story.authorId == profile.id)
-          .toList(growable: false)
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      data: (items) =>
+          items
+              .where((story) => story.authorId == profile.id)
+              .toList(growable: false)
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
       orElse: () => const <SocialStory>[],
     );
     final activeStory = ownStories.isEmpty ? null : ownStories.first;
@@ -118,9 +121,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                       if (activeStory == null) {
                         context.push('${AppRoutes.create}?mode=story');
                       } else {
-                        context.push(
-                          AppRoutes.storyViewerPath(activeStory.id),
-                        );
+                        context.push(AppRoutes.storyViewerPath(activeStory.id));
                       }
                     },
                   ),
@@ -183,13 +184,15 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (profile.githubUrl != null && profile.githubUrl!.isNotEmpty)
+                            if (profile.githubUrl != null &&
+                                profile.githubUrl!.isNotEmpty)
                               _ProfileLinkChip(
                                 label: 'GitHub',
                                 icon: Icons.code_rounded,
                                 value: profile.githubUrl!,
                               ),
-                            if (profile.websiteUrl != null && profile.websiteUrl!.isNotEmpty)
+                            if (profile.websiteUrl != null &&
+                                profile.websiteUrl!.isNotEmpty)
                               _ProfileLinkChip(
                                 label: 'Website',
                                 icon: Icons.language_rounded,
@@ -235,7 +238,8 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     icon: Icons.cloud_off_outlined,
                     title: 'Could not load your work.',
                     actionLabel: 'Try again',
-                    onAction: () => ref.invalidate(profilePostsProvider(profile.id)),
+                    onAction: () =>
+                        ref.invalidate(profilePostsProvider(profile.id)),
                   ),
                 ),
                 data: (_) {
@@ -246,7 +250,9 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                             ? Icons.play_circle_outline_rounded
                             : Icons.grid_on_rounded,
                         title: _showReels ? 'No Reels yet.' : 'No posts yet.',
-                        actionLabel: _showReels ? 'Create a Reel' : 'Share a build',
+                        actionLabel: _showReels
+                            ? 'Create a Reel'
+                            : 'Share a build',
                         onAction: () => context.go(
                           _showReels
                               ? '${AppRoutes.create}?mode=reel'
@@ -336,9 +342,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
         builder: (context, controller) => Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(22),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
           child: ListView(
             controller: controller,
@@ -756,9 +760,9 @@ class _ProfileLinkChip extends StatelessWidget {
       onPressed: () async {
         await Clipboard.setData(ClipboardData(text: value));
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$label link copied.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$label link copied.')));
       },
       visualDensity: VisualDensity.compact,
       side: BorderSide(color: colors.outlineVariant),
@@ -767,10 +771,7 @@ class _ProfileLinkChip extends StatelessWidget {
 }
 
 class _ProfileContentTabs extends StatelessWidget {
-  const _ProfileContentTabs({
-    required this.showReels,
-    required this.onChanged,
-  });
+  const _ProfileContentTabs({required this.showReels, required this.onChanged});
 
   final bool showReels;
   final ValueChanged<bool> onChanged;
@@ -1029,15 +1030,12 @@ class _ProfileGridMessage extends StatelessWidget {
           const SizedBox(height: 11),
           Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 13),
-          FilledButton.tonal(
-            onPressed: onAction,
-            child: Text(actionLabel),
-          ),
+          FilledButton.tonal(onPressed: onAction, child: Text(actionLabel)),
         ],
       ),
     );
@@ -1064,26 +1062,22 @@ class _ProfileMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.person_search_rounded,
-              size: 38,
-              color: colors.primary,
-            ),
+            Icon(Icons.person_search_rounded, size: 38, color: colors.primary),
             const SizedBox(height: 13),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 7),
             Text(
               description,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
