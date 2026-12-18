@@ -42,21 +42,22 @@ class NotificationsScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         'Activity',
-                        style: Theme.of(context).textTheme.headlineMedium
+                        style: Theme.of(context).textTheme.titleLarge
                             ?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.75,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
                       ),
                     ),
-                    TextButton(
+                    IconButton(
+                      tooltip: 'Mark all as read',
                       onPressed: repository == null
                           ? null
                           : () async {
                               await repository.markAllRead();
                               ref.invalidate(notificationsProvider);
                             },
-                      child: const Text('Mark all read'),
+                      icon: const Icon(Icons.done_all_rounded),
                     ),
                   ],
                 ),
@@ -93,15 +94,9 @@ class NotificationsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'You are all caught up.',
+                              'You’re all caught up.',
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(fontWeight: FontWeight.w900),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Follows, reactions and new conversations will appear here.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
