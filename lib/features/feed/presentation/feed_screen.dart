@@ -627,13 +627,7 @@ class _FeedPostSkeleton extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              line(48, 20),
-              const SizedBox(width: 6),
-              line(56, 20),
-            ],
-          ),
+          Row(children: [line(48, 20), const SizedBox(width: 6), line(56, 20)]),
           const SizedBox(height: 12),
           Row(
             children: [
