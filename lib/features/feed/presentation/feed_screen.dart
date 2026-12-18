@@ -799,71 +799,69 @@ class _FeedPostSkeleton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: skeleton,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
         ),
       );
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.48),
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.62),
+          ),
         ),
       ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: skeleton,
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  line(112, 10),
-                  const SizedBox(height: 6),
-                  line(76, 8),
+                  line(118, 10),
+                  const SizedBox(height: 8),
+                  line(82, 8),
                 ],
               ),
-              const Spacer(),
-              line(62, 22),
             ],
           ),
-          const SizedBox(height: 14),
-          line(170, 12),
-          const SizedBox(height: 8),
+          const SizedBox(height: 19),
+          line(250, 14),
+          const SizedBox(height: 10),
           line(double.infinity, 9),
-          const SizedBox(height: 6),
-          line(220, 9),
-          const SizedBox(height: 14),
+          const SizedBox(height: 7),
+          line(210, 9),
+          const SizedBox(height: 16),
           Container(
-            height: 168,
+            width: double.infinity,
+            height: 188,
             decoration: BoxDecoration(
               color: skeleton,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
-          const SizedBox(height: 12),
-          Row(children: [line(48, 20), const SizedBox(width: 6), line(56, 20)]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Row(
             children: [
-              line(36, 9),
-              const SizedBox(width: 22),
-              line(36, 9),
-              const SizedBox(width: 22),
-              line(36, 9),
+              line(38, 10),
+              const SizedBox(width: 24),
+              line(38, 10),
+              const SizedBox(width: 24),
+              line(38, 10),
             ],
           ),
         ],
