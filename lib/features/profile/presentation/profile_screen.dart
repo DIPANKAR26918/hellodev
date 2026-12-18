@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
@@ -73,17 +72,10 @@ class _ProfileContent extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your profile',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.65,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Your corner of the developer community.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+                          'Profile',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
                           ),
                         ),
                       ],
@@ -110,15 +102,14 @@ class _ProfileContent extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 23),
+              const SizedBox(height: 14),
               _ProfileHero(profile: profile),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               _ProfileSection(
                 title: 'Tech stack',
-                subtitle: 'The tools and technologies you work with.',
                 child: profile.techStack.isEmpty
                     ? Text(
-                        'Add the languages and tools you use to help other developers understand your work.',
+                        'Add your tools and languages.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                           height: 1.5,
@@ -133,10 +124,9 @@ class _ProfileContent extends ConsumerWidget {
                         ],
                       ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 18),
               _ProfileSection(
                 title: 'Around the web',
-                subtitle: 'Where people can find more of your work.',
                 child: Column(
                   children: [
                     _ProfileLink(
@@ -181,135 +171,91 @@ class _ProfileHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final name = profile.displayName.trim();
     final initial = name.isEmpty ? 'D' : name.substring(0, 1).toUpperCase();
+    final hasBio = profile.bio.trim().isNotEmpty;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(23),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.brandDark, AppColors.brand],
-        ),
-        borderRadius: BorderRadius.circular(21),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brand.withValues(alpha: 0.15),
-            blurRadius: 22,
-            offset: const Offset(0, 9),
-          ),
-        ],
+        color: colors.surface,
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
-                  ),
-                ),
-                child: Text(
-                  'DEVELOPER PROFILE',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.85,
-                    fontSize: 9,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.code_rounded,
-                color: Colors.white.withValues(alpha: 0.72),
-                size: 18,
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
               _ProfileAvatar(name: initial, imageUrl: profile.avatarUrl),
-              const SizedBox(width: 16),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       profile.displayName,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.45,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 3),
                     Text(
                       '@${profile.username}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontWeight: FontWeight.w600,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
+              IconButton.filledTonal(
+                tooltip: 'Edit profile',
+                onPressed: () => context.go(AppRoutes.editProfile),
+                icon: const Icon(Icons.edit_outlined),
+              ),
             ],
           ),
-          const SizedBox(height: 19),
-          Text(
-            profile.bio.isEmpty
-                ? 'Add a short introduction so other builders know what you are working on.'
-                : profile.bio,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(
-                alpha: profile.bio.isEmpty ? 0.68 : 0.91,
-              ),
-              height: 1.6,
-            ),
-          ),
-          if (profile.isPrivate) ...[
+          if (hasBio) ...[
             const SizedBox(height: 13),
+            Text(
+              profile.bio,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            Text(
+              'Add a short bio.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (profile.isPrivate) ...[
+            const SizedBox(height: 12),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.lock_outline_rounded,
-                  color: Colors.white,
-                  size: 16,
+                  size: 15,
+                  color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
                 Text(
                   'Private account',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.86),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
           ],
-          const SizedBox(height: 19),
-          OutlinedButton.icon(
-            onPressed: () => context.go(AppRoutes.editProfile),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.42)),
-              minimumSize: const Size(0, 43),
-            ),
-            icon: const Icon(Icons.edit_outlined, size: 17),
-            label: const Text('Edit profile'),
-          ),
         ],
       ),
     );
@@ -324,81 +270,48 @@ class _ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.6),
-          width: 2,
-        ),
-      ),
-      child: CircleAvatar(
-        radius: 33,
-        backgroundColor: Colors.white.withValues(alpha: 0.16),
-        foregroundColor: Colors.white,
-        backgroundImage: imageUrl == null || imageUrl!.isEmpty
-            ? null
-            : NetworkImage(imageUrl!),
-        child: imageUrl == null || imageUrl!.isEmpty
-            ? Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                ),
-              )
-            : null,
-      ),
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: 34,
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      backgroundImage: imageUrl == null || imageUrl!.isEmpty
+          ? null
+          : NetworkImage(imageUrl!),
+      child: imageUrl == null || imageUrl!.isEmpty
+          ? Text(
+              name,
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          : null,
     );
   }
 }
 
 class _ProfileSection extends StatelessWidget {
-  const _ProfileSection({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-  });
+  const _ProfileSection({required this.title, required this.child});
 
   final String title;
-  final String subtitle;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(19),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.outlineVariant),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.25,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
     );
   }
 }
