@@ -39,11 +39,7 @@ class FeatureEmptyState extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  icon,
-                  color: colors.onPrimaryContainer,
-                  size: 27,
-                ),
+                child: Icon(icon, color: colors.onPrimaryContainer, size: 27),
               ),
               const SizedBox(height: 16),
               Text(
