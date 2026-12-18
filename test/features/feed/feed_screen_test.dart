@@ -111,7 +111,7 @@ void main() {
       );
       await _pumpReady(tester);
 
-      // Clean stories, tabs, and borderless filter pills are present.
+      // Primary feed modes and secondary type filters are visible at the top.
       expect(find.text('You'), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
       expect(find.text('Following'), findsOneWidget);
