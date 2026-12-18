@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 abstract final class AppTheme {
+  static const String fontFamily = 'Lato';
+
   static ThemeData get light => _buildTheme(Brightness.light);
   static ThemeData get dark => _buildTheme(Brightness.dark);
 
@@ -63,11 +65,11 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'Lato',
+      fontFamily: fontFamily,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
       textTheme: baseTextTheme.apply(
-        fontFamily: 'Lato',
+        fontFamily: fontFamily,
         bodyColor: colorScheme.onSurface,
         displayColor: colorScheme.onSurface,
       ),

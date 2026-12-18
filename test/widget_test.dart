@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hellodev/app/app.dart';
@@ -142,9 +143,45 @@ void main() {
     expect(find.text('Create account'), findsOneWidget);
   });
 
-  test('light and dark themes use the bundled Lato family', () {
-    expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Lato');
-    expect(AppTheme.dark.textTheme.bodyMedium?.fontFamily, 'Lato');
+  test('light and dark themes use the bundled Lato family throughout', () {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+
+      final textStyles = [
+        theme.textTheme.displayLarge,
+        theme.textTheme.displayMedium,
+        theme.textTheme.displaySmall,
+        theme.textTheme.headlineLarge,
+        theme.textTheme.headlineMedium,
+        theme.textTheme.headlineSmall,
+        theme.textTheme.titleLarge,
+        theme.textTheme.titleMedium,
+        theme.textTheme.titleSmall,
+        theme.textTheme.bodyLarge,
+        theme.textTheme.bodyMedium,
+        theme.textTheme.bodySmall,
+        theme.textTheme.labelLarge,
+        theme.textTheme.labelMedium,
+        theme.textTheme.labelSmall,
+      ];
+
+      expect(
+        textStyles.every((style) => style?.fontFamily == AppTheme.fontFamily),
+        isTrue,
+      );
+    }
+  });
+
+  test('all Lato font weights are bundled locally for offline use', () async {
+    for (final asset in [
+      'assets/fonts/Lato-Regular.ttf',
+      'assets/fonts/Lato-Medium.ttf',
+      'assets/fonts/Lato-Bold.ttf',
+      'assets/fonts/Lato-Black.ttf',
+    ]) {
+      final fontData = await rootBundle.load(asset);
+      expect(fontData.lengthInBytes, greaterThan(0), reason: asset);
+    }
   });
 
   test('auth and social route constants remain stable', () {
