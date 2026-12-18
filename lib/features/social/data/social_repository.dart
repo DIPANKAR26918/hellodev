@@ -30,6 +30,7 @@ class SocialRepository {
     String? format,
     bool popular = false,
     int limit = 30,
+    int offset = 0,
   }) async {
     final userId = _userId;
     if (userId == null) return const [];
@@ -42,7 +43,12 @@ class SocialRepository {
       debugPrint('Could not load follow hints for the feed: $error');
       followedIds = const <String>[];
     }
-    final queryLimit = limit * 3 > 100 ? 100 : limit * 3;
+    if (limit <= 0 || offset < 0) {
+      throw ArgumentError('Feed limit must be positive and offset non-negative.');
+    }
+    final queryLimit = format == 'reel'
+        ? limit
+        : (limit * 3 > 100 ? 100 : limit * 3);
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
         'repository_url, project_url, tech_stack, '
@@ -66,14 +72,16 @@ class SocialRepository {
           .eq('author_id', authorId)
           .eq('post_format', format)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     } else if (authorId != null) {
       rows = await _client
           .from('posts')
           .select(selectColumns)
           .eq('author_id', authorId)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     } else if (format != null && followingOnly) {
       rows = await _client
           .from('posts')
@@ -82,7 +90,8 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     } else if (format != null) {
       rows = await _client
           .from('posts')
@@ -90,7 +99,8 @@ class SocialRepository {
           .eq('post_format', format)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     } else if (followingOnly) {
       rows = await _client
           .from('posts')
@@ -98,14 +108,16 @@ class SocialRepository {
           .inFilter('author_id', authors)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     } else {
       rows = await _client
           .from('posts')
           .select(selectColumns)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
-          .limit(queryLimit);
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
     }
 
     if (rows.isEmpty) return const [];
@@ -485,8 +497,17 @@ class SocialRepository {
     }
   }
 
-  Future<List<SocialPost>> fetchReels({bool popular = false}) {
-    return fetchPosts(format: 'reel', popular: popular, limit: 40);
+  Future<List<SocialPost>> fetchReels({
+    bool popular = false,
+    int limit = 20,
+    int offset = 0,
+  }) {
+    return fetchPosts(
+      format: 'reel',
+      popular: popular,
+      limit: limit,
+      offset: offset,
+    );
   }
 
   Future<List<SocialStory>> fetchStories() async {
