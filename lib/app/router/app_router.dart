@@ -94,26 +94,20 @@ GoRouter buildAppRouter({
       GoRoute(
         path: AppRoutes.safetyCenter,
         name: 'safety-center',
-        builder: (context, state) => const SafetyCenterScreen(),
+        builder: (context, state) => PopScope<Object?>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) context.go(AppRoutes.feed);
+          },
+          child: const SafetyCenterScreen(),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          const rootBranchLocations = {
-            AppRoutes.feed,
-            AppRoutes.explore,
-            AppRoutes.create,
-            AppRoutes.reels,
-            AppRoutes.inbox,
-            AppRoutes.profile,
-          };
-          final isBranchRoot = rootBranchLocations.contains(
-            state.matchedLocation,
-          );
           return AppShell(
             navigationShell: navigationShell,
             isImmersive: state.matchedLocation.startsWith('/story/'),
-            canPopCurrentRoute:
-                !isBranchRoot || navigationShell.currentIndex == 0,
+            canPopCurrentRoute: state.matchedLocation == AppRoutes.feed,
           );
         },
         branches: [
