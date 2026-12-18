@@ -246,6 +246,9 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   bool _tickerEnabled = false;
   bool _lifecycleResumed = true;
   bool _userPaused = false;
+  bool _warmingActiveReel = false;
+  bool _timelineVisible = true;
+  Timer? _timelineTimer;
   int _controllerGeneration = 0;
   String? _playbackError;
   bool _muted = true;
@@ -308,7 +311,10 @@ class _ReelPageState extends ConsumerState<_ReelPage>
 
   Future<void> _ensureProxyAndSyncPlayback() async {
     await ReelVideoCache.ensureProxyRunning();
-    if (mounted) _syncPlayback();
+    if (mounted) {
+      _syncPlayback();
+      if (widget.active && !_userPaused) _showTimelineBriefly();
+    }
   }
 
   @override
@@ -325,7 +331,12 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       _releaseController();
     }
 
-    if (!oldWidget.active && widget.active) _userPaused = false;
+    if (!oldWidget.active && widget.active) {
+      _userPaused = false;
+      _timelineVisible = true;
+      _scheduleTimelineHide();
+      if (_controller != null) unawaited(_warmActiveReel());
+    }
     if (_shouldPrepare) {
       if (_tickerEnabled && _controller == null && !_initializing) {
         _initialize();
@@ -334,6 +345,66 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       _releaseController();
     }
     _syncPlayback();
+  }
+
+  Future<void> _warmActiveReel() async {
+    final media = _video;
+    final viewerId = ref.read(socialRepositoryProvider)?.currentUserId;
+    final cacheId = media == null
+        ? null
+        : ReelVideoCache.cacheId(viewerId: viewerId, mediaId: media.id);
+    if (media == null || cacheId == null) return;
+
+    _warmingActiveReel = true;
+    _timelineTimer?.cancel();
+    if (mounted) setState(() {});
+    try {
+      await ReelVideoCache.prepareForPlayback(
+        url: media.url,
+        cacheId: cacheId,
+        loadWholeSmallReel: true,
+      );
+    } catch (error) {
+      debugPrint('Reel RAM warm-up failed for ${media.id}: $error');
+    } finally {
+      if (!mounted) return;
+      _warmingActiveReel = false;
+      _timelineVisible = true;
+      _syncPlayback();
+      setState(() {});
+      _scheduleTimelineHide();
+    }
+  }
+
+  void _showTimelineBriefly() {
+    _timelineTimer?.cancel();
+    if (mounted) setState(() => _timelineVisible = true);
+    _scheduleTimelineHide();
+  }
+
+  void _scheduleTimelineHide() {
+    _timelineTimer?.cancel();
+    _timelineTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted ||
+          _userPaused ||
+          _controller?.value.isPlaying != true) {
+        return;
+      }
+      setState(() => _timelineVisible = false);
+    });
+  }
+
+  void _seekToFraction(double fraction) {
+    final controller = _controller;
+    if (controller == null || !_ready) return;
+    final progress = fraction.clamp(0.0, 1.0).toDouble();
+    final milliseconds =
+        (controller.value.duration.inMilliseconds * progress).round();
+    unawaited(
+      controller
+          .seekTo(Duration(milliseconds: milliseconds))
+          .catchError((Object _) {}),
+    );
   }
 
   void _updateActiveCaption() {
@@ -382,32 +453,37 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       return;
     }
 
+    _initializing = true;
+    _playbackError = null;
+    if (mounted) setState(() {});
+
     final viewerId = ref.read(socialRepositoryProvider)?.currentUserId;
     final cacheId = ReelVideoCache.cacheId(
       viewerId: viewerId,
       mediaId: media.id,
     );
     final originalUri = Uri.parse(media.url);
-    final cachedUri = cacheId == null
-        ? originalUri
-        : ReelVideoCache.playbackUri(media.url);
-    final playbackTargets = <({Uri uri, Map<String, String> headers})>[
-      if (cachedUri != originalUri)
-        (
-          uri: cachedUri,
-          headers: ReelVideoCache.playbackHeaders(cacheId: cacheId!),
-        ),
-      (uri: originalUri, headers: const <String, String>{}),
+    Uri? ramUri;
+    if (cacheId != null) {
+      ramUri = await ReelVideoCache.prepareForPlayback(
+        url: media.url,
+        cacheId: cacheId,
+        // A preloaded neighbour gets its opening ranges. Once active, a small
+        // Reel is warmed completely before playback is allowed to begin.
+        loadWholeSmallReel: widget.active,
+      );
+    }
+    if (!mounted || !_shouldPrepare) return;
+
+    final playbackTargets = <Uri>[
+      if (ramUri != null && ramUri != originalUri) ramUri,
+      originalUri,
     ];
 
-    _initializing = true;
-    _playbackError = null;
     for (var attempt = 0; attempt < playbackTargets.length; attempt++) {
-      final target = playbackTargets[attempt];
       final generation = ++_controllerGeneration;
       final controller = VideoPlayerController.networkUrl(
-        target.uri,
-        httpHeaders: target.headers,
+        playbackTargets[attempt],
       );
       _controller = controller;
       controller.addListener(_updateActiveCaption);
@@ -428,8 +504,10 @@ class _ReelPageState extends ConsumerState<_ReelPage>
           _ready = true;
           _initializing = false;
           _playbackError = null;
+          _timelineVisible = true;
         });
         _syncPlayback();
+        _showTimelineBriefly();
         return;
       } catch (error) {
         final isCurrent = _isCurrentController(controller, generation);
@@ -450,7 +528,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
           });
           debugPrint('Reel playback failed for ${media.id}: $error');
         } else {
-          debugPrint('Reel cache proxy failed; retrying the source URL.');
+          debugPrint('Reel RAM proxy failed; retrying the source URL.');
         }
       }
     }
@@ -477,6 +555,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     final controller = _controller;
     _controller = null;
     _controllerGeneration++;
+    _timelineTimer?.cancel();
+    _warmingActiveReel = false;
     _ready = false;
     _initializing = false;
     _playbackError = null;
@@ -494,7 +574,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         widget.active &&
         _tickerEnabled &&
         _lifecycleResumed &&
-        !_userPaused;
+        !_userPaused &&
+        !_warmingActiveReel;
     final command = shouldPlay ? controller.play() : controller.pause();
     unawaited(command.catchError((Object _) {}));
   }
@@ -502,6 +583,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _timelineTimer?.cancel();
     final controller = _controller;
     _controller = null;
     _controllerGeneration++;
@@ -611,7 +693,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Reconnect to continue from the cached video data.',
+                      'Reconnect to continue playback.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
@@ -630,12 +712,24 @@ class _ReelPageState extends ConsumerState<_ReelPage>
               ),
             ),
           ),
-        if (_ready && _controller?.value.isBuffering == true && _playbackError == null)
+        if (_warmingActiveReel)
           const Center(
             child: CircularProgressIndicator(
               strokeWidth: 2.4,
               color: Colors.white,
             ),
+          )
+        else if (_ready && _controller != null)
+          ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: _controller!,
+            builder: (context, value, child) => value.isBuffering
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -842,6 +936,24 @@ class _ReelPageState extends ConsumerState<_ReelPage>
               size: 70,
             ),
           ),
+        if (_ready && _controller != null && widget.active)
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: MediaQuery.paddingOf(context).bottom + 6,
+            child: AnimatedOpacity(
+              opacity: (_timelineVisible || _userPaused) ? 1 : 0,
+              duration: const Duration(milliseconds: 180),
+              child: IgnorePointer(
+                ignoring: !(_timelineVisible || _userPaused),
+                child: _ReelPlaybackTimeline(
+                  controller: _controller!,
+                  showThumb: _timelineVisible || _userPaused,
+                  onSeek: _seekToFraction,
+                ),
+              ),
+            ),
+          ),
         if (_busy)
           const Center(child: CircularProgressIndicator(color: Colors.white)),
       ],
@@ -851,9 +963,14 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   void _togglePlayback() {
     final controller = _controller;
     if (!_ready || controller == null || !widget.active) return;
-    _userPaused = controller.value.isPlaying;
+
+    final wasPlaying = controller.value.isPlaying;
+    _userPaused = wasPlaying;
+    _timelineTimer?.cancel();
+    _timelineVisible = true;
     _syncPlayback();
     if (mounted) setState(() {});
+    if (!wasPlaying) _scheduleTimelineHide();
   }
 
   Future<void> _toggleMute() async {
@@ -945,6 +1062,143 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     ref.invalidate(reelsFeedProvider);
     ref.invalidate(popularReelsProvider);
   }
+}
+
+class _ReelPlaybackTimeline extends StatelessWidget {
+  const _ReelPlaybackTimeline({
+    required this.controller,
+    required this.showThumb,
+    required this.onSeek,
+  });
+
+  final VideoPlayerController controller;
+  final bool showThumb;
+  final ValueChanged<double> onSeek;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, child) {
+        final durationMs = value.duration.inMilliseconds;
+        if (durationMs <= 0) return const SizedBox(height: 24);
+
+        final progress = (value.position.inMilliseconds / durationMs)
+            .clamp(0.0, 1.0)
+            .toDouble();
+        final bufferedRanges = value.buffered
+            .map(
+              (range) => (
+                start: (range.start.inMilliseconds / durationMs)
+                    .clamp(0.0, 1.0)
+                    .toDouble(),
+                end: (range.end.inMilliseconds / durationMs)
+                    .clamp(0.0, 1.0)
+                    .toDouble(),
+              ),
+            )
+            .toList(growable: false);
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            if (width <= 0) return const SizedBox(height: 24);
+            double fractionFor(Offset position) =>
+                (position.dx / width).clamp(0.0, 1.0).toDouble();
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) => onSeek(fractionFor(details.localPosition)),
+              onHorizontalDragUpdate: (details) =>
+                  onSeek(fractionFor(details.localPosition)),
+              child: SizedBox(
+                height: 24,
+                child: CustomPaint(
+                  painter: _ReelTimelinePainter(
+                    progress: progress,
+                    bufferedRanges: bufferedRanges,
+                    showThumb: showThumb,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ReelTimelinePainter extends CustomPainter {
+  const _ReelTimelinePainter({
+    required this.progress,
+    required this.bufferedRanges,
+    required this.showThumb,
+  });
+
+  final double progress;
+  final List<({double start, double end})> bufferedRanges;
+  final bool showThumb;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const trackHeight = 3.0;
+    final centerY = size.height / 2;
+    final radius = Radius.circular(trackHeight);
+    final trackRect = Rect.fromLTWH(
+      0,
+      centerY - trackHeight / 2,
+      size.width,
+      trackHeight,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(trackRect, radius),
+      Paint()..color = Colors.white.withValues(alpha: 0.28),
+    );
+
+    final bufferPaint = Paint()..color = const Color(0xFFBFC5CE);
+    for (final range in bufferedRanges) {
+      final start = range.start * size.width;
+      final end = range.end * size.width;
+      if (end <= start) continue;
+      final rect = Rect.fromLTWH(
+        start,
+        centerY - trackHeight / 2,
+        end - start,
+        trackHeight,
+      );
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), bufferPaint);
+    }
+
+    final playedWidth = progress * size.width;
+    if (playedWidth > 0) {
+      final playedRect = Rect.fromLTWH(
+        0,
+        centerY - trackHeight / 2,
+        playedWidth,
+        trackHeight,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(playedRect, radius),
+        Paint()..color = Colors.white,
+      );
+    }
+
+    if (showThumb) {
+      canvas.drawCircle(
+        Offset(playedWidth, centerY),
+        4.2,
+        Paint()..color = Colors.white,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReelTimelinePainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.showThumb != showThumb ||
+      oldDelegate.bufferedRanges != bufferedRanges;
 }
 
 class _ReelVideoPlaceholder extends StatelessWidget {
