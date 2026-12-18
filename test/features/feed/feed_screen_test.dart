@@ -50,6 +50,28 @@ Future<void> _pumpReady(WidgetTester tester) async {
   await tester.pump();
 }
 
+SocialStory _makeStory({
+  required String id,
+  required String authorId,
+  required String displayName,
+  required DateTime createdAt,
+  required bool isViewed,
+}) {
+  return SocialStory(
+    id: id,
+    authorId: authorId,
+    authorUsername: authorId,
+    authorDisplayName: displayName,
+    authorAvatarUrl: null,
+    mediaType: SocialMediaType.image,
+    mediaUrl: 'https://example.com/$id.jpg',
+    caption: '',
+    createdAt: createdAt,
+    expiresAt: createdAt.add(const Duration(hours: 20)),
+    isViewed: isViewed,
+  );
+}
+
 void main() {
   testWidgets(
     'FeedScreen renders social-first dev feed and filters cleanly by post type',
@@ -145,6 +167,59 @@ void main() {
       );
     },
   );
+
+  testWidgets('story rail prioritizes unseen and recently updated creators', (
+    tester,
+  ) async {
+    final stories = [
+      _makeStory(
+        id: 'older-unseen-story',
+        authorId: 'older-builder',
+        displayName: 'Older unseen',
+        createdAt: DateTime(2026, 12, 18, 8),
+        isViewed: false,
+      ),
+      _makeStory(
+        id: 'newest-unseen-story',
+        authorId: 'newer-builder',
+        displayName: 'Newest unseen',
+        createdAt: DateTime(2026, 12, 18, 10),
+        isViewed: false,
+      ),
+      _makeStory(
+        id: 'recent-viewed-story',
+        authorId: 'viewed-builder',
+        displayName: 'Recently viewed',
+        createdAt: DateTime(2026, 12, 18, 11),
+        isViewed: true,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(null),
+          storiesProvider.overrideWith((ref) async => stories),
+          recommendedFeedProvider.overrideWith(
+            (ref) async => const <SocialPost>[],
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: FeedScreen()),
+        ),
+      ),
+    );
+    await _pumpReady(tester);
+
+    final newestX = tester.getTopLeft(find.text('Newest unseen')).dx;
+    final olderX = tester.getTopLeft(find.text('Older unseen')).dx;
+    final viewedX = tester.getTopLeft(find.text('Recently viewed')).dx;
+
+    expect(newestX, lessThan(olderX));
+    expect(olderX, lessThan(viewedX));
+  });
+
   testWidgets('story error state exposes a working retry action', (
     tester,
   ) async {
