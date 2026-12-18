@@ -152,6 +152,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: (_, _) => null,
         overrides: [
           supabaseClientProvider.overrideWithValue(null),
           storiesProvider.overrideWith((ref) async {
@@ -195,6 +196,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: (_, _) => null,
         overrides: [
           supabaseClientProvider.overrideWithValue(null),
           storiesProvider.overrideWith((ref) async => const <SocialStory>[]),
