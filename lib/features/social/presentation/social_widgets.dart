@@ -30,6 +30,23 @@ class StoriesStrip extends ConsumerWidget {
       grouped.putIfAbsent(story.authorId, () => []).add(story);
     }
 
+    // Put stories a developer has not seen first, then the most recently
+    // updated creators. This makes the rail useful without adding more UI.
+    final orderedGroups = grouped.entries.toList()
+      ..sort((a, b) {
+        final aHasUnseen = a.value.any((story) => !story.isViewed);
+        final bHasUnseen = b.value.any((story) => !story.isViewed);
+        if (aHasUnseen != bHasUnseen) return aHasUnseen ? -1 : 1;
+
+        final latestA = a.value
+            .map((story) => story.createdAt)
+            .reduce((left, right) => left.isAfter(right) ? left : right);
+        final latestB = b.value
+            .map((story) => story.createdAt)
+            .reduce((left, right) => left.isAfter(right) ? left : right);
+        return latestB.compareTo(latestA);
+      });
+
     return SizedBox(
       height: 102,
       child: ListView(
@@ -44,7 +61,7 @@ class StoriesStrip extends ConsumerWidget {
             isOwnStory: true,
             onTap: () => context.push('${AppRoutes.create}?mode=story'),
           ),
-          for (final entry in grouped.entries) ...[
+          for (final entry in orderedGroups) ...[
             const SizedBox(width: 14),
             Builder(
               builder: (context) {
