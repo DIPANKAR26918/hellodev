@@ -9,9 +9,11 @@ import '../../../core/config/app_config.dart';
 import '../../create/domain/creator_tools_models.dart';
 import '../domain/feed_ranker.dart';
 import '../domain/social_models.dart';
+import 'rust_engine_client.dart';
 
 class SocialRepository {
-  SocialRepository(this._client);
+  SocialRepository(this._client, {RustEngineClient? rustEngine})
+    : _rustEngine = rustEngine;
 
   static const mediaBucket = 'hellodev-media';
   static const maxPostMedia = 10;
@@ -20,6 +22,7 @@ class SocialRepository {
   static const _signedUrlLifetimeSeconds = 3600;
 
   final SupabaseClient _client;
+  final RustEngineClient? _rustEngine;
 
   String? get currentUserId => _client.auth.currentUser?.id;
   String? get _userId => currentUserId;
@@ -31,6 +34,22 @@ class SocialRepository {
     bool popular = false,
     int limit = 30,
   }) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchPosts(
+          mode: followingOnly ? 'following' : 'latest',
+          followingOnly: followingOnly,
+          authorId: authorId,
+          format: format,
+          popular: popular,
+          limit: limit,
+        );
+      } catch (error) {
+        debugPrint('HelloDev Rust feed unavailable; falling back to Supabase: $error');
+      }
+    }
+
     final userId = _userId;
     if (userId == null) return const [];
 
@@ -294,6 +313,14 @@ class SocialRepository {
     String topicId, {
     required bool currentlyFollowing,
   }) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      return rustEngine.toggleTopicFollow(
+        topicId,
+        currentlyFollowing: currentlyFollowing,
+      );
+    }
+
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in to follow topics.');
@@ -315,6 +342,15 @@ class SocialRepository {
   }
 
   Future<FeedPreferences> fetchFeedPreferences() async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchFeedPreferences();
+      } catch (error) {
+        debugPrint('HelloDev Rust feed preferences unavailable; using Supabase: $error');
+      }
+    }
+
     final userId = _userId;
     if (userId == null) {
       return const FeedPreferences(
@@ -340,6 +376,9 @@ class SocialRepository {
     if (!allowedModes.contains(mode)) {
       throw ArgumentError.value(mode, 'mode');
     }
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.updateDefaultFeedMode(mode);
+
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in to change feed preferences.');
@@ -352,6 +391,9 @@ class SocialRepository {
   }
 
   Future<void> markNotInterested(String postId) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.markNotInterested(postId);
+
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in to manage your feed.');
@@ -385,6 +427,15 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchRecommendedPosts({int limit = 30}) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchPosts(mode: 'for_you', limit: limit);
+      } catch (error) {
+        debugPrint('HelloDev Rust recommendations unavailable; using Supabase: $error');
+      }
+    }
+
     final userId = _userId;
     if (userId == null) return const [];
 
@@ -490,6 +541,15 @@ class SocialRepository {
   }
 
   Future<List<SocialStory>> fetchStories() async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchStories();
+      } catch (error) {
+        debugPrint('HelloDev Rust Stories unavailable; falling back to Supabase: $error');
+      }
+    }
+
     final userId = _userId;
     if (userId == null) return const [];
 
@@ -565,6 +625,9 @@ class SocialRepository {
   }
 
   Future<List<SocialComment>> fetchComments(String postId) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.fetchComments(postId);
+
     final rows = await _client
         .from('post_comments')
         .select(
@@ -582,6 +645,9 @@ class SocialRepository {
   }
 
   Future<List<SocialCreator>> searchCreators(String query) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.searchCreators(query);
+
     final userId = _userId;
     if (userId == null || query.trim().isEmpty) return const [];
 
@@ -701,38 +767,25 @@ class SocialRepository {
         );
       }
 
-      final row = await _client
-          .from('posts')
-          .insert({
-            'author_id': userId,
-            'post_type': postType,
-            'post_format': format,
-            'title': _trimToNull(title),
-            'body': caption.trim(),
-            'repository_url': _trimToNull(repositoryUrl),
-            'project_url': _trimToNull(projectUrl),
-            'tech_stack': techStack,
-            'visibility': visibility,
-          })
-          .select('id')
-          .single();
-
-      final postId = row['id'] as String;
-      createdPostId = postId;
-      if (mediaPaths.isNotEmpty) {
-        try {
-          await _client.from('post_media').insert([
+      final rustEngine = _rustEngine;
+      if (rustEngine != null) {
+        await rustEngine.publishPost(
+          postType: postType,
+          format: format,
+          caption: caption.trim(),
+          title: _trimToNull(title),
+          repositoryUrl: _trimToNull(repositoryUrl),
+          projectUrl: _trimToNull(projectUrl),
+          techStack: techStack,
+          topicSlugs: topicSlugs,
+          visibility: visibility,
+          media: [
             for (var i = 0; i < mediaPaths.length; i++)
               {
-                'post_id': postId,
                 'storage_path': mediaPaths[i],
                 'media_type': _isVideo(mediaFiles[i]) ? 'video' : 'image',
-                'thumbnail_path': i == 0 && coverPath != null
-                    ? coverPath
-                    : null,
-                'alt_text': i < altTexts.length
-                    ? _trimToNull(altTexts[i])
-                    : null,
+                'thumbnail_path': i == 0 ? coverPath : null,
+                'alt_text': i < altTexts.length ? _trimToNull(altTexts[i]) : null,
                 'transcript': i < transcripts.length
                     ? _trimToNull(transcripts[i])
                     : null,
@@ -741,28 +794,72 @@ class SocialRepository {
                     : <Map<String, Object>>[],
                 'sort_order': i,
               },
-          ]);
-        } catch (_) {
-          await _client.from('posts').delete().eq('id', postId);
-          rethrow;
-        }
-      }
+          ],
+        );
+      } else {
+        final row = await _client
+            .from('posts')
+            .insert({
+              'author_id': userId,
+              'post_type': postType,
+              'post_format': format,
+              'title': _trimToNull(title),
+              'body': caption.trim(),
+              'repository_url': _trimToNull(repositoryUrl),
+              'project_url': _trimToNull(projectUrl),
+              'tech_stack': techStack,
+              'visibility': visibility,
+            })
+            .select('id')
+            .single();
 
-      if (topicSlugs.isNotEmpty) {
-        final topicRows = await _client
-            .from('creator_topics')
-            .select('id, slug')
-            .eq('is_active', true)
-            .inFilter('slug', topicSlugs);
-        if (topicRows.length != topicSlugs.length) {
-          throw ArgumentError(
-            'One or more selected topics are no longer available.',
-          );
+        final postId = row['id'] as String;
+        createdPostId = postId;
+        if (mediaPaths.isNotEmpty) {
+          try {
+            await _client.from('post_media').insert([
+              for (var i = 0; i < mediaPaths.length; i++)
+                {
+                  'post_id': postId,
+                  'storage_path': mediaPaths[i],
+                  'media_type': _isVideo(mediaFiles[i]) ? 'video' : 'image',
+                  'thumbnail_path': i == 0 && coverPath != null
+                      ? coverPath
+                      : null,
+                  'alt_text': i < altTexts.length
+                      ? _trimToNull(altTexts[i])
+                      : null,
+                  'transcript': i < transcripts.length
+                      ? _trimToNull(transcripts[i])
+                      : null,
+                  'caption_tracks': i < captionTracks.length
+                      ? captionTracks[i].map((cue) => cue.toJson()).toList()
+                      : <Map<String, Object>>[],
+                  'sort_order': i,
+                },
+            ]);
+          } catch (_) {
+            await _client.from('posts').delete().eq('id', postId);
+            rethrow;
+          }
         }
-        await _client.from('post_topic_tags').insert([
-          for (final topic in topicRows)
-            {'post_id': postId, 'topic_id': topic['id']},
-        ]);
+
+        if (topicSlugs.isNotEmpty) {
+          final topicRows = await _client
+              .from('creator_topics')
+              .select('id, slug')
+              .eq('is_active', true)
+              .inFilter('slug', topicSlugs);
+          if (topicRows.length != topicSlugs.length) {
+            throw ArgumentError(
+              'One or more selected topics are no longer available.',
+            );
+          }
+          await _client.from('post_topic_tags').insert([
+            for (final topic in topicRows)
+              {'post_id': postId, 'topic_id': topic['id']},
+          ]);
+        }
       }
       onProgress(1);
     } catch (_) {
@@ -802,12 +899,36 @@ class SocialRepository {
     );
 
     try {
-      await _client.from('stories').insert({
-        'author_id': userId,
-        'storage_path': path,
-        'media_type': _isVideo(mediaFile) ? 'video' : 'image',
-        'caption': caption.trim(),
-      });
+      final rustEngine = _rustEngine;
+      if (rustEngine != null) {
+        try {
+          await rustEngine.publishStory(
+            storagePath: path,
+            mediaType: _isVideo(mediaFile) ? 'video' : 'image',
+            caption: caption.trim(),
+          );
+        } catch (error) {
+          // Only fall back for transport failures. An HTTP error may mean the
+          // server reached the database, so retrying could create duplicates.
+          if (!error.toString().contains('HelloDev Rust Engine is unreachable')) {
+            rethrow;
+          }
+          debugPrint('Rust story endpoint is unreachable; publishing through Supabase.');
+          await _client.from('stories').insert({
+            'author_id': userId,
+            'storage_path': path,
+            'media_type': _isVideo(mediaFile) ? 'video' : 'image',
+            'caption': caption.trim(),
+          });
+        }
+      } else {
+        await _client.from('stories').insert({
+          'author_id': userId,
+          'storage_path': path,
+          'media_type': _isVideo(mediaFile) ? 'video' : 'image',
+          'caption': caption.trim(),
+        });
+      }
       onProgress(1);
     } catch (_) {
       await _client.storage.from(mediaBucket).remove([path]);
@@ -816,6 +937,15 @@ class SocialRepository {
   }
 
   Future<void> toggleLike(String postId, {required bool currentlyLiked}) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      return rustEngine.setPostReaction(
+        postId,
+        'like',
+        active: !currentlyLiked,
+      );
+    }
+
     final userId = _userId;
     if (userId == null) throw const AuthException('Sign in to like posts.');
 
@@ -834,6 +964,15 @@ class SocialRepository {
   }
 
   Future<void> toggleSave(String postId, {required bool currentlySaved}) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      return rustEngine.setPostReaction(
+        postId,
+        'save',
+        active: !currentlySaved,
+      );
+    }
+
     final userId = _userId;
     if (userId == null) throw const AuthException('Sign in to save posts.');
 
@@ -855,6 +994,15 @@ class SocialRepository {
     String postId, {
     required bool currentlyReposted,
   }) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      return rustEngine.setPostReaction(
+        postId,
+        'repost',
+        active: !currentlyReposted,
+      );
+    }
+
     final userId = _userId;
     if (userId == null) throw const AuthException('Sign in to repost.');
 
@@ -873,6 +1021,11 @@ class SocialRepository {
   }
 
   Future<void> addComment(String postId, String body) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) {
+      return rustEngine.addComment(postId, body);
+    }
+
     final userId = _userId;
     final trimmed = body.trim();
     if (userId == null) throw const AuthException('Sign in to comment.');
@@ -888,6 +1041,9 @@ class SocialRepository {
   }
 
   Future<String> toggleFollow(String targetUserId) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.toggleFollow(targetUserId);
+
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in to follow creators.');
@@ -927,6 +1083,9 @@ class SocialRepository {
   }
 
   Future<void> markStoryViewed(String storyId) async {
+    final rustEngine = _rustEngine;
+    if (rustEngine != null) return rustEngine.markStoryViewed(storyId);
+
     final userId = _userId;
     if (userId == null) return;
 

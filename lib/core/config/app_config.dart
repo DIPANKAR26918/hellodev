@@ -10,6 +10,13 @@ abstract final class AppConfig {
     defaultValue: 'sb_publishable_wmwA7eTk2B3BR255LJJm_A_gBYonztn',
   );
 
+  /// Optional Rust API endpoint. Empty keeps the legacy path active until the
+  /// Rust service has been deployed and its endpoints verified.
+  static const rustEngineUrl = String.fromEnvironment(
+    'HELLODEV_ENGINE_URL',
+    defaultValue: '',
+  );
+
   static const authCallbackUrl = String.fromEnvironment(
     'AUTH_CALLBACK_URL',
     defaultValue: 'io.hellodev.app://login-callback/',
