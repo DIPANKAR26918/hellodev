@@ -46,7 +46,7 @@ class InboxScreen extends ConsumerWidget {
                       IconButton.filledTonal(
                         tooltip: 'New message',
                         onPressed: () => _startConversation(context),
-                        icon: const Icon(Icons.edit_square_rounded),
+                        icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
                   ),
