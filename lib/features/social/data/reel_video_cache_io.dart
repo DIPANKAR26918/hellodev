@@ -409,6 +409,7 @@ Future<void> _handleRequest(HttpRequest request) async {
       return;
     }
 
+    final totalLength = media.contentLength!;
     final rangeHeader = request.headers.value('range');
     if (rangeHeader == null) {
       final wholeFile = _readWholeFileFromMemory(media);
@@ -432,7 +433,6 @@ Future<void> _handleRequest(HttpRequest request) async {
       return;
     }
 
-    final totalLength = media.contentLength!;
     final range = _parseByteRange(rangeHeader, totalLength);
     if (range == null) {
       response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
@@ -465,18 +465,6 @@ Future<void> _handleRequest(HttpRequest request) async {
   }
 }
 
-void _copyResponseHeaders(HttpHeaders from, HttpHeaders to) {
-  for (final name in <String>[
-    'content-type',
-    'content-length',
-    'content-range',
-    'accept-ranges',
-    'last-modified',
-  ]) {
-    final value = from.value(name);
-    if (value != null) to.set(name, value);
-  }
-}
 
 _ByteRange? _parseByteRange(String value, int length) {
   final match = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(value.trim());
