@@ -5,12 +5,14 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app/app.dart';
 import 'core/bootstrap/app_bootstrap.dart';
+import 'features/social/data/reel_video_cache.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) {
     usePathUrlStrategy();
   }
+  await ReelVideoCache.initialize();
   await AppBootstrap.initialize();
 
   runApp(

@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../application/social_providers.dart';
+import '../data/reel_video_cache.dart';
 import '../domain/social_models.dart';
 import 'social_widgets.dart';
 
@@ -29,6 +30,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   bool _isLoadingMore = false;
   bool _hasMoreReels = true;
   bool _loadMoreFailed = false;
+  final Set<String> _prefetchedReelCacheIds = <String>{};
 
   @override
   void dispose() {
@@ -66,9 +68,39 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 
   void _handlePageChanged(int index, List<SocialPost> items) {
     setState(() => _activeIndex = index);
+    if (index + 1 < items.length) {
+      unawaited(_prefetchNextReel(items[index + 1]));
+    }
     if (index >= items.length - 4) {
       unawaited(_loadMoreReels());
     }
+  }
+
+  Future<void> _prefetchNextReel(SocialPost post) async {
+    final repository = ref.read(socialRepositoryProvider);
+    final viewerId = repository?.currentUserId;
+    if (viewerId == null) return;
+
+    SocialMediaItem? video;
+    for (final media in post.media) {
+      if (media.mediaType == SocialMediaType.video) {
+        video = media;
+        break;
+      }
+    }
+    if (video == null) return;
+
+    final cacheId = ReelVideoCache.cacheId(
+      viewerId: viewerId,
+      mediaId: video.id,
+    );
+    if (cacheId == null || !_prefetchedReelCacheIds.add(cacheId)) return;
+
+    await ReelVideoCache.prefetch(
+      url: video.url,
+      cacheId: cacheId,
+      cacheSegments: 2,
+    );
   }
 
   @override
@@ -102,6 +134,9 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
             );
             _activeIndex = initialIndex < 0 ? 0 : initialIndex;
             _pageController = PageController(initialPage: _activeIndex);
+            if (_activeIndex + 1 < items.length) {
+              unawaited(_prefetchNextReel(items[_activeIndex + 1]));
+            }
           }
 
           return Stack(
@@ -264,7 +299,16 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycleResumed = state == AppLifecycleState.resumed;
-    _syncPlayback();
+    if (_lifecycleResumed) {
+      unawaited(_ensureProxyAndSyncPlayback());
+    } else {
+      _syncPlayback();
+    }
+  }
+
+  Future<void> _ensureProxyAndSyncPlayback() async {
+    await ReelVideoCache.ensureProxyRunning();
+    if (mounted) _syncPlayback();
   }
 
   @override
@@ -326,46 +370,76 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       return;
     }
 
-    final generation = ++_controllerGeneration;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(media.url));
-    _controller = controller;
+    final viewerId = ref.read(socialRepositoryProvider)?.currentUserId;
+    final cacheId = ReelVideoCache.cacheId(
+      viewerId: viewerId,
+      mediaId: media.id,
+    );
+    final originalUri = Uri.parse(media.url);
+    final cachedUri = cacheId == null
+        ? originalUri
+        : ReelVideoCache.playbackUri(media.url);
+    final playbackTargets = <({Uri uri, Map<String, String> headers})>[
+      if (cachedUri != originalUri)
+        (
+          uri: cachedUri,
+          headers: ReelVideoCache.playbackHeaders(cacheId: cacheId!),
+        ),
+      (uri: originalUri, headers: const <String, String>{}),
+    ];
+
     _initializing = true;
     _playbackError = null;
-    controller.addListener(_updateActiveCaption);
+    for (var attempt = 0; attempt < playbackTargets.length; attempt++) {
+      final target = playbackTargets[attempt];
+      final generation = ++_controllerGeneration;
+      final controller = VideoPlayerController.networkUrl(
+        target.uri,
+        httpHeaders: target.headers,
+      );
+      _controller = controller;
+      controller.addListener(_updateActiveCaption);
 
-    try {
-      await controller.initialize();
-      if (!_isCurrentController(controller, generation)) {
-        await controller.dispose();
-        return;
-      }
-      await controller.setLooping(true);
-      await controller.setVolume(_muted ? 0 : 1);
-      if (!_isCurrentController(controller, generation)) {
-        await controller.dispose();
-        return;
-      }
-      setState(() {
-        _ready = true;
-        _initializing = false;
-        _playbackError = null;
-      });
-      _syncPlayback();
-    } catch (_) {
-      final isCurrent = _isCurrentController(controller, generation);
-      controller.removeListener(_updateActiveCaption);
-      if (isCurrent) {
-        _controller = null;
-        setState(() {
-          _ready = false;
-          _initializing = false;
-          _playbackError = 'This video could not be played.';
-        });
-      }
       try {
-        await controller.dispose();
-      } catch (_) {
-        // The page may already have released this controller.
+        await controller.initialize();
+        if (!_isCurrentController(controller, generation)) {
+          await controller.dispose();
+          return;
+        }
+        await controller.setLooping(true);
+        await controller.setVolume(_muted ? 0 : 1);
+        if (!_isCurrentController(controller, generation)) {
+          await controller.dispose();
+          return;
+        }
+        setState(() {
+          _ready = true;
+          _initializing = false;
+          _playbackError = null;
+        });
+        _syncPlayback();
+        return;
+      } catch (error) {
+        final isCurrent = _isCurrentController(controller, generation);
+        controller.removeListener(_updateActiveCaption);
+        if (isCurrent) _controller = null;
+        try {
+          await controller.dispose();
+        } catch (_) {
+          // The page may already have released this controller.
+        }
+        if (!isCurrent) return;
+
+        if (attempt == playbackTargets.length - 1) {
+          setState(() {
+            _ready = false;
+            _initializing = false;
+            _playbackError = 'This video could not be played.';
+          });
+          debugPrint('Reel playback failed for ${media.id}: $error');
+        } else {
+          debugPrint('Reel cache proxy failed; retrying the source URL.');
+        }
       }
     }
   }
