@@ -56,14 +56,6 @@ class CenteredFormPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'A place for people who build.',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
                   const SizedBox(height: 30),
                   Text(
                     title,
