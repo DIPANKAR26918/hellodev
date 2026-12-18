@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router/app_routes.dart';
 
 import '../../create/application/creator_tools_providers.dart';
 import '../../social/application/social_providers.dart';
@@ -290,21 +293,32 @@ class _CreatorResultTileState extends ConsumerState<_CreatorResultTile> {
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
         children: [
-          AuthorAvatar(
-            name: creator.displayName,
-            imageUrl: creator.avatarUrl,
-            radius: 25,
+          InkWell(
+            onTap: () => context.push(
+              AppRoutes.publicProfilePath(creator.id),
+            ),
+            customBorder: const CircleBorder(),
+            child: AuthorAvatar(
+              name: creator.displayName,
+              imageUrl: creator.avatarUrl,
+              radius: 25,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  creator.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                InkWell(
+                  onTap: () => context.push(
+                    AppRoutes.publicProfilePath(creator.id),
+                  ),
+                  child: Text(
+                    creator.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
