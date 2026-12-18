@@ -131,8 +131,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
               ),
               posts.when(
-                loading: () => SliverToBoxAdapter(
-                  child: const Column(
+                loading: () => const SliverToBoxAdapter(
+                  child: Column(
                     children: [_FeedPostSkeleton(), _FeedPostSkeleton()],
                   ),
                 ),
@@ -243,7 +243,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _retryStories() async {
     try {
-      _ = await ref.refresh(storiesProvider.future);
+      final refreshedStories = await ref.refresh(storiesProvider.future);
+      if (!mounted || refreshedStories.isEmpty) return;
     } catch (_) {
       // Keep the inline retry state visible when the request still fails.
     }
