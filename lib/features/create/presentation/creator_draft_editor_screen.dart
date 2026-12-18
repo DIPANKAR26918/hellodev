@@ -68,7 +68,7 @@ class _CreatorDraftEditorScreenState
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 34),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
                 children: [
                   Row(
                     children: [
