@@ -389,7 +389,11 @@ class _FeedPostSkeleton extends StatelessWidget {
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [line(112, 10), const SizedBox(height: 7), line(76, 8)],
+                children: [
+                  line(112, 10),
+                  const SizedBox(height: 7),
+                  line(76, 8),
+                ],
               ),
             ],
           ),
