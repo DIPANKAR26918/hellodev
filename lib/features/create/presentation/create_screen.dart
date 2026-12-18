@@ -74,30 +74,20 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   Expanded(
                     child: Text(
                       'Create',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
                       ),
                     ),
                   ),
-                  TextButton.icon(
+                  IconButton(
+                    tooltip: 'Creator Studio',
                     onPressed: () => context.go(AppRoutes.creatorStudioPath()),
-                    icon: const Icon(
-                      Icons.dashboard_customize_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('Creator Studio'),
+                    icon: const Icon(Icons.dashboard_customize_outlined),
                   ),
                 ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                'Share a build, a demo or a moment from your work.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 19),
+              const SizedBox(height: 14),
               _ModeSelector(
                 selected: _mode,
                 onChanged: _publishing
@@ -127,13 +117,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   'Accessibility',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Describe the important visual information. Add a transcript for spoken video content.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 9),
@@ -224,18 +207,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Choose up to five topics to help developers discover your work.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
                 const SizedBox(height: 8),
                 topics.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (error, stack) => Text(
-                    'Topics could not be loaded. You can still save this draft.',
+                    'Topics unavailable.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.error,
                     ),
@@ -365,7 +341,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               const SizedBox(height: 11),
               Text(
                 _mode == _CreateMode.story
-                    ? 'Stories disappear from the active story rail after 24 hours.'
+                    ? 'Stories expire after 24 hours.'
                     : 'Your media remains in private storage. Only the selected audience can view the published post.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -795,7 +771,7 @@ class _MediaPickerPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Photos and videos stay on your device until you publish.',
+                      'Select media to get started.',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
