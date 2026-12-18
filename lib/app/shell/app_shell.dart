@@ -24,8 +24,8 @@ class AppShell extends StatelessWidget {
     ),
     _NavigationItem(
       label: 'Explore',
-      icon: Icons.search_rounded,
-      selectedIcon: Icons.search_rounded,
+      icon: Icons.explore_outlined,
+      selectedIcon: Icons.explore_rounded,
     ),
     _NavigationItem(
       label: 'Create',
@@ -44,8 +44,8 @@ class AppShell extends StatelessWidget {
     ),
     _NavigationItem(
       label: 'Profile',
-      icon: Icons.account_circle_outlined,
-      selectedIcon: Icons.account_circle_rounded,
+      icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
     ),
   ];
 
@@ -152,6 +152,8 @@ class AppShell extends StatelessWidget {
     return NavigationBar(
       selectedIndex: navigationShell.currentIndex,
       onDestinationSelected: navigationShell.goBranch,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+      indicatorColor: Colors.transparent,
       destinations: [
         for (final item in _items)
           NavigationDestination(
