@@ -65,8 +65,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final repository = ref.watch(authRepositoryProvider);
     return CenteredFormPage(
       title: 'Welcome back.',
-      description:
-          'Sign in to continue.',
+      description: 'Sign in to continue.',
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -235,8 +234,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final repository = ref.watch(authRepositoryProvider);
     return CenteredFormPage(
       title: 'Make your work visible.',
-      description:
-          'Set up your developer account.',
+      description: 'Set up your developer account.',
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -378,8 +376,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final repository = ref.watch(authRepositoryProvider);
     return CenteredFormPage(
       title: 'Reset your password.',
-      description:
-          'Enter your account email.',
+      description: 'Enter your account email.',
       footer: TextButton.icon(
         onPressed: () => context.go(AppRoutes.auth),
         icon: const Icon(Icons.arrow_back_rounded),
@@ -481,8 +478,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
     final repository = ref.watch(authRepositoryProvider);
     return CenteredFormPage(
       title: 'Choose a new password.',
-      description:
-          'Choose a new password with at least 8 characters.',
+      description: 'Choose a new password with at least 8 characters.',
       child: Form(
         key: _formKey,
         child: Column(
