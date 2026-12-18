@@ -100,13 +100,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(12, 9, 12, 24),
                     sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final post = items[index];
-                        return SocialPostCard(
-                          post: post,
-                          isOwnPost: post.authorId == currentUserId,
-                        );
-                      }, childCount: items.length),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final post = items[index];
+                          return SocialPostCard(
+                            post: post,
+                            isOwnPost: post.authorId == currentUserId,
+                          );
+                        },
+                        childCount: items.length,
+                      ),
                     ),
                   );
                 },
