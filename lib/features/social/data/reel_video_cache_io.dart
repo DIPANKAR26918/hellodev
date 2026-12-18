@@ -248,7 +248,7 @@ Future<Uint8List> _downloadChunk(_ReelMedia media, int index) async {
     if (bytes.isEmpty ||
         bytes.length != expectedLength ||
         (rangeStart != null && rangeStart != start)) {
-      throw HttpException('The video server returned an unexpected byte range.');
+      throw const HttpException('The video server returned an unexpected byte range.');
     }
     _putMemoryChunk(_chunkKey(media, index), bytes);
     return bytes;
@@ -291,7 +291,7 @@ Future<Uint8List> _readResponseBytes(
   final builder = BytesBuilder(copy: false);
   await for (final chunk in response) {
     if (builder.length + chunk.length > maximumBytes) {
-      throw HttpException('Video range exceeded the in-memory segment limit.');
+      throw const HttpException('Video range exceeded the in-memory segment limit.');
     }
     builder.add(chunk);
   }
@@ -435,7 +435,7 @@ Future<void> _handleRequest(HttpRequest request) async {
     final totalLength = media.contentLength!;
     final range = _parseByteRange(rangeHeader, totalLength);
     if (range == null) {
-      response.statusCode = HttpStatus.rangeNotSatisfiable;
+      response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
       response.headers.set('content-range', 'bytes */$totalLength');
       response.headers.set('content-length', '0');
       responseCommitted = true;

@@ -367,12 +367,13 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     } catch (error) {
       debugPrint('Reel RAM warm-up failed for ${media.id}: $error');
     } finally {
-      if (!mounted) return;
-      _warmingActiveReel = false;
-      _timelineVisible = true;
-      _syncPlayback();
-      setState(() {});
-      _scheduleTimelineHide();
+      if (mounted) {
+        _warmingActiveReel = false;
+        _timelineVisible = true;
+        _syncPlayback();
+        setState(() {});
+        _scheduleTimelineHide();
+      }
     }
   }
 
@@ -1145,7 +1146,7 @@ class _ReelTimelinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const trackHeight = 3.0;
     final centerY = size.height / 2;
-    final radius = Radius.circular(trackHeight);
+    const radius = Radius.circular(trackHeight);
     final trackRect = Rect.fromLTWH(
       0,
       centerY - trackHeight / 2,
