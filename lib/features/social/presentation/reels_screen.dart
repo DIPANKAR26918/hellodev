@@ -162,7 +162,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final tickerEnabled = TickerMode.of(context);
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
     if (tickerEnabled == _tickerEnabled) return;
     _tickerEnabled = tickerEnabled;
 
