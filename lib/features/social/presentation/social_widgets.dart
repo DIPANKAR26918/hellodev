@@ -276,7 +276,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         (post.projectUrl != null && post.projectUrl!.trim().isNotEmpty);
 
     return Container(
-      margin: EdgeInsets.only(bottom: feedStyle ? 0 : widget.compact ? 12 : 16),
+      margin: EdgeInsets.only(
+        bottom: feedStyle
+            ? 0
+            : widget.compact
+            ? 12
+            : 16,
+      ),
       decoration: feedStyle
           ? BoxDecoration(
               color: colors.surface,
@@ -310,7 +316,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 AuthorAvatar(
                   name: post.authorDisplayName,
                   imageUrl: post.authorAvatarUrl,
-                  radius: feedStyle ? 21 : widget.compact ? 18 : 19,
+                  radius: feedStyle
+                      ? 21
+                      : widget.compact
+                      ? 18
+                      : 19,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -442,7 +452,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                         : TextOverflow.visible,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       height: 1.46,
-                      fontSize: feedStyle ? 14.5 : widget.compact ? 14 : 14.5,
+                      fontSize: feedStyle
+                          ? 14.5
+                          : widget.compact
+                          ? 14
+                          : 14.5,
                       color: colors.onSurface.withValues(alpha: 0.92),
                     ),
                   ),
