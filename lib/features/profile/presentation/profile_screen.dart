@@ -183,17 +183,17 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (profile.githubUrl case final url?)
+                            if (profile.githubUrl != null && profile.githubUrl!.isNotEmpty)
                               _ProfileLinkChip(
                                 label: 'GitHub',
                                 icon: Icons.code_rounded,
-                                value: url,
+                                value: profile.githubUrl!,
                               ),
-                            if (profile.websiteUrl case final url?)
+                            if (profile.websiteUrl != null && profile.websiteUrl!.isNotEmpty)
                               _ProfileLinkChip(
                                 label: 'Website',
                                 icon: Icons.language_rounded,
-                                value: url,
+                                value: profile.websiteUrl!,
                               ),
                           ],
                         ),
