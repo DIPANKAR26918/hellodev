@@ -140,7 +140,7 @@ class AppShell extends StatelessWidget {
               : useNavigationRail
               ? Row(
                   children: [
-                    _buildNavigationRail(constraints.maxWidth),
+                    _buildNavigationRail(context, constraints.maxWidth),
                     VerticalDivider(
                       width: 1,
                       thickness: 1,
@@ -152,17 +152,25 @@ class AppShell extends StatelessWidget {
               : navigationShell,
           bottomNavigationBar: immersive || useNavigationRail
               ? null
-              : _buildNavigationBar(),
+              : _buildNavigationBar(context),
           ),
         );
       },
     );
   }
 
-  Widget _buildNavigationBar() {
+  void _selectBranch(BuildContext context, int index) {
+    if (index == 0) {
+      context.go(AppRoutes.feed);
+      return;
+    }
+    navigationShell.goBranch(index);
+  }
+
+  Widget _buildNavigationBar(BuildContext context) {
     return NavigationBar(
       selectedIndex: navigationShell.currentIndex,
-      onDestinationSelected: navigationShell.goBranch,
+      onDestinationSelected: (index) => _selectBranch(context, index),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
       indicatorColor: Colors.transparent,
       destinations: [
@@ -177,7 +185,10 @@ class AppShell extends StatelessWidget {
     );
   }
 
-  Widget _buildNavigationRail(double availableWidth) {
+  Widget _buildNavigationRail(
+    BuildContext context,
+    double availableWidth,
+  ) {
     final extended = availableWidth >= 1120;
 
     return NavigationRail(
@@ -186,7 +197,7 @@ class AppShell extends StatelessWidget {
       minExtendedWidth: 218,
       groupAlignment: -0.72,
       selectedIndex: navigationShell.currentIndex,
-      onDestinationSelected: navigationShell.goBranch,
+      onDestinationSelected: (index) => _selectBranch(context, index),
       leading: Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 18),
         child: extended ? const SizedBox.shrink() : const _BrandMark(size: 38),
