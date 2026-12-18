@@ -27,8 +27,8 @@ class AppShell extends StatelessWidget {
     ),
     _NavigationItem(
       label: 'Explore',
-      icon: CupertinoIcons.safari,
-      selectedIcon: CupertinoIcons.safari_fill,
+      icon: CupertinoIcons.search,
+      selectedIcon: CupertinoIcons.search,
     ),
     _NavigationItem(
       label: 'Create',
