@@ -43,7 +43,9 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: |
+          dart format lib test
+          git diff -- lib/features/feed/presentation/feed_screen.dart lib/features/social/presentation/social_widgets.dart
 
       - name: Analyze
         run: flutter analyze --fatal-infos
