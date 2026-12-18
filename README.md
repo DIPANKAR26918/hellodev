@@ -20,7 +20,6 @@ The interaction model takes useful ideas from social products and adapts them to
 - Flutter 3.41.9 / Dart 3.11.5+
 - Riverpod and GoRouter
 - Supabase Auth, Postgres, Row Level Security, Realtime and private Storage
-- Rust/Axum/Tokio social-content engine for feed orchestration, ranking, Stories retrieval and creator search (opt-in until deployed)
 - Lato bundled locally for consistent typography
 - image_picker for local media selection
 - video_player for feed, stories and reels playback
@@ -40,20 +39,6 @@ flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-d
 ```
 
 Never place a Supabase secret or service-role key in Flutter code, build arguments, or the repository. Database security is enforced by grants and Row Level Security.
-
-## Rust social-content engine
-
-The Rust service lives in `backend/hellodev-engine`. It forwards each signed-in user's Supabase access token to Supabase Auth/PostgREST/Storage, so database Row Level Security continues to enforce the same visibility rules. It uses only the publishable key; no service-role key is required or accepted.
-
-The service owns the authenticated Home/Following/Latest/For You/Reels read and ranking pipeline, Stories retrieval/publishing/view tracking, media URL signing, creator search, feed preferences and feedback, post metadata publishing, comments, likes/saves/reposts, follow/topic actions and feed delivery telemetry. Flutter still transfers selected media files to private Supabase Storage and passes the resulting user-owned paths to Rust for metadata publishing. Deploy the service first, then start/build Flutter with:
-
-```bash
-flutter run --dart-define=HELLODEV_ENGINE_URL=https://YOUR_RUST_ENGINE_HOST
-```
-
-The app keeps its existing Dart/Supabase read path until this URL is supplied, avoiding a broken app while the Rust service is not deployed. See `backend/hellodev-engine/README.md` for local setup and security details.
-
-Flutter remains responsible for screens, gestures, video-player lifecycle, native platform playback, media picking and upload progress. Rust is not a codec. FFmpeg-based HLS transcoding, thumbnails and CDN packaging are a separate media-worker rollout; this service does not claim those are already live.
 
 ## Authentication
 
