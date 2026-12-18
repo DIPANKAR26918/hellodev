@@ -331,30 +331,26 @@ void _putMemoryChunk(String key, Uint8List bytes) {
   }
 }
 
-Future<Uint8List> _readRange(
+Future<void> _writeRange(
+  HttpResponse response,
   _ReelMedia media,
   int start,
   int end,
 ) async {
   final firstChunk = start ~/ _segmentSizeBytes;
   final lastChunk = end ~/ _segmentSizeBytes;
-  final builder = BytesBuilder(copy: false);
 
   for (var index = firstChunk; index <= lastChunk; index++) {
     final chunk = await _getChunk(media, index);
     final chunkStart = index * _segmentSizeBytes;
     final from = math.max(0, start - chunkStart).toInt();
     final to = math.min(chunk.length, end - chunkStart + 1).toInt();
-    if (from < to) {
-      builder.add(Uint8List.sublistView(chunk, from, to));
+    if (from >= to) {
+      throw HttpException('The requested Reel chunk is incomplete.');
     }
+    response.add(Uint8List.sublistView(chunk, from, to));
+    await response.flush();
   }
-
-  final bytes = builder.takeBytes();
-  if (bytes.length != end - start + 1) {
-    throw HttpException('The requested video range is not fully available in RAM.');
-  }
-  return bytes;
 }
 
 Uint8List? _readWholeFileFromMemory(_ReelMedia media) {
@@ -425,14 +421,14 @@ Future<void> _handleRequest(HttpRequest request) async {
         return;
       }
 
-      final upstreamRequest = await _httpClient.getUrl(media.source);
-      upstreamRequest.followRedirects = true;
-      upstreamRequest.headers.set('accept-encoding', 'identity');
-      final upstream = await upstreamRequest.close();
-      response.statusCode = upstream.statusCode;
-      _copyResponseHeaders(upstream.headers, response.headers);
+      // Stream large media progressively through the RAM chunk cache. The
+      // native player's read-ahead applies backpressure, so later ranges are
+      // fetched as the player consumes the earlier ones.
+      response.statusCode = HttpStatus.ok;
+      response.headers.set('content-length', totalLength.toString());
       responseCommitted = true;
-      await upstream.pipe(response);
+      await _writeRange(response, media, 0, totalLength - 1);
+      await response.close();
       return;
     }
 
@@ -447,13 +443,12 @@ Future<void> _handleRequest(HttpRequest request) async {
       return;
     }
 
-    final bytes = await _readRange(media, range.start, range.end);
     response.statusCode = HttpStatus.partialContent;
     response.headers
-      ..set('content-length', bytes.length.toString())
+      ..set('content-length', (range.end - range.start + 1).toString())
       ..set('content-range', 'bytes ${range.start}-${range.end}/$totalLength');
     responseCommitted = true;
-    response.add(bytes);
+    await _writeRange(response, media, range.start, range.end);
     await response.close();
   } catch (error) {
     debugPrint('HelloDev Reel RAM proxy request failed: $error');
