@@ -25,13 +25,13 @@ class StoriesStrip extends ConsumerWidget {
     }
 
     return SizedBox(
-      height: 112,
+      height: 104,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(17, 4, 17, 8),
+        padding: const EdgeInsets.fromLTRB(16, 3, 16, 7),
         children: [
           _StoryTile(
-            label: 'Your story',
+            label: 'You',
             imageUrl: null,
             initial: '+',
             viewed: true,
@@ -190,11 +190,13 @@ class SocialPostCard extends ConsumerStatefulWidget {
   const SocialPostCard({
     required this.post,
     required this.isOwnPost,
+    this.compact = false,
     super.key,
   });
 
   final SocialPost post;
   final bool isOwnPost;
+  final bool compact;
 
   @override
   ConsumerState<SocialPostCard> createState() => _SocialPostCardState();
@@ -212,6 +214,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   bool _saving = false;
   bool _reposting = false;
   bool _followingBusy = false;
+  bool _captionExpanded = false;
 
   @override
   void didUpdateWidget(covariant SocialPostCard oldWidget) {
@@ -229,6 +232,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       _reposted = widget.post.isReposted;
       _likes = widget.post.likesCount;
       _reposts = widget.post.repostsCount;
+      if (oldWidget.post.id != widget.post.id) {
+        _captionExpanded = false;
+      }
     }
   }
 
@@ -239,26 +245,28 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     final post = widget.post;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: widget.compact ? 12 : 16),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(
           color: colors.outlineVariant.withValues(alpha: 0.72),
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(widget.compact ? 16 : 18),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 13, 8, 12),
+            padding: widget.compact
+                ? const EdgeInsets.fromLTRB(12, 11, 6, 9)
+                : const EdgeInsets.fromLTRB(14, 13, 8, 12),
             child: Row(
               children: [
                 AuthorAvatar(
                   name: post.authorDisplayName,
                   imageUrl: post.authorAvatarUrl,
-                  radius: 19,
+                  radius: widget.compact ? 20 : 19,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -339,7 +347,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
+            padding: widget.compact
+                ? const EdgeInsets.fromLTRB(14, 0, 14, 7)
+                : const EdgeInsets.fromLTRB(15, 0, 15, 10),
             child: Align(
               alignment: Alignment.centerLeft,
               child: _PostTypeChip(postType: post.postType),
@@ -347,7 +357,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
           ),
           if (post.title != null && post.title!.trim().isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(15, 0, 15, 8),
+              padding: widget.compact
+                  ? const EdgeInsets.fromLTRB(14, 0, 14, 6)
+                  : const EdgeInsets.fromLTRB(15, 0, 15, 8),
               child: Text(
                 post.title!,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -357,10 +369,35 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
             ),
           if (post.caption.trim().isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
-              child: Text(
-                post.caption,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+              padding: widget.compact
+                  ? const EdgeInsets.fromLTRB(14, 0, 14, 9)
+                  : const EdgeInsets.fromLTRB(15, 0, 15, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    post.caption,
+                    maxLines: widget.compact && !_captionExpanded ? 3 : null,
+                    overflow: widget.compact && !_captionExpanded
+                        ? TextOverflow.ellipsis
+                        : TextOverflow.visible,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.42,
+                      fontSize: widget.compact ? 13.5 : null,
+                    ),
+                  ),
+                  if (widget.compact && post.caption.length > 150)
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _captionExpanded = !_captionExpanded),
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.only(top: 4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(_captionExpanded ? 'less' : 'more'),
+                    ),
+                ],
               ),
             ),
           if (post.topics.isNotEmpty)
@@ -370,7 +407,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 spacing: 9,
                 runSpacing: 4,
                 children: [
-                  for (final topic in post.topics.take(3))
+                  for (final topic in post.topics.take(widget.compact ? 2 : 3))
                     Text(
                       '#$topic',
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -378,9 +415,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  if (post.topics.length > 3)
+                  if (post.topics.length > (widget.compact ? 2 : 3))
                     Text(
-                      '+${post.topics.length - 3}',
+                      '+${post.topics.length - (widget.compact ? 2 : 3)}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -395,7 +432,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   context.push('${AppRoutes.reels}?postId=${post.id}'),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            padding: widget.compact
+                ? const EdgeInsets.fromLTRB(10, 5, 10, 8)
+                : const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Row(
               children: [
                 _EngagementButton(
@@ -408,7 +447,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   activeColor: const Color(0xFFE84A72),
                   onTap: _liking ? null : _toggleLike,
                 ),
-                const SizedBox(width: 22),
+                SizedBox(width: widget.compact ? 16 : 22),
                 _EngagementButton(
                   icon: Icons.mode_comment_outlined,
                   label: post.commentsCount == 0
@@ -417,7 +456,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   tooltip: 'Comments',
                   onTap: _openComments,
                 ),
-                const SizedBox(width: 22),
+                SizedBox(width: widget.compact ? 16 : 22),
                 _EngagementButton(
                   icon: Icons.repeat_rounded,
                   label: _reposts == 0 ? '' : _formatCount(_reposts),
