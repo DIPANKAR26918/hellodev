@@ -429,14 +429,12 @@ class _ConversationHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final title = conversation?.title ?? 'Conversation';
-    final subtitle = conversation == null
-        ? 'Your messages'
-        : conversation!.isGroup
+    final subtitle = conversation?.isGroup == true
         ? '${conversation!.members.length} members'
-        : 'Direct conversation';
+        : null;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 9, 10, 10),
+      padding: const EdgeInsets.fromLTRB(14, 7, 8, 7),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(bottom: BorderSide(color: colors.outlineVariant)),
@@ -467,13 +465,15 @@ class _ConversationHeader extends StatelessWidget {
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1308,7 +1308,7 @@ class _ChatEmptyState extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(30),
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1319,18 +1319,10 @@ class _ChatEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Start the conversation.',
+              'No messages yet.',
               style: Theme.of(
                 context,
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              'Share an idea, ask a question or talk about a project.',
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),
