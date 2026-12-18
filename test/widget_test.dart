@@ -39,8 +39,10 @@ void main() {
     await _pumpReady(tester);
 
     expect(find.text('HelloDev'), findsOneWidget);
-    expect(find.text('Your developer circle'), findsOneWidget);
     expect(find.text('Stories'), findsOneWidget);
+    expect(find.text('For you'), findsOneWidget);
+    expect(find.text('Following'), findsOneWidget);
+    expect(find.text('Latest'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
@@ -119,7 +121,8 @@ void main() {
     await tester.tap(find.text('Back to Feed'));
     await _pumpReady(tester);
 
-    expect(find.text('Your developer circle'), findsOneWidget);
+    expect(find.text('Stories'), findsOneWidget);
+    expect(find.text('For you'), findsOneWidget);
   });
 
   testWidgets('auth screen presents email sign-in and account creation', (
