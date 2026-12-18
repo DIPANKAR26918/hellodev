@@ -44,19 +44,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   children: [
                     Text(
                       'Explore',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Find developers, projects and people to learn with.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: _searchController,
                       onChanged: (value) =>
@@ -106,7 +99,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Discover your next collaborator.',
+                          'Find your people.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w900,
@@ -114,7 +107,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          'Search real HelloDev accounts by username. Follow builders to bring their updates into your Following feed.',
+                          'Search by username or browse topics.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
