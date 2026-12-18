@@ -369,7 +369,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Manage who can interact with you and what appears in your feed.',
+          'Control who can reach you and what you see.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],
@@ -384,11 +384,11 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
   }) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.outlineVariant),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
