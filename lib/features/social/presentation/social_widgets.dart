@@ -313,14 +313,20 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 : const EdgeInsets.fromLTRB(16, 14, 8, 10),
             child: Row(
               children: [
-                AuthorAvatar(
-                  name: post.authorDisplayName,
-                  imageUrl: post.authorAvatarUrl,
-                  radius: feedStyle
-                      ? 21
-                      : widget.compact
-                      ? 18
-                      : 19,
+                InkWell(
+                  onTap: () => context.push(
+                    AppRoutes.publicProfilePath(post.authorId),
+                  ),
+                  customBorder: const CircleBorder(),
+                  child: AuthorAvatar(
+                    name: post.authorDisplayName,
+                    imageUrl: post.authorAvatarUrl,
+                    radius: feedStyle
+                        ? 21
+                        : widget.compact
+                        ? 18
+                        : 19,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -359,12 +365,17 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                         ],
                       ),
                       const SizedBox(height: 1),
-                      Text(
-                        '@${post.authorUsername} · ${_relativeTime(post.createdAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                      InkWell(
+                        onTap: () => context.push(
+                          AppRoutes.publicProfilePath(post.authorId),
+                        ),
+                        child: Text(
+                          '@${post.authorUsername} · ${_relativeTime(post.createdAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
