@@ -232,6 +232,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       _reposted = widget.post.isReposted;
       _likes = widget.post.likesCount;
       _reposts = widget.post.repostsCount;
+      if (oldWidget.post.id != widget.post.id) {
+        _captionExpanded = false;
+      }
     }
   }
 
