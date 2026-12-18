@@ -132,11 +132,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ),
               posts.when(
                 loading: () => SliverToBoxAdapter(
-                  child: Column(
-                    children: const [
-                      _FeedPostSkeleton(),
-                      _FeedPostSkeleton(),
-                    ],
+                  child: const Column(
+                    children: [_FeedPostSkeleton(), _FeedPostSkeleton()],
                   ),
                 ),
                 error: (error, stackTrace) => SliverToBoxAdapter(
@@ -189,9 +186,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                             'Try another feed filter or share the first one with builders.',
                         actionLabel: 'Clear filter',
                         actionIcon: Icons.filter_alt_off_outlined,
-                        onAction: () => setState(
-                          () => _typeFilter = _FeedTypeFilter.all,
-                        ),
+                        onAction: () =>
+                            setState(() => _typeFilter = _FeedTypeFilter.all),
                         secondaryLabel: 'Create post',
                         onSecondaryAction: () => context.go(AppRoutes.create),
                       ),
@@ -247,7 +243,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _retryStories() async {
     try {
-      await ref.refresh(storiesProvider.future);
+      _ = await ref.refresh(storiesProvider.future);
     } catch (_) {
       // Keep the inline retry state visible when the request still fails.
     }
@@ -281,7 +277,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               data: (value) => value.defaultFeedMode,
               loading: () => 'recommended',
               error: (error, stackTrace) => 'recommended',
-            );
+            ) ??
+        'recommended';
 
     try {
       await Future.wait<Object?>([
@@ -322,10 +319,7 @@ class _PinnedFeedHeaderDelegate extends SliverPersistentHeaderDelegate {
 }
 
 class _HomeComposer extends StatelessWidget {
-  const _HomeComposer({
-    required this.avatarUrl,
-    required this.displayName,
-  });
+  const _HomeComposer({required this.avatarUrl, required this.displayName});
 
   final String? avatarUrl;
   final String displayName;
@@ -347,11 +341,7 @@ class _HomeComposer extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(
           children: [
-            AuthorAvatar(
-              name: displayName,
-              imageUrl: avatarUrl,
-              radius: 19,
-            ),
+            AuthorAvatar(name: displayName, imageUrl: avatarUrl, radius: 19),
             const SizedBox(width: 11),
             Expanded(
               child: Material(
@@ -614,9 +604,9 @@ class _FeedFilterSheet extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               'Choose the kind of work you want to see.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
             for (final filter in _FeedTypeFilter.values)
@@ -674,9 +664,7 @@ class _FeedFilterOption extends StatelessWidget {
                 ),
               ),
               Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 color: selected ? colors.primary : colors.onSurfaceVariant,
                 size: 19,
               ),
