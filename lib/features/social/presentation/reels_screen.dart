@@ -369,20 +369,30 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
             children: [
               Row(
                 children: [
-                  AuthorAvatar(
-                    name: post.authorDisplayName,
-                    imageUrl: post.authorAvatarUrl,
-                    radius: 18,
+                  GestureDetector(
+                    onTap: () => context.push(
+                      AppRoutes.publicProfilePath(post.authorId),
+                    ),
+                    child: AuthorAvatar(
+                      name: post.authorDisplayName,
+                      imageUrl: post.authorAvatarUrl,
+                      radius: 18,
+                    ),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: Text(
-                      '@${post.authorUsername}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                    child: InkWell(
+                      onTap: () => context.push(
+                        AppRoutes.publicProfilePath(post.authorId),
+                      ),
+                      child: Text(
+                        '@${post.authorUsername}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
