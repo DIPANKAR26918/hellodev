@@ -79,7 +79,7 @@ void main() {
     await _pumpReady(tester);
 
     await _openDestination(tester, 'inbox');
-    expect(find.text('Good work starts conversations.'), findsOneWidget);
+    expect(find.text('No conversations yet.'), findsOneWidget);
 
     final activityButton = find.byTooltip('Activity');
     expect(activityButton, findsOneWidget);
