@@ -252,8 +252,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     final post = widget.post;
     final isCollab = post.postType == 'collaboration_request';
     final hasResources =
-        (post.repositoryUrl != null &&
-            post.repositoryUrl!.trim().isNotEmpty) ||
+        (post.repositoryUrl != null && post.repositoryUrl!.trim().isNotEmpty) ||
         (post.projectUrl != null && post.projectUrl!.trim().isNotEmpty);
 
     return Container(
@@ -434,7 +433,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 onDoubleTapLike: _liked || _liking ? null : _toggleLike,
               ),
             ),
-          if (hasResources || post.techStack.isNotEmpty || post.topics.isNotEmpty)
+          if (hasResources ||
+              post.techStack.isNotEmpty ||
+              post.topics.isNotEmpty)
             Padding(
               padding: widget.compact
                   ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
@@ -891,7 +892,8 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
                       );
                     }
                     return GestureDetector(
-                      onTap: () => _showImage(context, media.url, media.altText),
+                      onTap: () =>
+                          _showImage(context, media.url, media.altText),
                       onDoubleTap: _triggerDoubleTapLike,
                       child: Image.network(
                         media.url,
