@@ -18,36 +18,67 @@ All user-scoped Supabase requests forward the user's current Supabase access tok
 
 Copy `.env.example` to `.env` and fill in the existing HelloDev Supabase project URL and publishable key. The service loads this local file automatically through `dotenvy`; production hosts should set the same values as protected environment variables. Never add a Supabase secret/service-role key to this service or Flutter.
 
-Run locally from this directory:
+## Run locally
 
-```bash
+From this directory:
+
+```powershell
 cargo run
 ```
 
-The service listens on `http://localhost:8080` by default. Set `CORS_ALLOWED_ORIGINS` to the exact browser origins that host HelloDev. Native Android/iOS requests do not use browser CORS, but the Web build does.
+The service listens on `http://localhost:8080` by default. For local Flutter development:
 
-## Flutter rollout
+- Android emulator: `http://10.0.2.2:8080`.
+- Physical Android phone: use the computer's LAN IP (for example, `http://192.168.1.20:8080`) and keep both devices on the same trusted Wi-Fi network. Allow the port through the computer's firewall.
+- Flutter Web in the same computer's browser: `http://127.0.0.1:8080`.
 
-The Flutter client has an opt-in Rust engine URL so the app remains usable before the service is deployed:
+Example for the Android emulator:
 
-```bash
+```powershell
 flutter run --dart-define=HELLODEV_ENGINE_URL=http://10.0.2.2:8080
 ```
 
-Use `http://127.0.0.1:8080` for a local Flutter Web/browser session and `http://10.0.2.2:8080` for the Android emulator. A physical phone needs the computer's LAN IP. Production must use the deployed HTTPS service URL.
+These addresses are local-development addresses, not public backend URLs. They will not work from a phone outside that local network. Café and public Wi-Fi networks can also isolate connected devices from one another.
 
-When `HELLODEV_ENGINE_URL` is set, the Rust service owns Home/Following/Latest/For You/Reels retrieval and ranking, Stories retrieval/publishing/view tracking, creator search, feed preferences/feedback, post metadata publishing, comments, likes/saves/reposts, follow/topic actions, viewer-state enrichment, and feed delivery telemetry. Flutter only transfers selected media files to private Supabase Storage and passes the resulting user-owned storage paths to Rust for metadata publishing. When it is empty, the existing Dart/Supabase path remains as a rollout fallback until the Rust service is deployed and verified.
+## Deploy a public HTTPS service
+
+The repository root contains a Render Blueprint (`render.yaml`) configured to build this Dockerfile in the Singapore region and check `/health`.
+
+1. In Render, choose **New → Blueprint** and connect the HelloDev repository on `main`.
+2. Supply `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` when prompted. Copy the existing project URL and publishable key from the app's configuration or Supabase Project Settings. Never use a Supabase secret or service-role key.
+3. Deploy. Copy the HTTPS URL shown in the Render dashboard.
+4. Verify that `https://YOUR_SERVICE.onrender.com/health` returns `{"ok":true,"service":"hellodev-engine"}`.
+5. Build Flutter using the deployed URL:
+
+```powershell
+flutter run --dart-define=HELLODEV_ENGINE_URL=https://YOUR_SERVICE.onrender.com
+flutter build apk --release --dart-define=HELLODEV_ENGINE_URL=https://YOUR_SERVICE.onrender.com
+```
+
+Install that new APK. The URL is compiled into the application, so a build that still contains `localhost`, `127.0.0.1` or `10.0.2.2` will continue to depend on the development computer.
+
+The Blueprint selects Render Free to make a demo deployment possible without an always-on hosting commitment. Render Free services spin down after 15 minutes without inbound traffic; the first request after idle can take about a minute to wake the service. Open `/health` before showing the app. Free is for testing/hobby use and is not recommended for a production app. Use an always-on paid instance when reliability and low latency matter.
+
+Set `CORS_ALLOWED_ORIGINS` to the exact origins serving the Flutter Web app. Native Android/iOS requests do not use browser CORS, but Web does. Keep this list narrow.
+
+## Flutter rollout and media flow
+
+The Flutter client has an opt-in Rust engine URL so the app remains usable before the service is deployed. If `HELLODEV_ENGINE_URL` is empty, the app uses the existing direct Dart/Supabase data path.
+
+When configured, the Rust service owns Home/Following/Latest/For You/Reels retrieval and ranking, Stories retrieval/publishing/view tracking, creator search, feed preferences/feedback, post metadata publishing, comments, likes/saves/reposts, follow/topic actions, viewer-state enrichment, and feed delivery telemetry.
+
+Flutter still transfers selected media files directly to private Supabase Storage and passes the resulting user-owned storage paths to Rust for metadata publishing. The Rust API is not the binary upload endpoint; the selected media must first upload successfully to Supabase Storage.
 
 ## Video boundary
 
 Rust prepares authenticated Reels/Story feeds and short-lived private Storage playback URLs. Flutter's `video_player` remains the playback adapter because Android, iOS, and Web use their native/platform media stacks; Rust is not a video decoder and should not try to replace ExoPlayer, AVPlayer, or the browser media element.
 
-The current Supabase project stores the uploaded source files. Adaptive HLS transcoding, thumbnail generation, and a CDN-backed media worker require a separate FFmpeg worker and a deliberate storage/manifest rollout; this API does not pretend those are already configured. That is the next media-pipeline phase, not a safe change to existing published media in this PR.
+The current Supabase project stores the uploaded source files. Adaptive HLS transcoding, thumbnail generation, and a CDN-backed media worker require a separate FFmpeg worker and a deliberate storage/manifest rollout; this API does not pretend those are already configured.
 
 ## Security and operations
 
 - Set HTTPS for any public deployment.
-- Restrict `CORS_ALLOWED_ORIGINS` to the actual Web origins.
 - Keep secrets in the hosting provider's environment settings, not the repository.
-- Use a host with a persistent always-on service for production; a sleeping/free service will add cold-start latency to feed and playback URL requests.
+- Restrict `CORS_ALLOWED_ORIGINS` to the actual Web origins.
+- Use a host with a persistent always-on service for production; a sleeping/free service adds cold-start latency to feed and playback URL requests.
 - The backend never trusts a user ID supplied by the app; it resolves the authenticated user through Supabase Auth.
