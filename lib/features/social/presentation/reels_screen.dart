@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,13 +20,55 @@ class ReelsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReelsScreenState extends ConsumerState<ReelsScreen> {
+  static const _reelsPageSize = 20;
+
   PageController? _pageController;
   int _activeIndex = 0;
+  final List<SocialPost> _additionalReels = <SocialPost>[];
+  int _nextReelOffset = _reelsPageSize;
+  bool _isLoadingMore = false;
+  bool _hasMoreReels = true;
+  bool _loadMoreFailed = false;
 
   @override
   void dispose() {
     _pageController?.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadMoreReels() async {
+    if (_isLoadingMore || !_hasMoreReels) return;
+    final repository = ref.read(socialRepositoryProvider);
+    if (repository == null) return;
+
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreFailed = false;
+    });
+
+    try {
+      final nextPage = await repository.fetchReels(
+        limit: _reelsPageSize,
+        offset: _nextReelOffset,
+      );
+      if (!mounted) return;
+      setState(() {
+        _nextReelOffset += _reelsPageSize;
+        _additionalReels.addAll(nextPage);
+        _hasMoreReels = nextPage.isNotEmpty;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadMoreFailed = true);
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
+  }
+
+  void _handlePageChanged(int index, List<SocialPost> items) {
+    setState(() => _activeIndex = index);
+    if (index >= items.length - 4) {
+      unawaited(_loadMoreReels());
+    }
   }
 
   @override
@@ -41,7 +85,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           description: 'Check your connection and try again.',
           action: () => ref.invalidate(reelsFeedProvider),
         ),
-        data: (items) {
+        data: (firstPage) {
+          final items = <SocialPost>[...firstPage, ..._additionalReels];
           if (items.isEmpty) {
             return _ReelsEmptyState(
               title: 'Your next build could be the first reel.',
@@ -64,12 +109,15 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
             children: [
               PageView.builder(
                 controller: _pageController,
+                allowImplicitScrolling: true,
                 scrollDirection: Axis.vertical,
                 itemCount: items.length,
-                onPageChanged: (index) => setState(() => _activeIndex = index),
+                onPageChanged: (index) => _handlePageChanged(index, items),
                 itemBuilder: (context, index) => _ReelPage(
+                  key: ValueKey(items[index].id),
                   post: items[index],
                   active: index == _activeIndex,
+                  preload: index == _activeIndex + 1,
                 ),
               ),
               Positioned(
@@ -87,6 +135,35 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                   ),
                 ),
               ),
+              if (_isLoadingMore)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 18,
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              if (_loadMoreFailed)
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 12,
+                  child: Center(
+                    child: FilledButton.tonalIcon(
+                      onPressed: _loadMoreReels,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry loading more'),
+                    ),
+                  ),
+                ),
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 17,
                 left: 0,
@@ -111,19 +188,31 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 }
 
 class _ReelPage extends ConsumerStatefulWidget {
-  const _ReelPage({required this.post, required this.active});
+  const _ReelPage({
+    required this.post,
+    required this.active,
+    this.preload = false,
+    super.key,
+  });
 
   final SocialPost post;
   final bool active;
+  final bool preload;
 
   @override
   ConsumerState<_ReelPage> createState() => _ReelPageState();
 }
 
-class _ReelPageState extends ConsumerState<_ReelPage> {
+class _ReelPageState extends ConsumerState<_ReelPage>
+    with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   bool _ready = false;
-  bool _tickerEnabled = true;
+  bool _initializing = false;
+  bool _tickerEnabled = false;
+  bool _lifecycleResumed = true;
+  bool _userPaused = false;
+  int _controllerGeneration = 0;
+  String? _playbackError;
   bool _muted = true;
   bool _liked = false;
   bool _saved = false;
@@ -135,6 +224,8 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   String? _activeCaption;
   bool _captionsEnabled = true;
 
+  bool get _shouldPrepare => widget.active || widget.preload;
+
   SocialMediaItem? get _video {
     for (final media in widget.post.media) {
       if (media.mediaType == SocialMediaType.video) return media;
@@ -145,18 +236,15 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _lifecycleResumed = WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _liked = widget.post.isLiked;
     _saved = widget.post.isSaved;
     _following = widget.post.isFollowing;
     _reposted = widget.post.isReposted;
     _likes = widget.post.likesCount;
     _reposts = widget.post.repostsCount;
-    final media = _video;
-    if (media != null) {
-      _controller = VideoPlayerController.networkUrl(Uri.parse(media.url));
-      _controller!.addListener(_updateActiveCaption);
-      _initialize();
-    }
   }
 
   @override
@@ -165,32 +253,43 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
     final tickerEnabled = TickerMode.valuesOf(context).enabled;
     if (tickerEnabled == _tickerEnabled) return;
     _tickerEnabled = tickerEnabled;
-
-    if (!_tickerEnabled && _ready) {
-      _controller?.pause();
-    } else if (_tickerEnabled && _ready && widget.active) {
-      _controller?.play();
+    if (_tickerEnabled && _shouldPrepare) {
+      if (_controller == null && !_initializing) _initialize();
+    } else if (!_tickerEnabled) {
+      _releaseController();
     }
+    _syncPlayback();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycleResumed = state == AppLifecycleState.resumed;
+    _syncPlayback();
   }
 
   @override
   void didUpdateWidget(covariant _ReelPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.post.id != widget.post.id) {
+    final postChanged = oldWidget.post.id != widget.post.id;
+    if (postChanged) {
       _liked = widget.post.isLiked;
       _saved = widget.post.isSaved;
       _following = widget.post.isFollowing;
       _reposted = widget.post.isReposted;
       _likes = widget.post.likesCount;
       _reposts = widget.post.repostsCount;
+      _releaseController();
     }
-    if (oldWidget.active != widget.active && _ready) {
-      if (widget.active && _tickerEnabled) {
-        _controller?.play();
-      } else {
-        _controller?.pause();
+
+    if (!oldWidget.active && widget.active) _userPaused = false;
+    if (_shouldPrepare) {
+      if (_tickerEnabled && _controller == null && !_initializing) {
+        _initialize();
       }
+    } else {
+      _releaseController();
     }
+    _syncPlayback();
   }
 
   void _updateActiveCaption() {
@@ -209,23 +308,104 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
     setState(() => _activeCaption = nextCaption);
   }
 
+  bool _isCurrentController(
+    VideoPlayerController controller,
+    int generation,
+  ) =>
+      mounted &&
+      generation == _controllerGeneration &&
+      identical(_controller, controller);
+
   Future<void> _initialize() async {
-    try {
-      await _controller!.initialize();
-      await _controller!.setLooping(true);
-      await _controller!.setVolume(_muted ? 0 : 1);
-      if (!mounted) return;
-      setState(() => _ready = true);
-      if (widget.active && _tickerEnabled) await _controller!.play();
-    } catch (_) {
-      if (mounted) setState(() => _ready = false);
+    final media = _video;
+    if (!_shouldPrepare ||
+        !_tickerEnabled ||
+        media == null ||
+        _initializing ||
+        _controller != null) {
+      return;
     }
+
+    final generation = ++_controllerGeneration;
+    final controller = VideoPlayerController.networkUrl(Uri.parse(media.url));
+    _controller = controller;
+    _initializing = true;
+    _playbackError = null;
+    controller.addListener(_updateActiveCaption);
+
+    try {
+      await controller.initialize();
+      if (!_isCurrentController(controller, generation)) {
+        await controller.dispose();
+        return;
+      }
+      await controller.setLooping(true);
+      await controller.setVolume(_muted ? 0 : 1);
+      if (!_isCurrentController(controller, generation)) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _ready = true;
+        _initializing = false;
+        _playbackError = null;
+      });
+      _syncPlayback();
+    } catch (_) {
+      final isCurrent = _isCurrentController(controller, generation);
+      controller.removeListener(_updateActiveCaption);
+      if (isCurrent) {
+        _controller = null;
+        setState(() {
+          _ready = false;
+          _initializing = false;
+          _playbackError = 'This video could not be played.';
+        });
+      }
+      try {
+        await controller.dispose();
+      } catch (_) {
+        // The page may already have released this controller.
+      }
+    }
+  }
+
+  void _releaseController() {
+    final controller = _controller;
+    _controller = null;
+    _controllerGeneration++;
+    _ready = false;
+    _initializing = false;
+    _playbackError = null;
+    _activeCaption = null;
+    if (controller != null) {
+      controller.removeListener(_updateActiveCaption);
+      unawaited(controller.dispose().catchError((Object _) {}));
+    }
+  }
+
+  void _syncPlayback() {
+    final controller = _controller;
+    if (!_ready || controller == null) return;
+    final shouldPlay =
+        widget.active &&
+        _tickerEnabled &&
+        _lifecycleResumed &&
+        !_userPaused;
+    final command = shouldPlay ? controller.play() : controller.pause();
+    unawaited(command.catchError((Object _) {}));
   }
 
   @override
   void dispose() {
-    _controller?.removeListener(_updateActiveCaption);
-    _controller?.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    final controller = _controller;
+    _controller = null;
+    _controllerGeneration++;
+    if (controller != null) {
+      controller.removeListener(_updateActiveCaption);
+      unawaited(controller.dispose().catchError((Object _) {}));
+    }
     super.dispose();
   }
 
@@ -253,14 +433,54 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
                       ),
                     ),
                   )
-                : _video?.thumbnailUrl != null
-                ? Image.network(
-                    _video!.thumbnailUrl!,
-                    fit: BoxFit.cover,
-                    semanticLabel: _video!.altText,
-                  )
-                : const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_video?.thumbnailUrl != null)
+                        Image.network(
+                          _video!.thumbnailUrl!,
+                          fit: BoxFit.cover,
+                          semanticLabel: _video!.altText,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const _ReelVideoPlaceholder(),
+                        )
+                      else
+                        const _ReelVideoPlaceholder(),
+                      if (_initializing)
+                        const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                          ),
+                        ),
+                      if (_playbackError != null)
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.play_circle_outline_rounded,
+                                color: Colors.white,
+                                size: 48,
+                              ),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Video unavailable',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: _initialize,
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Retry'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  side: const BorderSide(color: Colors.white70),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
           ),
         ),
@@ -475,13 +695,11 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
     );
   }
 
-  Future<void> _togglePlayback() async {
-    if (!_ready || _controller == null) return;
-    if (_controller!.value.isPlaying) {
-      await _controller!.pause();
-    } else if (widget.active) {
-      await _controller!.play();
-    }
+  void _togglePlayback() {
+    final controller = _controller;
+    if (!_ready || controller == null || !widget.active) return;
+    _userPaused = controller.value.isPlaying;
+    _syncPlayback();
     if (mounted) setState(() {});
   }
 
@@ -570,8 +788,27 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
       backgroundColor: Colors.transparent,
       builder: (context) => CommentsSheet(postId: widget.post.id),
     );
+    if (!mounted) return;
     ref.invalidate(reelsFeedProvider);
     ref.invalidate(popularReelsProvider);
+  }
+}
+
+class _ReelVideoPlaceholder extends StatelessWidget {
+  const _ReelVideoPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Color(0xFF10141E),
+      child: Center(
+        child: Icon(
+          Icons.play_circle_outline_rounded,
+          color: Colors.white54,
+          size: 58,
+        ),
+      ),
+    );
   }
 }
 
