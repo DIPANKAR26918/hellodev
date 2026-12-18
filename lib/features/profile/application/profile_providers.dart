@@ -15,3 +15,16 @@ final currentDeveloperProfileProvider = FutureProvider<DeveloperProfile?>((
   final repository = ref.watch(profileRepositoryProvider);
   return repository?.fetchCurrentProfile();
 });
+
+final currentDeveloperProfileStatsProvider =
+    FutureProvider<DeveloperProfileStats>((ref) async {
+      final repository = ref.watch(profileRepositoryProvider);
+      if (repository == null) {
+        return const DeveloperProfileStats(
+          posts: 0,
+          followers: 0,
+          following: 0,
+        );
+      }
+      return repository.fetchProfileStats();
+    });
