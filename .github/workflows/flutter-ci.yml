@@ -42,16 +42,6 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Diagnose formatter differences
-        run: |
-          for file in lib/features/feed/presentation/feed_screen.dart lib/features/social/data/social_repository.dart lib/features/social/presentation/social_widgets.dart; do
-            cp "$file" /tmp/before.dart
-            dart format "$file" >/dev/null
-            echo "FORMAT_DIFF:$file"
-            diff -u /tmp/before.dart "$file" || true
-            cp /tmp/before.dart "$file"
-          done
-
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
