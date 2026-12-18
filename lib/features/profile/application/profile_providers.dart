@@ -28,3 +28,25 @@ final currentDeveloperProfileStatsProvider =
       }
       return repository.fetchProfileStats();
     });
+
+final publicDeveloperProfileProvider =
+    FutureProvider.family<DeveloperProfile?, String>((ref, profileId) async {
+      final repository = ref.watch(profileRepositoryProvider);
+      return repository?.fetchProfile(profileId);
+    });
+
+final publicDeveloperProfileStatsProvider =
+    FutureProvider.family<DeveloperProfileStats, String>((
+      ref,
+      profileId,
+    ) async {
+      final repository = ref.watch(profileRepositoryProvider);
+      if (repository == null) {
+        return const DeveloperProfileStats(
+          posts: 0,
+          followers: 0,
+          following: 0,
+        );
+      }
+      return repository.fetchVisibleProfileStats(profileId);
+    });

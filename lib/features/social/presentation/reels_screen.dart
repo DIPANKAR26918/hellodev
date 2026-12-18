@@ -123,6 +123,7 @@ class _ReelPage extends ConsumerStatefulWidget {
 class _ReelPageState extends ConsumerState<_ReelPage> {
   VideoPlayerController? _controller;
   bool _ready = false;
+  bool _tickerEnabled = true;
   bool _muted = true;
   bool _liked = false;
   bool _saved = false;
@@ -159,6 +160,20 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (tickerEnabled == _tickerEnabled) return;
+    _tickerEnabled = tickerEnabled;
+
+    if (!_tickerEnabled && _ready) {
+      _controller?.pause();
+    } else if (_tickerEnabled && _ready && widget.active) {
+      _controller?.play();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant _ReelPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.post.id != widget.post.id) {
@@ -170,7 +185,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
       _reposts = widget.post.repostsCount;
     }
     if (oldWidget.active != widget.active && _ready) {
-      if (widget.active) {
+      if (widget.active && _tickerEnabled) {
         _controller?.play();
       } else {
         _controller?.pause();
@@ -201,7 +216,7 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
       await _controller!.setVolume(_muted ? 0 : 1);
       if (!mounted) return;
       setState(() => _ready = true);
-      if (widget.active) await _controller!.play();
+      if (widget.active && _tickerEnabled) await _controller!.play();
     } catch (_) {
       if (mounted) setState(() => _ready = false);
     }
@@ -368,20 +383,30 @@ class _ReelPageState extends ConsumerState<_ReelPage> {
             children: [
               Row(
                 children: [
-                  AuthorAvatar(
-                    name: post.authorDisplayName,
-                    imageUrl: post.authorAvatarUrl,
-                    radius: 18,
+                  GestureDetector(
+                    onTap: () => context.push(
+                      AppRoutes.publicProfilePath(post.authorId),
+                    ),
+                    child: AuthorAvatar(
+                      name: post.authorDisplayName,
+                      imageUrl: post.authorAvatarUrl,
+                      radius: 18,
+                    ),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: Text(
-                      '@${post.authorUsername}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                    child: InkWell(
+                      onTap: () => context.push(
+                        AppRoutes.publicProfilePath(post.authorId),
+                      ),
+                      child: Text(
+                        '@${post.authorUsername}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
