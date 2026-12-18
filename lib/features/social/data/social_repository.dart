@@ -407,10 +407,6 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchLatestPosts({int limit = 30}) async {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(mode: 'latest', limit: limit);
-    }
     final posts = await fetchPosts(limit: limit);
     await _recordFeedDelivery(
       posts,
@@ -421,10 +417,6 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchFollowingPosts({int limit = 30}) async {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(mode: 'following', limit: limit);
-    }
     final posts = await fetchPosts(followingOnly: true, limit: limit);
     await _recordFeedDelivery(
       posts,
@@ -545,15 +537,6 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchReels({bool popular = false}) {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(
-        mode: 'reels',
-        format: 'reel',
-        popular: popular,
-        limit: 40,
-      );
-    }
     return fetchPosts(format: 'reel', popular: popular, limit: 40);
   }
 
@@ -596,41 +579,48 @@ class SocialRepository {
         .map((row) => row['story_id'] as String)
         .toSet();
 
-    final stories = await Future.wait(
+    final hydratedStories = await Future.wait(
       rows.map((rawRow) async {
-        final row = Map<String, dynamic>.from(rawRow);
-        final authorValue = row['author'];
-        final author = authorValue is Map
-            ? Map<String, dynamic>.from(authorValue)
-            : const <String, dynamic>{};
-        final path = row['storage_path'] as String;
+        try {
+          final row = Map<String, dynamic>.from(rawRow);
+          final authorValue = row['author'];
+          final author = authorValue is Map
+              ? Map<String, dynamic>.from(authorValue)
+              : const <String, dynamic>{};
+          final path = row['storage_path'] as String;
 
-        return SocialStory(
-          id: row['id'] as String,
-          authorId: row['author_id'] as String,
-          authorUsername: author['username'] as String? ?? 'developer',
-          authorDisplayName: author['display_name'] as String? ?? 'Developer',
-          authorAvatarUrl: author['avatar_url'] as String?,
-          mediaType: row['media_type'] == 'video'
-              ? SocialMediaType.video
-              : SocialMediaType.image,
-          mediaUrl: await _signedUrl(path),
-          caption: row['caption'] as String? ?? '',
-          createdAt:
-              DateTime.tryParse(
-                row['created_at'] as String? ?? '',
-              )?.toLocal() ??
-              DateTime.now(),
-          expiresAt:
-              DateTime.tryParse(
-                row['expires_at'] as String? ?? '',
-              )?.toLocal() ??
-              DateTime.now(),
-          isViewed: viewedIds.contains(row['id']),
-        );
+          return SocialStory(
+            id: row['id'] as String,
+            authorId: row['author_id'] as String,
+            authorUsername: author['username'] as String? ?? 'developer',
+            authorDisplayName: author['display_name'] as String? ?? 'Developer',
+            authorAvatarUrl: author['avatar_url'] as String?,
+            mediaType: row['media_type'] == 'video'
+                ? SocialMediaType.video
+                : SocialMediaType.image,
+            mediaUrl: await _signedUrl(path),
+            caption: row['caption'] as String? ?? '',
+            createdAt:
+                DateTime.tryParse(
+                  row['created_at'] as String? ?? '',
+                )?.toLocal() ??
+                DateTime.now(),
+            expiresAt:
+                DateTime.tryParse(
+                  row['expires_at'] as String? ?? '',
+                )?.toLocal() ??
+                DateTime.now(),
+            isViewed: viewedIds.contains(row['id']),
+          );
+        } catch (error) {
+          // One unavailable Story asset should not hide the rest of the rail.
+          debugPrint('Skipping unavailable Story media: $error');
+          return null;
+        }
       }),
     );
-    stories.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final stories = hydratedStories.whereType<SocialStory>().toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return stories;
   }
 
