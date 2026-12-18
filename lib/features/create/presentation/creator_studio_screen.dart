@@ -32,21 +32,16 @@ class CreatorStudioScreen extends ConsumerWidget {
                           children: [
                             Text(
                               'Creator Studio',
-                              style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w900),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Prepare, schedule and understand your work.',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ],
                         ),
                       ),
-                      FilledButton.icon(
+                      IconButton.filledTonal(
+                        tooltip: 'Create',
                         onPressed: () => context.go(AppRoutes.create),
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('Create'),
                       ),
                     ],
                   ),
@@ -73,7 +68,7 @@ class CreatorStudioScreen extends ConsumerWidget {
                               .toList(),
                           emptyTitle: 'Nothing saved yet.',
                           emptyBody:
-                              'Save unfinished posts here and return when ready.',
+                              'Your saved work appears here.',
                         ),
                       ),
                       drafts.when(
@@ -92,7 +87,7 @@ class CreatorStudioScreen extends ConsumerWidget {
                               .toList(),
                           emptyTitle: 'No scheduled posts.',
                           emptyBody:
-                              'Choose a future date and time when planning a post.',
+                              'Scheduled work appears here.',
                         ),
                       ),
                       analytics.when(
@@ -266,12 +261,6 @@ class _Insights extends StatelessWidget {
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 5),
-        Text(
-          'Based on real published posts and recorded engagement. Views and impressions are not currently tracked.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 10,
@@ -347,7 +336,7 @@ class _Insights extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Daily activity combines posts, likes, comments and reposts. It is not an impression count.',
+          'Activity combines posts, likes, comments and reposts.',
           style: Theme.of(
             context,
           ).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
