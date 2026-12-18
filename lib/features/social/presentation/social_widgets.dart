@@ -482,7 +482,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
               post.techStack.isNotEmpty ||
               post.topics.isNotEmpty)
             Padding(
-              padding: widget.compact
+              padding: feedStyle
+                  ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+                  : widget.compact
                   ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
                   : const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Column(
