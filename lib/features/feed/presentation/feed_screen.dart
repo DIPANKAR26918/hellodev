@@ -73,7 +73,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   ),
                   child: stories.when(
                     loading: () => const _StoryStripSkeleton(),
-                    error: (error, stackTrace) => const SizedBox(height: 8),
+                    error: (error, stackTrace) =>
+                        _StoryStripError(onRetry: _retryStories),
                     data: (items) => StoriesStrip(stories: items),
                   ),
                 ),
@@ -194,22 +195,34 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
   }
 
-  void _retryFeed(String mode) {
-    switch (mode) {
-      case 'latest':
-        ref.invalidate(latestFeedProvider);
-        break;
-      case 'following':
-        ref.invalidate(homeFeedProvider(true));
-        break;
-      default:
-        ref.invalidate(recommendedFeedProvider);
-        break;
+  Future<void> _retryStories() async {
+    try {
+      await ref.refresh(storiesProvider.future);
+    } catch (_) {
+      // Keep the inline retry state visible when the request still fails.
+    }
+  }
+
+  Future<List<SocialPost>> _refreshFeedForMode(String mode) {
+    return switch (mode) {
+      'latest' => ref.refresh(latestFeedProvider.future),
+      'following' => ref.refresh(homeFeedProvider(true).future),
+      _ => ref.refresh(recommendedFeedProvider.future),
+    };
+  }
+
+  Future<void> _retryFeed(String mode) async {
+    try {
+      await Future.wait<Object?>([
+        ref.refresh(storiesProvider.future),
+        _refreshFeedForMode(mode),
+      ]);
+    } catch (_) {
+      // Each failed provider keeps its own retry state on screen.
     }
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(storiesProvider);
     final mode =
         _selectedFeedMode ??
         ref
@@ -220,28 +233,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               error: (error, stackTrace) => 'recommended',
             );
 
-    switch (mode) {
-      case 'latest':
-        ref.invalidate(latestFeedProvider);
-        await Future.wait([
-          ref.read(storiesProvider.future),
-          ref.read(latestFeedProvider.future),
-        ]);
-        break;
-      case 'following':
-        ref.invalidate(homeFeedProvider(true));
-        await Future.wait([
-          ref.read(storiesProvider.future),
-          ref.read(homeFeedProvider(true).future),
-        ]);
-        break;
-      default:
-        ref.invalidate(recommendedFeedProvider);
-        await Future.wait([
-          ref.read(storiesProvider.future),
-          ref.read(recommendedFeedProvider.future),
-        ]);
-        break;
+    try {
+      await Future.wait<Object?>([
+        ref.refresh(storiesProvider.future),
+        _refreshFeedForMode(mode),
+      ]);
+    } catch (_) {
+      // A failed section shows its own retry action without breaking refresh.
     }
   }
 }
@@ -388,14 +386,19 @@ class _FilterTypePill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
             color: selected
-                ? colors.onSurface
-                : colors.surfaceContainerHighest.withValues(alpha: 0.45),
+                ? colors.primary
+                : colors.surfaceContainerHighest.withValues(alpha: 0.38),
+            border: Border.all(
+              color: selected
+                  ? colors.primary
+                  : colors.outlineVariant.withValues(alpha: 0.7),
+            ),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: selected ? colors.surface : colors.onSurfaceVariant,
+              color: selected ? colors.onPrimary : colors.onSurfaceVariant,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               fontSize: 11.5,
             ),
@@ -451,6 +454,63 @@ class _ModeTab extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoryStripError extends StatelessWidget {
+  const _StoryStripError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 102,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(
+              Icons.cloud_off_rounded,
+              color: colors.onSurfaceVariant,
+              size: 21,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Stories unavailable',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Check your connection and retry.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: const Text('Retry'),
+            ),
+          ],
         ),
       ),
     );
