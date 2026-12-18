@@ -42,11 +42,10 @@ class NotificationsScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         'Activity',
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        ),
                       ),
                     ),
                     IconButton(
