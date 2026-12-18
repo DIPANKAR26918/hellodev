@@ -214,12 +214,14 @@ class SocialPostCard extends ConsumerStatefulWidget {
     required this.post,
     required this.isOwnPost,
     this.compact = false,
+    this.feedStyle = false,
     super.key,
   });
 
   final SocialPost post;
   final bool isOwnPost;
   final bool compact;
+  final bool feedStyle;
 
   @override
   ConsumerState<SocialPostCard> createState() => _SocialPostCardState();
@@ -268,27 +270,45 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     final colors = theme.colorScheme;
     final post = widget.post;
     final isCollab = post.postType == 'collaboration_request';
+    final feedStyle = widget.feedStyle;
     final hasResources =
         (post.repositoryUrl != null && post.repositoryUrl!.trim().isNotEmpty) ||
         (post.projectUrl != null && post.projectUrl!.trim().isNotEmpty);
 
     return Container(
-      margin: EdgeInsets.only(bottom: widget.compact ? 12 : 16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(
-          color: isCollab
-              ? colors.primary.withValues(alpha: 0.28)
-              : colors.outlineVariant.withValues(alpha: 0.48),
-        ),
-        borderRadius: BorderRadius.circular(widget.compact ? 16 : 18),
+      margin: EdgeInsets.only(
+        bottom: feedStyle
+            ? 0
+            : widget.compact
+            ? 12
+            : 16,
       ),
-      clipBehavior: Clip.antiAlias,
+      decoration: feedStyle
+          ? BoxDecoration(
+              color: colors.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.outlineVariant.withValues(alpha: 0.62),
+                ),
+              ),
+            )
+          : BoxDecoration(
+              color: colors.surface,
+              border: Border.all(
+                color: isCollab
+                    ? colors.primary.withValues(alpha: 0.28)
+                    : colors.outlineVariant.withValues(alpha: 0.48),
+              ),
+              borderRadius: BorderRadius.circular(widget.compact ? 16 : 18),
+            ),
+      clipBehavior: feedStyle ? Clip.none : Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: widget.compact
+            padding: feedStyle
+                ? const EdgeInsets.fromLTRB(16, 15, 8, 10)
+                : widget.compact
                 ? const EdgeInsets.fromLTRB(14, 12, 6, 8)
                 : const EdgeInsets.fromLTRB(16, 14, 8, 10),
             child: Row(
@@ -296,7 +316,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 AuthorAvatar(
                   name: post.authorDisplayName,
                   imageUrl: post.authorAvatarUrl,
-                  radius: widget.compact ? 18 : 19,
+                  radius: feedStyle
+                      ? 21
+                      : widget.compact
+                      ? 18
+                      : 19,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -389,21 +413,32 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
           ),
           if (post.title != null && post.title!.trim().isNotEmpty)
             Padding(
-              padding: widget.compact
+              padding: feedStyle
+                  ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+                  : widget.compact
                   ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
                   : const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Text(
                 post.title!,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  height: 1.25,
-                ),
+                style: feedStyle
+                    ? theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                        height: 1.22,
+                      )
+                    : theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        height: 1.25,
+                      ),
               ),
             ),
           if (post.caption.trim().isNotEmpty)
             Padding(
-              padding: widget.compact
+              padding: feedStyle
+                  ? const EdgeInsets.fromLTRB(16, 0, 16, 13)
+                  : widget.compact
                   ? const EdgeInsets.fromLTRB(14, 0, 14, 10)
                   : const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Column(
@@ -417,7 +452,11 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                         : TextOverflow.visible,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       height: 1.46,
-                      fontSize: widget.compact ? 14 : 14.5,
+                      fontSize: feedStyle
+                          ? 14.5
+                          : widget.compact
+                          ? 14
+                          : 14.5,
                       color: colors.onSurface.withValues(alpha: 0.92),
                     ),
                   ),
@@ -437,14 +476,17 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
             ),
           if (post.media.isNotEmpty)
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                widget.compact ? 14 : 16,
-                0,
-                widget.compact ? 14 : 16,
-                10,
-              ),
+              padding: feedStyle
+                  ? const EdgeInsets.fromLTRB(0, 0, 0, 12)
+                  : EdgeInsets.fromLTRB(
+                      widget.compact ? 14 : 16,
+                      0,
+                      widget.compact ? 14 : 16,
+                      10,
+                    ),
               child: _PostMediaGallery(
                 media: post.media,
+                edgeToEdge: feedStyle,
                 onOpenVideo: () =>
                     context.push('${AppRoutes.reels}?postId=${post.id}'),
                 onDoubleTapLike: _liked || _liking ? null : _toggleLike,
@@ -454,7 +496,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
               post.techStack.isNotEmpty ||
               post.topics.isNotEmpty)
             Padding(
-              padding: widget.compact
+              padding: feedStyle
+                  ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+                  : widget.compact
                   ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
                   : const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Column(
@@ -502,7 +546,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
               ),
             ),
           Padding(
-            padding: widget.compact
+            padding: feedStyle
+                ? const EdgeInsets.fromLTRB(12, 3, 12, 9)
+                : widget.compact
                 ? const EdgeInsets.fromLTRB(10, 4, 10, 8)
                 : const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(
@@ -847,11 +893,13 @@ class _PostMediaGallery extends StatefulWidget {
     required this.media,
     required this.onOpenVideo,
     this.onDoubleTapLike,
+    this.edgeToEdge = false,
   });
 
   final List<SocialMediaItem> media;
   final VoidCallback onOpenVideo;
   final VoidCallback? onDoubleTapLike;
+  final bool edgeToEdge;
 
   @override
   State<_PostMediaGallery> createState() => _PostMediaGalleryState();
@@ -886,10 +934,12 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
       children: [
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colors.outlineVariant.withValues(alpha: 0.45),
-            ),
+            borderRadius: BorderRadius.circular(widget.edgeToEdge ? 0 : 12),
+            border: widget.edgeToEdge
+                ? null
+                : Border.all(
+                    color: colors.outlineVariant.withValues(alpha: 0.45),
+                  ),
           ),
           clipBehavior: Clip.antiAlias,
           child: AspectRatio(
