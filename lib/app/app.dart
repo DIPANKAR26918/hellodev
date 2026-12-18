@@ -17,6 +17,12 @@ class HelloDevApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
+      // Keep typography consistent even for widgets that do not explicitly
+      // read a Material text style. The Lato font is bundled with the app.
+      builder: (context, child) => DefaultTextStyle.merge(
+        style: const TextStyle(fontFamily: AppTheme.fontFamily),
+        child: child ?? const SizedBox.shrink(),
+      ),
       routerConfig: router,
     );
   }
