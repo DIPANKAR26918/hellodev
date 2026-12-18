@@ -388,9 +388,8 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   ),
                   if (widget.compact && post.caption.length > 150)
                     TextButton(
-                      onPressed: () => setState(
-                        () => _captionExpanded = !_captionExpanded,
-                      ),
+                      onPressed: () =>
+                          setState(() => _captionExpanded = !_captionExpanded),
                       style: TextButton.styleFrom(
                         minimumSize: Size.zero,
                         padding: const EdgeInsets.only(top: 4),
@@ -408,9 +407,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 spacing: 9,
                 runSpacing: 4,
                 children: [
-                  for (final topic in post.topics.take(
-                    widget.compact ? 2 : 3,
-                  ))
+                  for (final topic in post.topics.take(widget.compact ? 2 : 3))
                     Text(
                       '#$topic',
                       style: theme.textTheme.labelSmall?.copyWith(
