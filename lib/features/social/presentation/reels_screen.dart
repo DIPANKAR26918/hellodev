@@ -337,7 +337,9 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   }
 
   void _updateActiveCaption() {
-    final positionMs = _controller?.value.position.inMilliseconds ?? 0;
+    final playerValue = _controller?.value;
+    if (playerValue == null) return;
+    final positionMs = playerValue.position.inMilliseconds;
     String? nextCaption;
     for (final cue
         in _captionsEnabled
@@ -348,8 +350,18 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         break;
       }
     }
-    if (!mounted || nextCaption == _activeCaption) return;
-    setState(() => _activeCaption = nextCaption);
+    final nextPlaybackError = playerValue.hasError
+        ? 'Connection interrupted. Reconnect and retry.'
+        : _playbackError;
+    if (!mounted ||
+        (nextCaption == _activeCaption &&
+            nextPlaybackError == _playbackError)) {
+      return;
+    }
+    setState(() {
+      _activeCaption = nextCaption;
+      _playbackError = nextPlaybackError;
+    });
   }
 
   bool _isCurrentController(
@@ -442,6 +454,11 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         }
       }
     }
+  }
+
+  void _retryPlayback() {
+    _releaseController();
+    unawaited(_initialize());
   }
 
   void _releaseController() {
@@ -543,7 +560,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                               ),
                               const SizedBox(height: 10),
                               OutlinedButton.icon(
-                                onPressed: _initialize,
+                                onPressed: _retryPlayback,
                                 icon: const Icon(Icons.refresh_rounded),
                                 label: const Text('Retry'),
                                 style: OutlinedButton.styleFrom(
@@ -558,6 +575,56 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                   ),
           ),
         ),
+        if (_ready && _playbackError != null)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black54,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      color: Colors.white,
+                      size: 42,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Connection interrupted',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Reconnect to continue from the cached video data.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _retryPlayback,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white70),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (_ready && _controller?.value.isBuffering == true && _playbackError == null)
+          const Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              color: Colors.white,
+            ),
+          ),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
