@@ -20,6 +20,65 @@ class ProfileRepository {
     return row == null ? null : DeveloperProfile.fromMap(row);
   }
 
+  Future<DeveloperProfileStats> fetchProfileStats() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      return const DeveloperProfileStats(posts: 0, followers: 0, following: 0);
+    }
+
+    final values = await Future.wait<int>([
+      _countPosts(userId),
+      _countFollows(userId, ownerColumn: 'following_id'),
+      _countFollows(userId, ownerColumn: 'follower_id'),
+    ]);
+
+    return DeveloperProfileStats(
+      posts: values[0],
+      followers: values[1],
+      following: values[2],
+    );
+  }
+
+  Future<int> _countFollows(
+    String userId, {
+    required String ownerColumn,
+  }) async {
+    const pageSize = 1000;
+    var offset = 0;
+    var total = 0;
+
+    while (true) {
+      final rows = await _client
+          .from('follows')
+          .select(ownerColumn)
+          .eq(ownerColumn, userId)
+          .eq('status', 'accepted')
+          .order('created_at')
+          .range(offset, offset + pageSize - 1);
+      total += rows.length;
+      if (rows.length < pageSize) return total;
+      offset += pageSize;
+    }
+  }
+
+  Future<int> _countPosts(String userId) async {
+    const pageSize = 1000;
+    var offset = 0;
+    var total = 0;
+
+    while (true) {
+      final rows = await _client
+          .from('posts')
+          .select('id')
+          .eq('author_id', userId)
+          .order('created_at')
+          .range(offset, offset + pageSize - 1);
+      total += rows.length;
+      if (rows.length < pageSize) return total;
+      offset += pageSize;
+    }
+  }
+
   Future<bool> isUsernameAvailable(String username) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return false;
