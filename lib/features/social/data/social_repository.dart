@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tusc/tusc.dart';
 
@@ -162,7 +162,7 @@ class SocialRepository {
         userColumn: 'user_id',
         userId: userId,
         postIds: postIds,
-      ).catchError((error) {
+      ).catchError((Object error) {
         debugPrint('Could not load like state for the feed: $error');
         return <String>{};
       }),
@@ -172,7 +172,7 @@ class SocialRepository {
         userColumn: 'user_id',
         userId: userId,
         postIds: postIds,
-      ).catchError((error) {
+      ).catchError((Object error) {
         debugPrint('Could not load save state for the feed: $error');
         return <String>{};
       }),
@@ -182,7 +182,7 @@ class SocialRepository {
         userColumn: 'user_id',
         userId: userId,
         postIds: postIds,
-      ).catchError((error) {
+      ).catchError((Object error) {
         debugPrint('Could not load repost state for the feed: $error');
         return <String>{};
       }),
