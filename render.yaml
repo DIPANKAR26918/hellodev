@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hellodev-engine
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend/hellodev-engine
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
