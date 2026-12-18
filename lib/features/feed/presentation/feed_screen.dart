@@ -19,6 +19,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final stories = ref.watch(storiesProvider);
     final preferences = ref.watch(feedPreferencesProvider);
     final savedMode = preferences.when(
@@ -35,6 +36,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
 
     return RefreshIndicator(
+      color: colors.primary,
       onRefresh: _refresh,
       child: Center(
         child: ConstrainedBox(
@@ -43,21 +45,25 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: stories.when(
-                  loading: () => const SizedBox(
-                    height: 112,
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: colors.outlineVariant.withValues(alpha: 0.7),
+                      ),
                     ),
                   ),
-                  error: (error, stackTrace) => const SizedBox.shrink(),
-                  data: (items) => Padding(
-                    padding: const EdgeInsets.only(top: 8, bottom: 7),
-                    child: StoriesStrip(stories: items),
+                  child: stories.when(
+                    loading: () => const _StoryStripSkeleton(),
+                    error: (error, stackTrace) => const SizedBox(height: 8),
+                    data: (items) => Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 2),
+                      child: StoriesStrip(stories: items),
+                    ),
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: Divider(height: 1)),
               SliverToBoxAdapter(
                 child: _FeedModeSelector(
                   selectedMode: feedMode,
@@ -66,15 +72,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
               ),
               posts.when(
-                loading: () => const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
+                loading: () => SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const _FeedPostSkeleton(),
+                      const _FeedPostSkeleton(),
+                    ]),
+                  ),
                 ),
                 error: (error, stackTrace) => SliverToBoxAdapter(
                   child: _FeedStateMessage(
-                    icon: Icons.cloud_off_rounded,
-                    title: "Couldn't load the feed",
-                    message: 'Pull down to retry.',
+                    icon: Icons.wifi_off_rounded,
+                    title: "Couldn't load posts",
+                    message: 'Pull to retry.',
                     actionLabel: 'Retry',
                     onAction: () => _retryFeed(feedMode),
                   ),
@@ -82,14 +93,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 data: (items) {
                   if (items.isEmpty) {
                     final message = switch (feedMode) {
-                      'following' => 'Follow developers to see their work.',
-                      'latest' => 'New posts will appear here.',
-                      _ => 'Discover developers and projects.',
+                      'following' => 'Follow builders to fill your feed.',
+                      'latest' => 'Fresh posts will show up here.',
+                      _ => 'Find people building things.',
                     };
                     return SliverToBoxAdapter(
                       child: _FeedStateMessage(
-                        icon: Icons.code_rounded,
-                        title: 'No posts yet',
+                        icon: Icons.explore_outlined,
+                        title: 'A little quiet here',
                         message: message,
                         actionLabel: 'Explore',
                         onAction: () => context.go(AppRoutes.explore),
@@ -98,13 +109,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 24),
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final post = items[index];
                         return SocialPostCard(
                           post: post,
                           isOwnPost: post.authorId == currentUserId,
+                          compact: true,
                         );
                       }, childCount: items.length),
                     ),
@@ -125,7 +137,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save your feed preference.')),
+        const SnackBar(content: Text('Could not save feed preference.')),
       );
     }
   }
@@ -195,8 +207,18 @@ class _FeedModeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      color: colors.surface,
       padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -225,6 +247,7 @@ class _FeedModeSelector extends StatelessWidget {
             onPressed: onExplore,
             icon: const Icon(Icons.search_rounded),
             visualDensity: VisualDensity.compact,
+            color: colors.onSurfaceVariant,
           ),
         ],
       ),
@@ -247,31 +270,154 @@ class _ModeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: 48,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                height: 2.5,
+                width: selected ? 34 : 12,
+                decoration: BoxDecoration(
+                  color: selected ? colors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoryStripSkeleton extends StatelessWidget {
+  const _StoryStripSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final skeleton = Theme.of(context).colorScheme.surfaceContainerHighest;
+
+    return SizedBox(
+      height: 104,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        scrollDirection: Axis.horizontal,
+        itemCount: 5,
+        separatorBuilder: (context, index) => const SizedBox(width: 14),
+        itemBuilder: (context, index) => Column(
           children: [
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: selected ? colors.primary : colors.onSurfaceVariant,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: skeleton,
+                shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             Container(
-              height: 2,
-              width: 38,
+              width: 42,
+              height: 7,
               decoration: BoxDecoration(
-                color: selected ? colors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
+                color: skeleton,
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FeedPostSkeleton extends StatelessWidget {
+  const _FeedPostSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final skeleton = colors.surfaceContainerHighest;
+
+    Widget line(double width, double height) {
+      return Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: skeleton,
+          borderRadius: BorderRadius.circular(8),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: skeleton,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [line(112, 10), const SizedBox(height: 7), line(76, 8)],
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          line(148, 11),
+          const SizedBox(height: 10),
+          line(double.infinity, 8),
+          const SizedBox(height: 7),
+          line(220, 8),
+          const SizedBox(height: 17),
+          Container(
+            height: 150,
+            decoration: BoxDecoration(
+              color: skeleton,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              line(40, 9),
+              const SizedBox(width: 22),
+              line(36, 9),
+              const SizedBox(width: 22),
+              line(35, 9),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -297,28 +443,36 @@ class _FeedStateMessage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 54),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 38, color: colors.primary),
-          const SizedBox(height: 12),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(icon, size: 25, color: colors.primary),
+          ),
+          const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextButton.icon(
             onPressed: onAction,
             icon: Icon(
