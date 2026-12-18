@@ -100,16 +100,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(12, 9, 12, 24),
                     sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final post = items[index];
-                          return SocialPostCard(
-                            post: post,
-                            isOwnPost: post.authorId == currentUserId,
-                          );
-                        },
-                        childCount: items.length,
-                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final post = items[index];
+                        return SocialPostCard(
+                          post: post,
+                          isOwnPost: post.authorId == currentUserId,
+                        );
+                      }, childCount: items.length),
                     ),
                   );
                 },
@@ -309,17 +306,17 @@ class _FeedStateMessage extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 10),
           TextButton.icon(
