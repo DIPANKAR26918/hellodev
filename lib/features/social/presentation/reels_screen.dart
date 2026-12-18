@@ -9,9 +9,10 @@ import '../domain/social_models.dart';
 import 'social_widgets.dart';
 
 class ReelsScreen extends ConsumerStatefulWidget {
-  const ReelsScreen({this.initialPostId, super.key});
+  const ReelsScreen({this.initialPostId, this.isActive = true, super.key});
 
   final String? initialPostId;
+  final bool isActive;
 
   @override
   ConsumerState<ReelsScreen> createState() => _ReelsScreenState();
@@ -69,7 +70,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                 onPageChanged: (index) => setState(() => _activeIndex = index),
                 itemBuilder: (context, index) => _ReelPage(
                   post: items[index],
-                  active: index == _activeIndex,
+                  active: widget.isActive && index == _activeIndex,
                 ),
               ),
               Positioned(
