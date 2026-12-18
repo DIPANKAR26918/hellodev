@@ -438,7 +438,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Share post',
+                  tooltip: 'Copy post reference',
                   visualDensity: VisualDensity.compact,
                   onPressed: _copyReference,
                   icon: Icon(
