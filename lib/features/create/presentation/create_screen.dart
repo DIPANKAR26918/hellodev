@@ -277,12 +277,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       ? 'Add a story caption'
                       : 'Write a caption or build update',
                   hintText: switch (_mode) {
-                    _CreateMode.post =>
-                      'Share what you built or learned.',
-                    _CreateMode.reel =>
-                      'What should people notice?',
-                    _CreateMode.story =>
-                      'A quick update.',
+                    _CreateMode.post => 'Share what you built or learned.',
+                    _CreateMode.reel => 'What should people notice?',
+                    _CreateMode.story => 'A quick update.',
                   },
                   alignLabelWithHint: true,
                 ),
