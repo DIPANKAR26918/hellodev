@@ -284,14 +284,21 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   ),
                 ),
                 if (!widget.isOwnPost)
-                  TextButton(
-                    onPressed: _followingBusy ? null : _follow,
-                    style: TextButton.styleFrom(
+                  Tooltip(
+                    message:
+                        _followState ?? (_following ? 'Following' : 'Follow'),
+                    child: IconButton(
                       visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: Text(
-                      _followState ?? (_following ? 'Following' : 'Follow'),
+                      onPressed: _followingBusy ? null : _follow,
+                      icon: Icon(
+                        _following
+                            ? Icons.check_rounded
+                            : Icons.person_add_alt_1_rounded,
+                        color: _following
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                        size: 20,
+                      ),
                     ),
                   ),
                 PopupMenuButton<String>(
@@ -360,19 +367,23 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
               child: Wrap(
-                spacing: 6,
-                runSpacing: 5,
+                spacing: 9,
+                runSpacing: 4,
                 children: [
-                  for (final topic in post.topics)
-                    Chip(
-                      label: Text(topic),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: EdgeInsets.zero,
-                      side: BorderSide.none,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.primaryContainer,
+                  for (final topic in post.topics.take(3))
+                    Text(
+                      '#$topic',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (post.topics.length > 3)
+                    Text(
+                      '+${post.topics.length - 3}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
@@ -384,36 +395,39 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   context.push('${AppRoutes.reels}?postId=${post.id}'),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(13, 9, 13, 12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Row(
               children: [
                 _EngagementButton(
                   icon: _liked
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
-                  label: _likes == 0 ? 'Like' : _formatCount(_likes),
+                  label: _likes == 0 ? '' : _formatCount(_likes),
+                  tooltip: _liked ? 'Unlike' : 'Like',
                   active: _liked,
                   activeColor: const Color(0xFFE84A72),
                   onTap: _liking ? null : _toggleLike,
                 ),
-                const SizedBox(width: 19),
+                const SizedBox(width: 22),
                 _EngagementButton(
                   icon: Icons.mode_comment_outlined,
                   label: post.commentsCount == 0
-                      ? 'Comment'
+                      ? ''
                       : _formatCount(post.commentsCount),
+                  tooltip: 'Comments',
                   onTap: _openComments,
                 ),
-                const SizedBox(width: 19),
+                const SizedBox(width: 22),
                 _EngagementButton(
                   icon: Icons.repeat_rounded,
-                  label: _reposts == 0 ? 'Repost' : _formatCount(_reposts),
+                  label: _reposts == 0 ? '' : _formatCount(_reposts),
+                  tooltip: _reposted ? 'Undo repost' : 'Repost',
                   active: _reposted,
                   onTap: _reposting ? null : _toggleRepost,
                 ),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Save post',
+                  tooltip: _saved ? 'Unsave post' : 'Save post',
                   visualDensity: VisualDensity.compact,
                   onPressed: _saving ? null : _toggleSave,
                   icon: Icon(
@@ -1227,34 +1241,23 @@ class _PostTypeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, icon) = switch (postType) {
-      'build_log' => ('BUILD LOG', Icons.terminal_rounded),
-      'technical_discussion' => ('DISCUSSION', Icons.forum_outlined),
-      'collaboration_request' => ('COLLABORATION', Icons.handshake_outlined),
-      _ => ('PROJECT SHOWCASE', Icons.rocket_launch_outlined),
+      'build_log' => ('Build log', Icons.terminal_rounded),
+      'technical_discussion' => ('Discussion', Icons.forum_outlined),
+      'collaboration_request' => ('Collaboration', Icons.handshake_outlined),
+      _ => ('Project showcase', Icons.rocket_launch_outlined),
     };
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: colors.onPrimaryContainer),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onPrimaryContainer,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.55,
-              fontSize: 10,
-            ),
-          ),
-        ],
+    return Tooltip(
+      message: label,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: colors.primaryContainer,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(icon, size: 16, color: colors.onPrimaryContainer),
       ),
     );
   }
@@ -1264,6 +1267,7 @@ class _EngagementButton extends StatelessWidget {
   const _EngagementButton({
     required this.icon,
     required this.label,
+    required this.tooltip,
     required this.onTap,
     this.active = false,
     this.activeColor,
@@ -1271,6 +1275,7 @@ class _EngagementButton extends StatelessWidget {
 
   final IconData icon;
   final String label;
+  final String tooltip;
   final VoidCallback? onTap;
   final bool active;
   final Color? activeColor;
@@ -1278,30 +1283,42 @@ class _EngagementButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 21,
-              color: active
-                  ? (activeColor ?? colors.primary)
-                  : colors.onSurfaceVariant,
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: label.isEmpty ? tooltip : '$tooltip, $label',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 21,
+                  color: active
+                      ? (activeColor ?? colors.primary)
+                      : colors.onSurfaceVariant,
+                ),
+                if (label.isNotEmpty) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: active
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: active ? colors.onSurface : colors.onSurfaceVariant,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
