@@ -25,6 +25,7 @@ class SocialRepository {
 
   Future<List<SocialPost>> fetchPosts({
     bool followingOnly = false,
+    String? authorId,
     String? format,
     bool popular = false,
     int limit = 30,
@@ -49,7 +50,22 @@ class SocialRepository {
         : const <String>[];
     final List<Map<String, dynamic>> rows;
 
-    if (format != null && followingOnly) {
+    if (authorId != null && format != null) {
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .eq('author_id', authorId)
+          .eq('post_format', format)
+          .order('created_at', ascending: false)
+          .limit(queryLimit);
+    } else if (authorId != null) {
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .eq('author_id', authorId)
+          .order('created_at', ascending: false)
+          .limit(queryLimit);
+    } else if (format != null && followingOnly) {
       rows = await _client
           .from('posts')
           .select(selectColumns)
