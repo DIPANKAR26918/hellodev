@@ -768,8 +768,10 @@ class SocialRepository {
       }
 
       final rustEngine = _rustEngine;
+      var publishWithSupabase = rustEngine == null;
       if (rustEngine != null) {
-        await rustEngine.publishPost(
+        try {
+          await rustEngine.publishPost(
           postType: postType,
           format: format,
           caption: caption.trim(),
@@ -795,8 +797,18 @@ class SocialRepository {
                 'sort_order': i,
               },
           ],
-        );
-      } else {
+          );
+        } on RustEngineUnavailableException catch (error) {
+          // The request could not connect to the Rust service. Reuse the
+          // already-uploaded media and publish metadata through Supabase.
+          // Do not use this path for HTTP errors or timeouts: the Rust server
+          // may have committed those writes already.
+          debugPrint('Rust post endpoint unreachable; falling back to Supabase: $error');
+          publishWithSupabase = true;
+        }
+      }
+
+      if (publishWithSupabase) {
         final row = await _client
             .from('posts')
             .insert({
@@ -907,13 +919,10 @@ class SocialRepository {
             mediaType: _isVideo(mediaFile) ? 'video' : 'image',
             caption: caption.trim(),
           );
-        } catch (error) {
-          // Only fall back for transport failures. An HTTP error may mean the
-          // server reached the database, so retrying could create duplicates.
-          if (!error.toString().contains('HelloDev Rust Engine is unreachable')) {
-            rethrow;
-          }
-          debugPrint('Rust story endpoint is unreachable; publishing through Supabase.');
+        } on RustEngineUnavailableException catch (error) {
+          // Only a connection failure can use the direct Supabase fallback.
+          // HTTP errors and timeouts remain visible to avoid duplicate Stories.
+          debugPrint('Rust Story endpoint unreachable; publishing through Supabase: $error');
           await _client.from('stories').insert({
             'author_id': userId,
             'storage_path': path,
