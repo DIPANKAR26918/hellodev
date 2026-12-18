@@ -37,7 +37,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 26, 18, 18),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,22 +79,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 30),
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 66,
-                          height: 66,
+                          width: 54,
+                          height: 54,
                           decoration: BoxDecoration(
                             color: colors.primaryContainer,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           child: Icon(
                             Icons.travel_explore_rounded,
                             color: colors.onPrimaryContainer,
-                            size: 31,
+                            size: 26,
                           ),
                         ),
                         const SizedBox(height: 16),
