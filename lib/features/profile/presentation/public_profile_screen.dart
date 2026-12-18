@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
-import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
@@ -244,6 +243,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
           const SizedBox(height: 8),
           if (!canViewContent)
             _PrivateProfileNotice(
+              requested: followStatus == 'pending',
               onFollow: _followBusy ? null : () => _toggleFollow(profile),
             )
           else
@@ -315,7 +315,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
       ref.invalidate(homeFeedProvider(false));
       ref.invalidate(homeFeedProvider(true));
       ref.invalidate(storiesProvider);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not update follow status.')),
@@ -455,9 +455,13 @@ class _ProfileLink extends StatelessWidget {
 }
 
 class _PrivateProfileNotice extends StatelessWidget {
-  const _PrivateProfileNotice({required this.onFollow});
+  const _PrivateProfileNotice({
+    required this.onFollow,
+    required this.requested,
+  });
 
   final VoidCallback? onFollow;
+  final bool requested;
 
   @override
   Widget build(BuildContext context) {
@@ -476,7 +480,9 @@ class _PrivateProfileNotice extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            'Follow this developer to see their posts and Reels.',
+            requested
+                ? 'Your follow request is pending.'
+                : 'Follow this developer to see their posts and Reels.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
@@ -486,7 +492,7 @@ class _PrivateProfileNotice extends StatelessWidget {
           const SizedBox(height: 15),
           FilledButton(
             onPressed: onFollow,
-            child: const Text('Follow'),
+            child: Text(requested ? 'Cancel request' : 'Follow'),
           ),
         ],
       ),
