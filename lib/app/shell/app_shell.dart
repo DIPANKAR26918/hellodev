@@ -65,7 +65,7 @@ class AppShell extends StatelessWidget {
           canPop: canPopCurrentRoute,
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop && !canPopCurrentRoute) {
-              navigationShell.goBranch(0);
+              context.go(AppRoutes.feed);
             }
           },
           child: Scaffold(
