@@ -346,7 +346,7 @@ Future<void> _writeRange(
     final from = math.max(0, start - chunkStart).toInt();
     final to = math.min(chunk.length, end - chunkStart + 1).toInt();
     if (from >= to) {
-      throw HttpException('The requested Reel chunk is incomplete.');
+      throw const HttpException('The requested Reel chunk is incomplete.');
     }
     response.add(Uint8List.sublistView(chunk, from, to));
     await response.flush();
@@ -489,7 +489,7 @@ _ByteRange? _parseByteRange(String value, int length) {
   }
 
   if (start < 0 || start >= length || end < start) return null;
-  return _ByteRange(start, end);
+  return const _ByteRange(start, end);
 }
 
 int? _contentRangeStart(String? header) {
