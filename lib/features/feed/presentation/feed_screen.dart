@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
-import '../../profile/application/profile_providers.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
@@ -184,7 +184,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     return SliverToBoxAdapter(
                       child: _FeedStateMessage(
                         icon: Icons.tune_rounded,
-                        title: 'No \${_typeFilter.label.toLowerCase()} yet',
+                        title: 'No ${_typeFilter.label.toLowerCase()} yet',
                         message:
                             'Try another feed filter or share the first one with builders.',
                         actionLabel: 'Clear filter',
@@ -202,7 +202,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final post = filteredItems[index];
                       return SocialPostCard(
-                        key: ValueKey('home-post-\${post.id}'),
+                        key: ValueKey('home-post-${post.id}'),
                         post: post,
                         isOwnPost: post.authorId == currentUserId,
                         compact: true,
