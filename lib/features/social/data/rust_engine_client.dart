@@ -35,8 +35,8 @@ class RustEngineClient {
       '/v1/feed',
       body: {
         'mode': effectiveMode,
-        if (authorId != null) 'author_id': authorId,
-        if (format != null) 'format': format,
+        'author_id': authorId,
+        'format': format,
         'popular': popular,
         'limit': limit,
       },
@@ -57,7 +57,7 @@ class RustEngineClient {
       '/v1/posts/$postId/comments',
     );
     return _items(payload)
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((item) => SocialComment.fromMap(Map<String, dynamic>.from(item)))
         .toList(growable: false);
   }
@@ -268,7 +268,9 @@ class RustEngineClient {
       throw const FormatException('Invalid post returned by HelloDev Engine.');
     }
     final map = Map<String, dynamic>.from(value);
-    final mediaRows = map['media'] is List ? map['media'] as List : const [];
+    final List<dynamic> mediaRows = map['media'] is List
+        ? map['media'] as List<dynamic>
+        : const <dynamic>[];
     final media = <SocialMediaItem>[];
     for (final item in mediaRows) {
       if (item is! Map) continue;

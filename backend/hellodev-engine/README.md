@@ -16,7 +16,7 @@ All user-scoped Supabase requests forward the user's current Supabase access tok
 
 ## Environment
 
-Copy `.env.example` to `.env` and fill in the existing HelloDev Supabase project URL and publishable key. Never add a Supabase secret/service-role key to this service or Flutter.
+Copy `.env.example` to `.env` and fill in the existing HelloDev Supabase project URL and publishable key. The service loads this local file automatically through `dotenvy`; production hosts should set the same values as protected environment variables. Never add a Supabase secret/service-role key to this service or Flutter.
 
 Run locally from this directory:
 
