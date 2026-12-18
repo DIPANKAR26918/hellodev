@@ -278,11 +278,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       : 'Write a caption or build update',
                   hintText: switch (_mode) {
                     _CreateMode.post =>
-                      'What did you build? What did you learn? What feedback would help?',
+                      'Share what you built or learned.',
                     _CreateMode.reel =>
-                      'Explain the demo, the tool or the engineering idea behind this Reel.',
+                      'What should people notice?',
                     _CreateMode.story =>
-                      'A short thought for the next 24 hours.',
+                      'A quick update.',
                   },
                   alignLabelWithHint: true,
                 ),
@@ -326,16 +326,24 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               ),
               if (_mode != _CreateMode.story) ...[
                 const SizedBox(height: 9),
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _saveDraft,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save draft'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _scheduleDraft,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: const Text('Schedule publishing'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _publishing ? null : _saveDraft,
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: const Text('Draft'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _publishing ? null : _scheduleDraft,
+                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                        label: const Text('Schedule'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: 11),
@@ -709,106 +717,87 @@ class _MediaPickerPanel extends StatelessWidget {
       _CreateMode.story => 'Choose a photo or video',
     };
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                hint,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              hint,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
-              const Spacer(),
-              Text(
-                mode == _CreateMode.post ? 'Up to 10' : '1 item',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+            ),
+            const Spacer(),
+            Text(
+              mode == _CreateMode.post ? '${media.length}/10' : '1 item',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (media.isEmpty)
-            InkWell(
-              onTap: onPick,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                height: 155,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colors.outlineVariant,
-                    style: BorderStyle.solid,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      mode == _CreateMode.reel
-                          ? Icons.video_call_outlined
-                          : Icons.add_photo_alternate_outlined,
-                      size: 34,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      'Choose from gallery',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Select media to get started.',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            Wrap(
-              spacing: 9,
-              runSpacing: 9,
-              children: [
-                for (var index = 0; index < media.length; index++)
-                  _SelectedMediaTile(
-                    file: media[index],
-                    onRemove: onRemove == null ? null : () => onRemove!(index),
-                  ),
-                if (mode == _CreateMode.post && media.length < 10)
-                  InkWell(
-                    onTap: onPick,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 94,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.add_rounded, size: 28),
-                    ),
-                  ),
-              ],
             ),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        if (media.isEmpty)
+          InkWell(
+            onTap: onPick,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              height: 136,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    mode == _CreateMode.reel
+                        ? Icons.video_call_outlined
+                        : Icons.add_photo_alternate_outlined,
+                    size: 32,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Choose from gallery',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              for (var index = 0; index < media.length; index++)
+                _SelectedMediaTile(
+                  file: media[index],
+                  onRemove: onRemove == null ? null : () => onRemove!(index),
+                ),
+              if (mode == _CreateMode.post && media.length < 10)
+                InkWell(
+                  onTap: onPick,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 94,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.add_rounded, size: 28),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }
