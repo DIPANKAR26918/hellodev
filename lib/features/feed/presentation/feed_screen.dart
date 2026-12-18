@@ -210,9 +210,9 @@ class _FeedModeSelector extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      color: colors.surface,
       padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
       decoration: BoxDecoration(
+        color: colors.surface,
         border: Border(
           bottom: BorderSide(
             color: colors.outlineVariant.withValues(alpha: 0.7),
