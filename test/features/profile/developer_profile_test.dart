@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../lib/features/profile/domain/developer_profile.dart';
+import 'package:hellodev/features/profile/domain/developer_profile.dart';
 
 void main() {
   group('DeveloperProfile follow state', () {
