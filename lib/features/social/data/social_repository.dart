@@ -37,6 +37,7 @@ class SocialRepository {
     final queryLimit = limit * 3 > 100 ? 100 : limit * 3;
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
+        'repository_url, project_url, tech_stack, '
         'likes_count, comments_count, reposts_count, views_count, created_at, '
         'author:profiles!posts_author_id_fkey('
         'id, username, display_name, avatar_url), '
@@ -204,6 +205,14 @@ class SocialRepository {
                   .toList(growable: false)
             : const <String>[];
 
+        final rawStack = row['tech_stack'];
+        final techStack = rawStack is List
+            ? rawStack
+                  .map((item) => item.toString().trim())
+                  .where((item) => item.isNotEmpty)
+                  .toList(growable: false)
+            : const <String>[];
+
         final authorId = row['author_id'] as String;
         return SocialPost(
           id: row['id'] as String,
@@ -231,6 +240,9 @@ class SocialRepository {
                 row['created_at'] as String? ?? '',
               )?.toLocal() ??
               DateTime.now(),
+          repositoryUrl: row['repository_url'] as String?,
+          projectUrl: row['project_url'] as String?,
+          techStack: techStack,
           topics: topicLabels,
           topicSlugs: topicSlugs,
         );

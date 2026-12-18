@@ -155,6 +155,9 @@ class SocialPost {
     required this.isReposted,
     required this.isFollowing,
     required this.createdAt,
+    this.repositoryUrl,
+    this.projectUrl,
+    this.techStack = const <String>[],
     this.topics = const <String>[],
     this.topicSlugs = const <String>[],
   });
@@ -178,6 +181,9 @@ class SocialPost {
   final bool isReposted;
   final bool isFollowing;
   final DateTime createdAt;
+  final String? repositoryUrl;
+  final String? projectUrl;
+  final List<String> techStack;
   final List<String> topics;
   final List<String> topicSlugs;
 

@@ -6,6 +6,8 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../messaging/application/messaging_providers.dart';
+import '../../profile/application/profile_providers.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
 import '../domain/social_models.dart';
@@ -18,6 +20,10 @@ class StoriesStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
+    final profile = ref
+        .watch(currentDeveloperProfileProvider)
+        .maybeWhen(data: (value) => value, orElse: () => null);
+
     final grouped = <String, List<SocialStory>>{};
     for (final story in stories) {
       if (story.authorId == currentUserId) continue;
@@ -25,21 +31,21 @@ class StoriesStrip extends ConsumerWidget {
     }
 
     return SizedBox(
-      height: 104,
+      height: 102,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 3, 16, 7),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         children: [
           _StoryTile(
             label: 'You',
-            imageUrl: null,
-            initial: '+',
+            imageUrl: profile?.avatarUrl,
+            initial: profile != null ? _initial(profile.displayName) : '+',
             viewed: true,
             isOwnStory: true,
             onTap: () => context.push('${AppRoutes.create}?mode=story'),
           ),
           for (final entry in grouped.entries) ...[
-            const SizedBox(width: 15),
+            const SizedBox(width: 14),
             Builder(
               builder: (context) {
                 final items = entry.value;
@@ -214,6 +220,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   bool _saving = false;
   bool _reposting = false;
   bool _followingBusy = false;
+  bool _connecting = false;
   bool _captionExpanded = false;
 
   @override
@@ -243,13 +250,20 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final post = widget.post;
+    final isCollab = post.postType == 'collaboration_request';
+    final hasResources =
+        (post.repositoryUrl != null &&
+            post.repositoryUrl!.trim().isNotEmpty) ||
+        (post.projectUrl != null && post.projectUrl!.trim().isNotEmpty);
 
     return Container(
       margin: EdgeInsets.only(bottom: widget.compact ? 12 : 16),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.72),
+          color: isCollab
+              ? colors.primary.withValues(alpha: 0.28)
+              : colors.outlineVariant.withValues(alpha: 0.48),
         ),
         borderRadius: BorderRadius.circular(widget.compact ? 16 : 18),
       ),
@@ -259,31 +273,56 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         children: [
           Padding(
             padding: widget.compact
-                ? const EdgeInsets.fromLTRB(12, 11, 6, 9)
-                : const EdgeInsets.fromLTRB(14, 13, 8, 12),
+                ? const EdgeInsets.fromLTRB(14, 12, 6, 8)
+                : const EdgeInsets.fromLTRB(16, 14, 8, 10),
             child: Row(
               children: [
                 AuthorAvatar(
                   name: post.authorDisplayName,
                   imageUrl: post.authorAvatarUrl,
-                  radius: widget.compact ? 20 : 19,
+                  radius: widget.compact ? 18 : 19,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        post.authorDisplayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              post.authorDisplayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.15,
+                              ),
+                            ),
+                          ),
+                          if (!widget.isOwnPost) ...[
+                            Text(
+                              ' · ',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            _InlineFollowLink(
+                              following: _following,
+                              label:
+                                  _followState ??
+                                  (_following ? 'Following' : 'Follow'),
+                              busy: _followingBusy,
+                              onTap: _follow,
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         '@${post.authorUsername} · ${_relativeTime(post.createdAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -291,24 +330,8 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                     ],
                   ),
                 ),
-                if (!widget.isOwnPost)
-                  Tooltip(
-                    message:
-                        _followState ?? (_following ? 'Following' : 'Follow'),
-                    child: IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _followingBusy ? null : _follow,
-                      icon: Icon(
-                        _following
-                            ? Icons.check_rounded
-                            : Icons.person_add_alt_1_rounded,
-                        color: _following
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                        size: 20,
-                      ),
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                _PostTypeChip(postType: post.postType),
                 PopupMenuButton<String>(
                   tooltip: 'Post options',
                   onSelected: _handleMenu,
@@ -340,38 +363,33 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   ],
                   icon: Icon(
                     Icons.more_horiz_rounded,
+                    size: 20,
                     color: colors.onSurfaceVariant,
                   ),
+                  padding: EdgeInsets.zero,
                 ),
               ],
-            ),
-          ),
-          Padding(
-            padding: widget.compact
-                ? const EdgeInsets.fromLTRB(14, 0, 14, 7)
-                : const EdgeInsets.fromLTRB(15, 0, 15, 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: _PostTypeChip(postType: post.postType),
             ),
           ),
           if (post.title != null && post.title!.trim().isNotEmpty)
             Padding(
               padding: widget.compact
-                  ? const EdgeInsets.fromLTRB(14, 0, 14, 6)
-                  : const EdgeInsets.fromLTRB(15, 0, 15, 8),
+                  ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
+                  : const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Text(
                 post.title!,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  height: 1.25,
                 ),
               ),
             ),
           if (post.caption.trim().isNotEmpty)
             Padding(
               padding: widget.compact
-                  ? const EdgeInsets.fromLTRB(14, 0, 14, 9)
-                  : const EdgeInsets.fromLTRB(15, 0, 15, 12),
+                  ? const EdgeInsets.fromLTRB(14, 0, 14, 10)
+                  : const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -382,8 +400,9 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                         ? TextOverflow.ellipsis
                         : TextOverflow.visible,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      height: 1.42,
-                      fontSize: widget.compact ? 13.5 : null,
+                      height: 1.46,
+                      fontSize: widget.compact ? 14 : 14.5,
+                      color: colors.onSurface.withValues(alpha: 0.92),
                     ),
                   ),
                   if (widget.compact && post.caption.length > 150)
@@ -400,41 +419,74 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                 ],
               ),
             ),
-          if (post.topics.isNotEmpty)
+          if (post.media.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
-              child: Wrap(
-                spacing: 9,
-                runSpacing: 4,
+              padding: EdgeInsets.fromLTRB(
+                widget.compact ? 14 : 16,
+                0,
+                widget.compact ? 14 : 16,
+                10,
+              ),
+              child: _PostMediaGallery(
+                media: post.media,
+                onOpenVideo: () =>
+                    context.push('${AppRoutes.reels}?postId=${post.id}'),
+                onDoubleTapLike: _liked || _liking ? null : _toggleLike,
+              ),
+            ),
+          if (hasResources || post.techStack.isNotEmpty || post.topics.isNotEmpty)
+            Padding(
+              padding: widget.compact
+                  ? const EdgeInsets.fromLTRB(14, 0, 14, 4)
+                  : const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final topic in post.topics.take(widget.compact ? 2 : 3))
-                    Text(
-                      '#$topic',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  if (hasResources) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (post.repositoryUrl != null &&
+                            post.repositoryUrl!.trim().isNotEmpty)
+                          _BuilderResourcePill(
+                            label: 'Repo',
+                            url: post.repositoryUrl!.trim(),
+                            icon: Icons.code_rounded,
+                            onCopy: () => _copyResourceUrl(
+                              post.repositoryUrl!.trim(),
+                              'Repository link copied.',
+                            ),
+                          ),
+                        if (post.projectUrl != null &&
+                            post.projectUrl!.trim().isNotEmpty)
+                          _BuilderResourcePill(
+                            label: 'Live demo',
+                            url: post.projectUrl!.trim(),
+                            icon: Icons.open_in_new_rounded,
+                            onCopy: () => _copyResourceUrl(
+                              post.projectUrl!.trim(),
+                              'Project link copied.',
+                            ),
+                          ),
+                      ],
                     ),
-                  if (post.topics.length > (widget.compact ? 2 : 3))
-                    Text(
-                      '+${post.topics.length - (widget.compact ? 2 : 3)}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                    if (post.techStack.isNotEmpty || post.topics.isNotEmpty)
+                      const SizedBox(height: 8),
+                  ],
+                  if (post.techStack.isNotEmpty || post.topics.isNotEmpty)
+                    _StackAndTopicsWrap(
+                      techStack: post.techStack,
+                      topics: post.topics,
+                      compact: widget.compact,
                     ),
                 ],
               ),
             ),
-          if (post.media.isNotEmpty)
-            _PostMediaGallery(
-              media: post.media,
-              onOpenVideo: () =>
-                  context.push('${AppRoutes.reels}?postId=${post.id}'),
-            ),
           Padding(
             padding: widget.compact
-                ? const EdgeInsets.fromLTRB(10, 5, 10, 8)
-                : const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                ? const EdgeInsets.fromLTRB(10, 4, 10, 8)
+                : const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(
               children: [
                 _EngagementButton(
@@ -447,16 +499,18 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   activeColor: const Color(0xFFE84A72),
                   onTap: _liking ? null : _toggleLike,
                 ),
-                SizedBox(width: widget.compact ? 16 : 22),
+                SizedBox(width: widget.compact ? 14 : 20),
                 _EngagementButton(
                   icon: Icons.mode_comment_outlined,
                   label: post.commentsCount == 0
                       ? ''
                       : _formatCount(post.commentsCount),
-                  tooltip: 'Comments',
+                  tooltip: post.postType == 'technical_discussion'
+                      ? 'Technical feedback'
+                      : 'Comments',
                   onTap: _openComments,
                 ),
-                SizedBox(width: widget.compact ? 16 : 22),
+                SizedBox(width: widget.compact ? 14 : 20),
                 _EngagementButton(
                   icon: Icons.repeat_rounded,
                   label: _reposts == 0 ? '' : _formatCount(_reposts),
@@ -465,6 +519,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   onTap: _reposting ? null : _toggleRepost,
                 ),
                 const Spacer(),
+                if (isCollab && !widget.isOwnPost) ...[
+                  _ConnectCollabButton(
+                    busy: _connecting,
+                    onTap: _connectWithBuilder,
+                  ),
+                  const SizedBox(width: 2),
+                ],
                 IconButton(
                   tooltip: _saved ? 'Unsave post' : 'Save post',
                   visualDensity: VisualDensity.compact,
@@ -473,6 +534,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                     _saved
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
+                    size: 21,
                     color: _saved ? colors.primary : colors.onSurfaceVariant,
                   ),
                 ),
@@ -482,6 +544,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   onPressed: _copyReference,
                   icon: Icon(
                     Icons.send_outlined,
+                    size: 20,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -724,6 +787,35 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
     if (mounted) _showMessage('Post reference copied.');
   }
 
+  Future<void> _copyResourceUrl(String url, String confirmation) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (mounted) _showMessage(confirmation);
+  }
+
+  Future<void> _connectWithBuilder() async {
+    if (_connecting) return;
+    final messaging = ref.read(messagingRepositoryProvider);
+    if (messaging == null) {
+      _showMessage('Sign in to connect with builders.');
+      return;
+    }
+
+    setState(() => _connecting = true);
+    try {
+      final conversationId = await messaging.createConversation(
+        participantIds: [widget.post.authorId],
+      );
+      if (!mounted) return;
+      context.go(AppRoutes.conversationPath(conversationId));
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Could not start a conversation right now.');
+      }
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -733,10 +825,15 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
 }
 
 class _PostMediaGallery extends StatefulWidget {
-  const _PostMediaGallery({required this.media, required this.onOpenVideo});
+  const _PostMediaGallery({
+    required this.media,
+    required this.onOpenVideo,
+    this.onDoubleTapLike,
+  });
 
   final List<SocialMediaItem> media;
   final VoidCallback onOpenVideo;
+  final VoidCallback? onDoubleTapLike;
 
   @override
   State<_PostMediaGallery> createState() => _PostMediaGalleryState();
@@ -744,6 +841,15 @@ class _PostMediaGallery extends StatefulWidget {
 
 class _PostMediaGalleryState extends State<_PostMediaGallery> {
   int _index = 0;
+  bool _showHeartBurst = false;
+
+  void _triggerDoubleTapLike() {
+    widget.onDoubleTapLike?.call();
+    setState(() => _showHeartBurst = true);
+    Future<void>.delayed(const Duration(milliseconds: 550), () {
+      if (mounted) setState(() => _showHeartBurst = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -760,28 +866,92 @@ class _PostMediaGalleryState extends State<_PostMediaGallery> {
 
     return Column(
       children: [
-        AspectRatio(
-          aspectRatio: aspectRatio,
-          child: PageView.builder(
-            itemCount: widget.media.length,
-            onPageChanged: (index) => setState(() => _index = index),
-            itemBuilder: (context, index) {
-              final media = widget.media[index];
-              if (media.mediaType == SocialMediaType.video) {
-                return _VideoPreview(media: media, onTap: widget.onOpenVideo);
-              }
-              return GestureDetector(
-                onTap: () => _showImage(context, media.url, media.altText),
-                child: Image.network(
-                  media.url,
-                  semanticLabel: media.altText,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _mediaError(colors),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: colors.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: AspectRatio(
+            aspectRatio: aspectRatio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  itemCount: widget.media.length,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) {
+                    final media = widget.media[index];
+                    if (media.mediaType == SocialMediaType.video) {
+                      return _VideoPreview(
+                        media: media,
+                        onTap: widget.onOpenVideo,
+                      );
+                    }
+                    return GestureDetector(
+                      onTap: () => _showImage(context, media.url, media.altText),
+                      onDoubleTap: _triggerDoubleTapLike,
+                      child: Image.network(
+                        media.url,
+                        semanticLabel: media.altText,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _mediaError(colors),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+                IgnorePointer(
+                  child: Center(
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: _showHeartBurst ? 1 : 0,
+                      child: AnimatedScale(
+                        duration: const Duration(milliseconds: 200),
+                        scale: _showHeartBurst ? 1.0 : 0.6,
+                        curve: Curves.easeOutBack,
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          size: 68,
+                          color: Colors.white.withValues(alpha: 0.92),
+                          shadows: const [
+                            Shadow(color: Colors.black38, blurRadius: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (widget.media.length > 1)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.58),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${activeIndex + 1}/${widget.media.length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         if (widget.media.length > 1)
@@ -1279,24 +1449,256 @@ class _PostTypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon) = switch (postType) {
-      'build_log' => ('Build log', Icons.terminal_rounded),
-      'technical_discussion' => ('Discussion', Icons.forum_outlined),
-      'collaboration_request' => ('Collaboration', Icons.handshake_outlined),
-      _ => ('Project showcase', Icons.rocket_launch_outlined),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (label, icon, bg, fg) = switch (postType) {
+      'build_log' => (
+        'Build log',
+        Icons.terminal_rounded,
+        isDark ? const Color(0xFF1A2A52) : const Color(0xFFEDF2FF),
+        isDark ? const Color(0xFF9AB4FF) : const Color(0xFF284CC4),
+      ),
+      'technical_discussion' => (
+        'Discussion',
+        Icons.forum_outlined,
+        isDark ? const Color(0xFF3A2812) : const Color(0xFFFFF4E3),
+        isDark ? const Color(0xFFF6C177) : const Color(0xFF986318),
+      ),
+      'collaboration_request' => (
+        'Collab call',
+        Icons.handshake_outlined,
+        isDark ? const Color(0xFF2D1F4B) : const Color(0xFFF3ECFF),
+        isDark ? const Color(0xFFCBB2FF) : const Color(0xFF693CB8),
+      ),
+      _ => (
+        'Showcase',
+        Icons.rocket_launch_outlined,
+        isDark ? const Color(0xFF12332B) : const Color(0xFFE7F7F2),
+        isDark ? const Color(0xFF6EE0C2) : const Color(0xFF117D60),
+      ),
     };
-    final colors = Theme.of(context).colorScheme;
 
-    return Tooltip(
-      message: label,
-      child: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: colors.primaryContainer,
-          borderRadius: BorderRadius.circular(9),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.5, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w800,
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineFollowLink extends StatelessWidget {
+  const _InlineFollowLink({
+    required this.following,
+    required this.label,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final bool following;
+  final String label;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: busy ? null : onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: following ? colors.onSurfaceVariant : colors.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 12,
+          ),
         ),
-        child: Icon(icon, size: 16, color: colors.onPrimaryContainer),
+      ),
+    );
+  }
+}
+
+class _BuilderResourcePill extends StatelessWidget {
+  const _BuilderResourcePill({
+    required this.label,
+    required this.url,
+    required this.icon,
+    required this.onCopy,
+  });
+
+  final String label;
+  final String url;
+  final IconData icon;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final hostLabel = _shortHost(url);
+
+    return Material(
+      color: colors.surfaceContainerHighest.withValues(alpha: 0.48),
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onCopy,
+        borderRadius: BorderRadius.circular(9),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13.5, color: colors.primary),
+              const SizedBox(width: 5),
+              Text(
+                '$label · $hostLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Icon(
+                Icons.copy_rounded,
+                size: 12,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _shortHost(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null || uri.host.isEmpty) return raw;
+    final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).take(2);
+    if (segments.isEmpty) return host;
+    return '$host/${segments.join('/')}';
+  }
+}
+
+class _StackAndTopicsWrap extends StatelessWidget {
+  const _StackAndTopicsWrap({
+    required this.techStack,
+    required this.topics,
+    required this.compact,
+  });
+
+  final List<String> techStack;
+  final List<String> topics;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final maxStack = compact ? 3 : 5;
+    final maxTopics = compact ? 2 : 3;
+    final visibleStack = techStack.take(maxStack).toList(growable: false);
+    final visibleTopics = topics.take(maxTopics).toList(growable: false);
+    final overflowCount =
+        (techStack.length - visibleStack.length) +
+        (topics.length - visibleTopics.length);
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final tech in visibleStack)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              tech,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.88),
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
+              ),
+            ),
+          ),
+        for (final topic in visibleTopics)
+          Text(
+            '#$topic',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        if (overflowCount > 0)
+          Text(
+            '+$overflowCount',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ConnectCollabButton extends StatelessWidget {
+  const _ConnectCollabButton({required this.busy, required this.onTap});
+
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: 'Message builder to collaborate',
+      child: FilledButton.tonalIcon(
+        onPressed: busy ? null : onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 30),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        icon: busy
+            ? const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.handshake_outlined, size: 14),
+        label: const Text('Connect'),
       ),
     );
   }
