@@ -458,7 +458,19 @@ class _ReelPageState extends ConsumerState<_ReelPage>
 
   void _retryPlayback() {
     _releaseController();
-    unawaited(_initialize());
+    if (!mounted) return;
+    setState(() {
+      _initializing = true;
+      _playbackError = null;
+    });
+    unawaited(_continueRetryPlayback());
+  }
+
+  Future<void> _continueRetryPlayback() async {
+    await Future<void>.delayed(Duration.zero);
+    if (!mounted) return;
+    _initializing = false;
+    await _initialize();
   }
 
   void _releaseController() {
