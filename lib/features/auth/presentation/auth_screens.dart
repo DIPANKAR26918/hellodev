@@ -66,7 +66,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return CenteredFormPage(
       title: 'Welcome back.',
       description:
-          'Sign in to pick up where you left off and keep building with the community.',
+          'Sign in to continue.',
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -236,7 +236,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     return CenteredFormPage(
       title: 'Make your work visible.',
       description:
-          'Create your developer identity. You can add your stack and links after joining.',
+          'Set up your developer account.',
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -379,7 +379,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return CenteredFormPage(
       title: 'Reset your password.',
       description:
-          'Enter the email linked to your account. We will send a password reset link.',
+          'Enter your account email.',
       footer: TextButton.icon(
         onPressed: () => context.go(AppRoutes.auth),
         icon: const Icon(Icons.arrow_back_rounded),
@@ -482,7 +482,7 @@ class _UpdatePasswordScreenState extends ConsumerState<UpdatePasswordScreen> {
     return CenteredFormPage(
       title: 'Choose a new password.',
       description:
-          'Use at least 8 characters. Your new password will replace the old one.',
+          'Choose a new password with at least 8 characters.',
       child: Form(
         key: _formKey,
         child: Column(
