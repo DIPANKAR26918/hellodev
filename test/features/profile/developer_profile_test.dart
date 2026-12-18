@@ -14,7 +14,7 @@ void main() {
       'website_url': 'https://builder.dev',
       'tech_stack': <String>['Flutter', 'Rust'],
       'is_private': true,
-      if (followStatus != null) 'follow_status': followStatus,
+      'follow_status': ?followStatus,
     };
 
     test('defaults to no follow relationship', () {
