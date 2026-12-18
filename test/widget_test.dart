@@ -145,7 +145,7 @@ void main() {
 
   test('light and dark themes use the bundled Lato family throughout', () {
     for (final theme in [AppTheme.light, AppTheme.dark]) {
-      expect(theme.fontFamily, AppTheme.fontFamily);
+      expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
 
       final textStyles = [
         theme.textTheme.displayLarge,
