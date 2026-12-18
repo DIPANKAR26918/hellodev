@@ -197,7 +197,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _retryStories() async {
     try {
-      await ref.refresh(storiesProvider.future);
+      final refreshedStories = await ref.refresh(storiesProvider.future);
+      if (!mounted || refreshedStories.isEmpty) return;
     } catch (_) {
       // Keep the inline retry state visible when the request still fails.
     }
@@ -225,13 +226,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Future<void> _refresh() async {
     final mode =
         _selectedFeedMode ??
-        ref
-            .read(feedPreferencesProvider)
-            .when(
-              data: (value) => value.defaultFeedMode,
-              loading: () => 'recommended',
-              error: (error, stackTrace) => 'recommended',
-            );
+        (ref
+                .read(feedPreferencesProvider)
+                .when(
+                  data: (value) => value.defaultFeedMode,
+                  loading: () => 'recommended',
+                  error: (error, stackTrace) => 'recommended',
+                ) ??
+            'recommended');
 
     try {
       await Future.wait<Object?>([
