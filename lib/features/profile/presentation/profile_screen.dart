@@ -276,10 +276,7 @@ class _ProfileAvatar extends StatelessWidget {
       child: imageUrl == null || imageUrl!.isEmpty
           ? Text(
               name,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
             )
           : null,
     );
