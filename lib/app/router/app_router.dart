@@ -190,7 +190,6 @@ GoRouter buildAppRouter({
                 name: 'reels',
                 builder: (context, state) => ReelsScreen(
                   initialPostId: state.uri.queryParameters['postId'],
-                  isActive: navigationShell.currentIndex == 3,
                 ),
               ),
             ],
