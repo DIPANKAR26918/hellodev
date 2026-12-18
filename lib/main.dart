@@ -13,5 +13,13 @@ Future<void> main() async {
   }
   await AppBootstrap.initialize();
 
-  runApp(const ProviderScope(child: HelloDevApp()));
+  runApp(
+    ProviderScope(
+      retry: (retryCount, error) {
+        if (retryCount >= 2) return null;
+        return Duration(milliseconds: 300 * (1 << retryCount));
+      },
+      child: const HelloDevApp(),
+    ),
+  );
 }

@@ -510,9 +510,13 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             : 'Your update has been published.',
       );
       context.go(AppRoutes.feed);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('HelloDev publish failed ($_mode): $error');
       if (mounted) {
-        _showMessage('Could not publish. Check your connection and try again.');
+        final message = _mode == _CreateMode.story
+            ? 'Story upload failed. Please retry.'
+            : 'Post publishing failed. Please retry.';
+        _showMessage(message);
       }
     } finally {
       if (mounted) {

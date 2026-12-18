@@ -145,4 +145,84 @@ void main() {
       );
     },
   );
+  testWidgets('story error state exposes a working retry action', (
+    tester,
+  ) async {
+    var attempts = 0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          supabaseClientProvider.overrideWithValue(null),
+          storiesProvider.overrideWith((ref) async {
+            attempts++;
+            if (attempts == 1) throw Exception('temporary network failure');
+            return const <SocialStory>[];
+          }),
+          recommendedFeedProvider.overrideWith(
+            (ref) async => const <SocialPost>[],
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: FeedScreen()),
+        ),
+      ),
+    );
+    await _pumpReady(tester);
+
+    expect(find.text('Stories unavailable'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(attempts, 1);
+
+    await tester.tap(find.text('Retry'));
+    await _pumpReady(tester);
+
+    expect(attempts, 2);
+    expect(find.text('Stories unavailable'), findsNothing);
+    expect(find.text('You'), findsOneWidget);
+  });
+
+  testWidgets('feed retry reruns the failed feed request', (tester) async {
+    var attempts = 0;
+    final posts = [
+      _makePost(
+        id: 'retry',
+        postType: 'build_log',
+        title: 'Recovered after retry',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          supabaseClientProvider.overrideWithValue(null),
+          storiesProvider.overrideWith((ref) async => const <SocialStory>[]),
+          recommendedFeedProvider.overrideWith((ref) async {
+            attempts++;
+            if (attempts == 1) throw Exception('temporary network failure');
+            return posts;
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: FeedScreen()),
+        ),
+      ),
+    );
+    await _pumpReady(tester);
+
+    expect(find.text("Couldn't load posts"), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(attempts, 1);
+
+    await tester.tap(find.text('Retry'));
+    await _pumpReady(tester);
+
+    expect(attempts, 2);
+    expect(find.text('Recovered after retry'), findsOneWidget);
+    expect(find.text("Couldn't load posts"), findsNothing);
+  });
 }

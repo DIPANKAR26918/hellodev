@@ -1213,10 +1213,26 @@ class SocialRepository {
     return rows.map((row) => row[column] as String).toSet();
   }
 
+  String _bucketRelativePath(String path) {
+    final cleanPath = path.trim().replaceFirst(RegExp(r'^/+'), '');
+    final bucketPrefix = '$mediaBucket/';
+    return cleanPath.startsWith(bucketPrefix)
+        ? cleanPath.substring(bucketPrefix.length)
+        : cleanPath;
+  }
+
+  String _normalizeUploadedPath(String path, String userId) {
+    final relativePath = _bucketRelativePath(path);
+    if (!relativePath.startsWith('$userId/')) {
+      throw StateError('Storage returned an unexpected media path.');
+    }
+    return relativePath;
+  }
+
   Future<String> _signedUrl(String path) {
     return _client.storage
         .from(mediaBucket)
-        .createSignedUrl(path, _signedUrlLifetimeSeconds);
+        .createSignedUrl(_bucketRelativePath(path), _signedUrlLifetimeSeconds);
   }
 
   Future<String> _uploadMedia(
@@ -1242,7 +1258,7 @@ class SocialRepository {
 
     if (size <= tusChunkSize) {
       final bytes = await file.readAsBytes();
-      final storedPath = await _client.storage
+      final uploadedPath = await _client.storage
           .from(mediaBucket)
           .uploadBinary(
             objectName,
@@ -1254,7 +1270,7 @@ class SocialRepository {
             ),
           );
       onProgress(1);
-      return storedPath;
+      return _normalizeUploadedPath(uploadedPath, userId);
     }
 
     final projectRef = Uri.parse(AppConfig.supabaseUrl).host.split('.').first;
@@ -1307,7 +1323,7 @@ class SocialRepository {
       },
     );
     await completer.future;
-    return objectName;
+    return _normalizeUploadedPath(objectName, userId);
   }
 
   void _validateCaptionTracks({
