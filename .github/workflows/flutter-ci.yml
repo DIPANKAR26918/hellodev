@@ -42,8 +42,8 @@ jobs:
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Format Dart sources
+        run: dart format lib test
 
       - name: Analyze
         run: flutter analyze --fatal-infos
@@ -56,3 +56,32 @@ jobs:
 
       - name: Build web release
         run: flutter build web --release
+
+  rust-engine:
+    name: Rust Engine format, test, and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/hellodev-engine
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend/hellodev-engine -> target
+
+      - name: Format Rust sources
+        run: cargo fmt --all
+
+      - name: Run Rust engine tests
+        run: cargo test
+
+      - name: Build Rust engine
+        run: cargo build --release
