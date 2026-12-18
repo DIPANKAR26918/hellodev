@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Set up Java for Android builds
         uses: actions/setup-java@v4
@@ -42,12 +44,16 @@ jobs:
       - name: Resolve dependencies for lockfile generation
         run: flutter pub get
 
-      - name: Emit resolved lockfile temporarily
+      - name: Commit resolved lockfile to this PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
-          echo LOCK_B64_BEGIN
-          gzip -c pubspec.lock | base64 -w0
-          echo
-          echo LOCK_B64_END
+          if ! git diff --quiet -- pubspec.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+actions[bot]@users.noreply.github.com"
+            git add pubspec.lock
+            git commit -m "chore: lock progressive video cache dependencies"
+            git push origin HEAD:${{ github.head_ref }}
+          fi
 
       - name: Format Dart sources
         run: dart format lib test
