@@ -43,12 +43,12 @@ void main() {
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Create'), findsOneWidget);
-    expect(find.text('Reels'), findsOneWidget);
-    expect(find.text('Inbox'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-explore')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-create')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-inbox')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-profile')), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
