@@ -67,8 +67,7 @@ class CreatorStudioScreen extends ConsumerWidget {
                               .where((d) => d.status == 'draft')
                               .toList(),
                           emptyTitle: 'Nothing saved yet.',
-                          emptyBody:
-                              'Your saved work appears here.',
+                          emptyBody: 'Your saved work appears here.',
                         ),
                       ),
                       drafts.when(
@@ -86,8 +85,7 @@ class CreatorStudioScreen extends ConsumerWidget {
                               )
                               .toList(),
                           emptyTitle: 'No scheduled posts.',
-                          emptyBody:
-                              'Scheduled work appears here.',
+                          emptyBody: 'Scheduled work appears here.',
                         ),
                       ),
                       analytics.when(
