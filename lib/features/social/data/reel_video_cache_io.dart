@@ -489,7 +489,7 @@ _ByteRange? _parseByteRange(String value, int length) {
   }
 
   if (start < 0 || start >= length || end < start) return null;
-  return const _ByteRange(start, end);
+  return _ByteRange(start, end);
 }
 
 int? _contentRangeStart(String? header) {
