@@ -67,7 +67,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   Widget build(BuildContext context) {
     final profile = widget.profile;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final stats = ref.watch(currentDeveloperProfileStatsProvider);
     final posts = ref.watch(profilePostsProvider(profile.id));
     final stories = ref.watch(storiesProvider);
@@ -239,7 +238,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     onAction: () => ref.invalidate(profilePostsProvider(profile.id)),
                   ),
                 ),
-                data: (items) {
+                data: (_) {
                   if (visiblePosts.isEmpty) {
                     return SliverToBoxAdapter(
                       child: _ProfileGridMessage(
@@ -405,8 +404,10 @@ class _ProfileTopBar extends StatelessWidget {
             switch (action) {
               case _ProfileMenuAction.safety:
                 onSafety();
+                break;
               case _ProfileMenuAction.signOut:
                 onSignOut();
+                break;
             }
           },
           itemBuilder: (context) => const [
