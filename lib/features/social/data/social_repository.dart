@@ -1232,10 +1232,7 @@ class SocialRepository {
   Future<String> _signedUrl(String path) {
     return _client.storage
         .from(mediaBucket)
-        .createSignedUrl(
-          _bucketRelativePath(path),
-          _signedUrlLifetimeSeconds,
-        );
+        .createSignedUrl(_bucketRelativePath(path), _signedUrlLifetimeSeconds);
   }
 
   Future<String> _uploadMedia(
