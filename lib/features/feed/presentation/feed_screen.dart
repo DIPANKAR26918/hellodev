@@ -423,7 +423,9 @@ class _FilterTypePill extends StatelessWidget {
           child: Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: selected ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+              color: selected
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               fontSize: 11.5,
             ),
