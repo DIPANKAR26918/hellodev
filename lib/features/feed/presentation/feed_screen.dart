@@ -50,7 +50,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
 
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.35);
-    final headerHeight = 84.0 * scale;
+    final headerHeight = 50.0 * scale;
 
     return RefreshIndicator(
       color: colors.primary,
@@ -83,14 +83,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 pinned: true,
                 delegate: _PinnedFeedHeaderDelegate(
                   height: headerHeight,
-                  child: _FeedHeaderBar(
+                  child: _FeedModeBar(
                     selectedMode: feedMode,
-                    selectedFilter: _typeFilter,
                     onModeChanged: _changeFeedMode,
-                    onFilterChanged: (filter) =>
-                        setState(() => _typeFilter = filter),
                     onExplore: () => context.go(AppRoutes.explore),
                   ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _FeedTypeFilterRail(
+                  selectedFilter: _typeFilter,
+                  onFilterChanged: (filter) =>
+                      setState(() => _typeFilter = filter),
                 ),
               ),
               posts.when(
@@ -273,19 +277,15 @@ class _PinnedFeedHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-class _FeedHeaderBar extends StatelessWidget {
-  const _FeedHeaderBar({
+class _FeedModeBar extends StatelessWidget {
+  const _FeedModeBar({
     required this.selectedMode,
-    required this.selectedFilter,
     required this.onModeChanged,
-    required this.onFilterChanged,
     required this.onExplore,
   });
 
   final String selectedMode;
-  final _FeedTypeFilter selectedFilter;
   final ValueChanged<String> onModeChanged;
-  final ValueChanged<_FeedTypeFilter> onFilterChanged;
   final VoidCallback onExplore;
 
   @override
@@ -301,60 +301,83 @@ class _FeedHeaderBar extends StatelessWidget {
           ),
         ),
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ModeTab(
-                    label: 'For you',
-                    selected: selectedMode == 'recommended',
-                    onTap: () => onModeChanged('recommended'),
-                  ),
-                ),
-                Expanded(
-                  child: _ModeTab(
-                    label: 'Following',
-                    selected: selectedMode == 'following',
-                    onTap: () => onModeChanged('following'),
-                  ),
-                ),
-                Expanded(
-                  child: _ModeTab(
-                    label: 'Latest',
-                    selected: selectedMode == 'latest',
-                    onTap: () => onModeChanged('latest'),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Explore',
-                  onPressed: onExplore,
-                  icon: const Icon(Icons.search_rounded, size: 21),
-                  visualDensity: VisualDensity.compact,
-                  color: colors.onSurfaceVariant,
-                ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: _ModeTab(
+                label: 'For you',
+                selected: selectedMode == 'recommended',
+                onTap: () => onModeChanged('recommended'),
+              ),
             ),
-          ),
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 7),
-              scrollDirection: Axis.horizontal,
-              itemCount: _FeedTypeFilter.values.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final filter = _FeedTypeFilter.values[index];
-                return _FilterTypePill(
-                  label: filter.label,
-                  selected: filter == selectedFilter,
-                  onTap: () => onFilterChanged(filter),
-                );
-              },
+            Expanded(
+              child: _ModeTab(
+                label: 'Following',
+                selected: selectedMode == 'following',
+                onTap: () => onModeChanged('following'),
+              ),
             ),
+            Expanded(
+              child: _ModeTab(
+                label: 'Latest',
+                selected: selectedMode == 'latest',
+                onTap: () => onModeChanged('latest'),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Explore',
+              onPressed: onExplore,
+              icon: const Icon(Icons.search_rounded, size: 21),
+              visualDensity: VisualDensity.compact,
+              color: colors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedTypeFilterRail extends StatelessWidget {
+  const _FeedTypeFilterRail({
+    required this.selectedFilter,
+    required this.onFilterChanged,
+  });
+
+  final _FeedTypeFilter selectedFilter;
+  final ValueChanged<_FeedTypeFilter> onFilterChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.38),
           ),
-        ],
+        ),
+      ),
+      child: SizedBox(
+        height: 46,
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(14, 5, 14, 6),
+          scrollDirection: Axis.horizontal,
+          itemCount: _FeedTypeFilter.values.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 7),
+          itemBuilder: (context, index) {
+            final filter = _FeedTypeFilter.values[index];
+            return _FilterTypePill(
+              label: filter.label,
+              selected: filter == selectedFilter,
+              onTap: () => onFilterChanged(filter),
+            );
+          },
+        ),
       ),
     );
   }
@@ -388,19 +411,21 @@ class _FilterTypePill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
             color: selected
-                ? colors.primary
-                : colors.surfaceContainerHighest.withValues(alpha: 0.38),
+                ? colors.primaryContainer
+                : colors.surfaceContainerHighest.withValues(alpha: 0.32),
             border: Border.all(
               color: selected
-                  ? colors.primary
-                  : colors.outlineVariant.withValues(alpha: 0.7),
+                  ? colors.primary.withValues(alpha: 0.32)
+                  : colors.outlineVariant.withValues(alpha: 0.62),
             ),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+              color: selected
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               fontSize: 11.5,
             ),
