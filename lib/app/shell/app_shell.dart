@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ class AppShell extends StatelessWidget {
   const AppShell({
     required this.navigationShell,
     this.isImmersive = false,
+    this.canPopCurrentRoute = true,
     super.key,
   });
 
@@ -15,37 +17,38 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
   final bool isImmersive;
+  final bool canPopCurrentRoute;
 
   static const _items = <_NavigationItem>[
     _NavigationItem(
       label: 'Home',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home_rounded,
+      icon: CupertinoIcons.house,
+      selectedIcon: CupertinoIcons.house_fill,
     ),
     _NavigationItem(
       label: 'Explore',
-      icon: Icons.explore_outlined,
-      selectedIcon: Icons.explore_rounded,
+      icon: CupertinoIcons.safari,
+      selectedIcon: CupertinoIcons.safari_fill,
     ),
     _NavigationItem(
       label: 'Create',
-      icon: Icons.add_box_outlined,
-      selectedIcon: Icons.add_box_rounded,
+      icon: CupertinoIcons.plus_app,
+      selectedIcon: CupertinoIcons.plus_app_fill,
     ),
     _NavigationItem(
       label: 'Reels',
-      icon: Icons.play_circle_outline_rounded,
-      selectedIcon: Icons.play_circle_fill_rounded,
+      icon: CupertinoIcons.play_rectangle,
+      selectedIcon: CupertinoIcons.play_rectangle_fill,
     ),
     _NavigationItem(
       label: 'Inbox',
-      icon: Icons.send_outlined,
-      selectedIcon: Icons.send_rounded,
+      icon: CupertinoIcons.paperplane,
+      selectedIcon: CupertinoIcons.paperplane_fill,
     ),
     _NavigationItem(
       label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
+      icon: CupertinoIcons.person_crop_circle,
+      selectedIcon: CupertinoIcons.person_crop_circle_fill,
     ),
   ];
 
@@ -58,7 +61,14 @@ class AppShell extends StatelessWidget {
         final useNavigationRail =
             !immersive && constraints.maxWidth >= _wideLayoutBreakpoint;
 
-        return Scaffold(
+        return PopScope<Object?>(
+          canPop: canPopCurrentRoute,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop && !canPopCurrentRoute) {
+              navigationShell.goBranch(0);
+            }
+          },
+          child: Scaffold(
           appBar: immersive
               ? null
               : AppBar(
@@ -143,6 +153,7 @@ class AppShell extends StatelessWidget {
           bottomNavigationBar: immersive || useNavigationRail
               ? null
               : _buildNavigationBar(),
+          ),
         );
       },
     );
