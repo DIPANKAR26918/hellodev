@@ -111,16 +111,26 @@ void main() {
       );
       await _pumpReady(tester);
 
-      // Primary feed modes and secondary type filters are visible at the top.
+      // Home now uses a creator-first composer and a compact feed toolbar.
       expect(find.text('You'), findsOneWidget);
+      expect(find.text('Your circle'), findsOneWidget);
+      expect(find.text("What's on your workbench?"), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
       expect(find.text('Following'), findsOneWidget);
-      expect(find.text('Latest'), findsOneWidget);
+      expect(find.byTooltip('Feed order'), findsOneWidget);
+      expect(find.byTooltip('Filter posts'), findsOneWidget);
+      expect(find.text('Build logs'), findsNothing);
+
+      // Post-type filters live in a focused sheet instead of a second chip rail.
+      await tester.tap(find.byTooltip('Filter posts'));
+      await _pumpReady(tester);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Build logs'), findsOneWidget);
       expect(find.text('Showcases'), findsOneWidget);
       expect(find.text('Collab'), findsOneWidget);
       expect(find.text('Discussions'), findsOneWidget);
+      await tester.tap(find.text('All'));
+      await _pumpReady(tester);
 
       // Both posts and their dev-social metadata are visible.
       expect(find.text('Day 14: Realtime feed polish'), findsOneWidget);
@@ -141,6 +151,8 @@ void main() {
       expect(find.text('Connect'), findsOneWidget);
 
       // Filter to Collab calls only.
+      await tester.tap(find.byTooltip('Filter posts'));
+      await _pumpReady(tester);
       await tester.tap(find.text('Collab'));
       await _pumpReady(tester);
 
@@ -151,13 +163,15 @@ void main() {
       );
 
       // Filter to Discussions (0 items) -> empty filter state + reset.
+      await tester.tap(find.byTooltip('Filter posts'));
+      await _pumpReady(tester);
       await tester.tap(find.text('Discussions'));
       await _pumpReady(tester);
 
       expect(find.text('No discussions yet'), findsOneWidget);
-      expect(find.text('Show all posts'), findsOneWidget);
+      expect(find.text('Clear filter'), findsOneWidget);
 
-      await tester.tap(find.text('Show all posts'));
+      await tester.tap(find.text('Clear filter'));
       await _pumpReady(tester);
 
       expect(find.text('Day 14: Realtime feed polish'), findsOneWidget);
