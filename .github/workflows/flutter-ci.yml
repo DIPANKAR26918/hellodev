@@ -43,18 +43,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Check Dart formatting
-        run: |
-          for file in \
-            lib/features/auth/presentation/auth_screens.dart \
-            lib/features/create/presentation/create_screen.dart \
-            lib/features/create/presentation/creator_studio_screen.dart \
-            lib/features/profile/presentation/profile_screen.dart \
-            lib/features/social/presentation/notifications_screen.dart \
-            lib/features/social/presentation/reels_screen.dart \
-            lib/shared/widgets/feature_empty_state.dart; do
-            echo "FORMAT_FILE:$file"
-            dart format --output=show "$file"
-          done
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze
         run: flutter analyze --fatal-infos
