@@ -35,7 +35,7 @@ class NotificationsScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 14),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
               sliver: SliverToBoxAdapter(
                 child: Row(
                   children: [
