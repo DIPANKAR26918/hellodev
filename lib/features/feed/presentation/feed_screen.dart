@@ -6,6 +6,7 @@ import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
+import '../../profile/application/profile_providers.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
@@ -42,22 +43,22 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       error: (error, stackTrace) => 'recommended',
     );
     final feedMode = _selectedFeedMode ?? savedMode;
-    final AsyncValue<List<SocialPost>> posts = switch (feedMode) {
+    final posts = switch (feedMode) {
       'latest' => ref.watch(latestFeedProvider),
       'following' => ref.watch(homeFeedProvider(true)),
       _ => ref.watch(recommendedFeedProvider),
     };
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
-
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.35);
-    final headerHeight = 50.0 * scale;
+    final profile = ref
+        .watch(currentDeveloperProfileProvider)
+        .maybeWhen(data: (value) => value, orElse: () => null);
 
     return RefreshIndicator(
       color: colors.primary,
       onRefresh: _refresh,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: const BoxConstraints(maxWidth: 680),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -67,44 +68,75 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     color: colors.surface,
                     border: Border(
                       bottom: BorderSide(
-                        color: colors.outlineVariant.withValues(alpha: 0.45),
+                        color: colors.outlineVariant.withValues(alpha: 0.42),
                       ),
                     ),
                   ),
-                  child: stories.when(
-                    loading: () => const _StoryStripSkeleton(),
-                    error: (error, stackTrace) =>
-                        _StoryStripError(onRetry: _retryStories),
-                    data: (items) => StoriesStrip(stories: items),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 13, 18, 2),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Your circle',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.15,
+                                  ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              'STORIES',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 9.5,
+                                    letterSpacing: 1.15,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      stories.when(
+                        loading: () => const _StoryStripSkeleton(),
+                        error: (error, stackTrace) =>
+                            _StoryStripError(onRetry: _retryStories),
+                        data: (items) => StoriesStrip(stories: items),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _HomeComposer(
+                  avatarUrl: profile?.avatarUrl,
+                  displayName: profile?.displayName ?? 'You',
                 ),
               ),
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _PinnedFeedHeaderDelegate(
-                  height: headerHeight,
+                  height: 54,
                   child: _FeedModeBar(
                     selectedMode: feedMode,
+                    selectedFilter: _typeFilter,
                     onModeChanged: _changeFeedMode,
-                    onExplore: () => context.go(AppRoutes.explore),
+                    onFilter: _showFilterSheet,
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: _FeedTypeFilterRail(
-                  selectedFilter: _typeFilter,
-                  onFilterChanged: (filter) =>
-                      setState(() => _typeFilter = filter),
-                ),
-              ),
               posts.when(
-                loading: () => SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      const _FeedPostSkeleton(),
-                      const _FeedPostSkeleton(),
-                    ]),
+                loading: () => SliverToBoxAdapter(
+                  child: Column(
+                    children: const [
+                      _FeedPostSkeleton(),
+                      _FeedPostSkeleton(),
+                    ],
                   ),
                 ),
                 error: (error, stackTrace) => SliverToBoxAdapter(
@@ -152,34 +184,35 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     return SliverToBoxAdapter(
                       child: _FeedStateMessage(
                         icon: Icons.tune_rounded,
-                        title: 'No ${_typeFilter.label.toLowerCase()} yet',
+                        title: 'No \${_typeFilter.label.toLowerCase()} yet',
                         message:
-                            'Switch back to All or share the first one with builders.',
-                        actionLabel: 'Show all posts',
+                            'Try another feed filter or share the first one with builders.',
+                        actionLabel: 'Clear filter',
                         actionIcon: Icons.filter_alt_off_outlined,
-                        onAction: () =>
-                            setState(() => _typeFilter = _FeedTypeFilter.all),
+                        onAction: () => setState(
+                          () => _typeFilter = _FeedTypeFilter.all,
+                        ),
                         secondaryLabel: 'Create post',
                         onSecondaryAction: () => context.go(AppRoutes.create),
                       ),
                     );
                   }
 
-                  return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final post = filteredItems[index];
-                        return SocialPostCard(
-                          post: post,
-                          isOwnPost: post.authorId == currentUserId,
-                          compact: true,
-                        );
-                      }, childCount: filteredItems.length),
-                    ),
+                  return SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final post = filteredItems[index];
+                      return SocialPostCard(
+                        key: ValueKey('home-post-\${post.id}'),
+                        post: post,
+                        isOwnPost: post.authorId == currentUserId,
+                        compact: true,
+                        feedStyle: true,
+                      );
+                    }, childCount: filteredItems.length),
                   );
                 },
               ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ),
         ),
@@ -199,10 +232,22 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
   }
 
+  Future<void> _showFilterSheet() async {
+    final selected = await showModalBottomSheet<_FeedTypeFilter>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _FeedFilterSheet(selectedFilter: _typeFilter),
+    );
+    if (selected != null && mounted) {
+      setState(() => _typeFilter = selected);
+    }
+  }
+
   Future<void> _retryStories() async {
     try {
-      final refreshedStories = await ref.refresh(storiesProvider.future);
-      if (!mounted || refreshedStories.isEmpty) return;
+      await ref.refresh(storiesProvider.future);
     } catch (_) {
       // Keep the inline retry state visible when the request still fails.
     }
@@ -230,14 +275,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Future<void> _refresh() async {
     final mode =
         _selectedFeedMode ??
-        (ref
-                .read(feedPreferencesProvider)
-                .when(
-                  data: (value) => value.defaultFeedMode,
-                  loading: () => 'recommended',
-                  error: (error, stackTrace) => 'recommended',
-                ) ??
-            'recommended');
+        ref
+            .read(feedPreferencesProvider)
+            .when(
+              data: (value) => value.defaultFeedMode,
+              loading: () => 'recommended',
+              error: (error, stackTrace) => 'recommended',
+            );
 
     try {
       await Future.wait<Object?>([
@@ -277,20 +321,110 @@ class _PinnedFeedHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-class _FeedModeBar extends StatelessWidget {
-  const _FeedModeBar({
-    required this.selectedMode,
-    required this.onModeChanged,
-    required this.onExplore,
+class _HomeComposer extends StatelessWidget {
+  const _HomeComposer({
+    required this.avatarUrl,
+    required this.displayName,
   });
 
-  final String selectedMode;
-  final ValueChanged<String> onModeChanged;
-  final VoidCallback onExplore;
+  final String? avatarUrl;
+  final String displayName;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.42),
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Row(
+          children: [
+            AuthorAvatar(
+              name: displayName,
+              imageUrl: avatarUrl,
+              radius: 19,
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Material(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.68),
+                borderRadius: BorderRadius.circular(24),
+                child: InkWell(
+                  onTap: () => context.go(AppRoutes.create),
+                  borderRadius: BorderRadius.circular(24),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            "What's on your workbench?",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.terminal_rounded,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Create a post',
+              onPressed: () => context.go(AppRoutes.create),
+              icon: Icon(
+                Icons.add_circle_outline_rounded,
+                color: colors.primary,
+                size: 25,
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedModeBar extends StatelessWidget {
+  const _FeedModeBar({
+    required this.selectedMode,
+    required this.selectedFilter,
+    required this.onModeChanged,
+    required this.onFilter,
+  });
+
+  final String selectedMode;
+  final _FeedTypeFilter selectedFilter;
+  final ValueChanged<String> onModeChanged;
+  final VoidCallback onFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final forYouSelected = selectedMode != 'following';
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -302,16 +436,17 @@ class _FeedModeBar extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+        padding: const EdgeInsets.fromLTRB(17, 0, 10, 0),
         child: Row(
           children: [
             Expanded(
               child: _ModeTab(
                 label: 'For you',
-                selected: selectedMode == 'recommended',
+                selected: forYouSelected,
                 onTap: () => onModeChanged('recommended'),
               ),
             ),
+            const SizedBox(width: 18),
             Expanded(
               child: _ModeTab(
                 label: 'Following',
@@ -319,117 +454,71 @@ class _FeedModeBar extends StatelessWidget {
                 onTap: () => onModeChanged('following'),
               ),
             ),
-            Expanded(
-              child: _ModeTab(
-                label: 'Latest',
-                selected: selectedMode == 'latest',
-                onTap: () => onModeChanged('latest'),
+            const SizedBox(width: 10),
+            PopupMenuButton<String>(
+              tooltip: 'Feed order',
+              onSelected: onModeChanged,
+              icon: Icon(
+                Icons.swap_vert_rounded,
+                color: selectedMode == 'latest'
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+                size: 22,
               ),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'recommended',
+                  child: Row(
+                    children: [
+                      const Expanded(child: Text('For you')),
+                      if (selectedMode == 'recommended')
+                        Icon(Icons.check_rounded, color: colors.primary),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'latest',
+                  child: Row(
+                    children: [
+                      const Expanded(child: Text('Latest first')),
+                      if (selectedMode == 'latest')
+                        Icon(Icons.check_rounded, color: colors.primary),
+                    ],
+                  ),
+                ),
+              ],
             ),
             IconButton(
-              tooltip: 'Explore',
-              onPressed: onExplore,
-              icon: const Icon(Icons.search_rounded, size: 21),
+              tooltip: 'Filter posts',
+              onPressed: onFilter,
               visualDensity: VisualDensity.compact,
-              color: colors.onSurfaceVariant,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 21,
+                    color: selectedFilter == _FeedTypeFilter.all
+                        ? colors.onSurfaceVariant
+                        : colors.primary,
+                  ),
+                  if (selectedFilter != _FeedTypeFilter.all)
+                    Positioned(
+                      top: -2,
+                      right: -3,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.surface, width: 1.5),
+                        ),
+                        child: const SizedBox(width: 7, height: 7),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FeedTypeFilterRail extends StatelessWidget {
-  const _FeedTypeFilterRail({
-    required this.selectedFilter,
-    required this.onFilterChanged,
-  });
-
-  final _FeedTypeFilter selectedFilter;
-  final ValueChanged<_FeedTypeFilter> onFilterChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: 0.38),
-          ),
-        ),
-      ),
-      child: SizedBox(
-        height: 46,
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(14, 5, 14, 6),
-          scrollDirection: Axis.horizontal,
-          itemCount: _FeedTypeFilter.values.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 7),
-          itemBuilder: (context, index) {
-            final filter = _FeedTypeFilter.values[index];
-            return _FilterTypePill(
-              label: filter.label,
-              selected: filter == selectedFilter,
-              onTap: () => onFilterChanged(filter),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterTypePill extends StatelessWidget {
-  const _FilterTypePill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          decoration: BoxDecoration(
-            color: selected
-                ? colors.primaryContainer
-                : colors.surfaceContainerHighest.withValues(alpha: 0.32),
-            border: Border.all(
-              color: selected
-                  ? colors.primary.withValues(alpha: 0.32)
-                  : colors.outlineVariant.withValues(alpha: 0.62),
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: selected
-                  ? colors.onPrimaryContainer
-                  : colors.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              fontSize: 11.5,
-            ),
-          ),
         ),
       ),
     );
@@ -457,27 +546,139 @@ class _ModeTab extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 42,
+          height: 54,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: selected ? colors.onSurface : colors.onSurfaceVariant,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  letterSpacing: -0.1,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
                 height: 2.5,
-                width: selected ? 32 : 0,
+                width: selected ? 34 : 0,
                 decoration: BoxDecoration(
                   color: selected ? colors.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(3),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedFilterSheet extends StatelessWidget {
+  const _FeedFilterSheet({required this.selectedFilter});
+
+  final _FeedTypeFilter selectedFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Tune your feed',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.45,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close filters',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Choose the kind of work you want to see.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 18),
+            for (final filter in _FeedTypeFilter.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: _FeedFilterOption(
+                  filter: filter,
+                  selected: filter == selectedFilter,
+                  onTap: () => Navigator.pop(context, filter),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedFilterOption extends StatelessWidget {
+  const _FeedFilterOption({
+    required this.filter,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _FeedTypeFilter filter;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Material(
+      color: selected
+          ? colors.primaryContainer.withValues(alpha: 0.72)
+          : colors.surfaceContainerHighest.withValues(alpha: 0.38),
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  filter.label,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: selected
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.circle_outlined,
+                color: selected ? colors.primary : colors.onSurfaceVariant,
+                size: 19,
               ),
             ],
           ),
