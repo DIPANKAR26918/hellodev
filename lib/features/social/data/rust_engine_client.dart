@@ -1,9 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/social_models.dart';
+
+/// Raised only when the HTTP client cannot establish/maintain a connection
+/// to the Rust service. HTTP error responses and timeouts are kept distinct so
+/// write operations are not blindly retried after an ambiguous server response.
+class RustEngineUnavailableException implements Exception {
+  const RustEngineUnavailableException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'RustEngineUnavailableException: $message';
+}
 
 /// Thin authenticated transport for the Rust social-content engine.
 ///
@@ -211,8 +224,8 @@ class RustEngineClient {
     };
 
     late final http.Response response;
+    final requestBody = body == null ? null : jsonEncode(body);
     try {
-      final requestBody = body == null ? null : jsonEncode(body);
       response = switch (method) {
         'POST' => await _http
             .post(uri, headers: headers, body: requestBody)
@@ -227,8 +240,12 @@ class RustEngineClient {
             .get(uri, headers: headers)
             .timeout(const Duration(seconds: 25)),
       };
-    } catch (error) {
-      throw StateError('HelloDev Rust Engine is unreachable: $error');
+    } on TimeoutException {
+      // A timed-out write may already have reached the server. Do not
+      // downgrade it to a connection failure or automatically repeat it.
+      rethrow;
+    } on http.ClientException catch (error) {
+      throw RustEngineUnavailableException(error.message);
     }
 
     dynamic decoded;
