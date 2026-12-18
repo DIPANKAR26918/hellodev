@@ -132,9 +132,8 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   Widget build(BuildContext context) {
     final repository = ref.watch(profileRepositoryProvider);
     return CenteredFormPage(
-      title: 'Shape your developer identity.',
-      description:
-          'Keep it useful and authentic. Your public profile helps other builders understand what you work with.',
+      title: 'Edit profile',
+      description: 'Update your developer details.',
       footer: TextButton(
         onPressed: () => context.go(AppRoutes.profile),
         child: const Text('Cancel'),
@@ -212,7 +211,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                   : (value) => setState(() => _isPrivate = value),
               title: const Text('Private account'),
               subtitle: const Text(
-                'Only approved followers can see your posts and stories.',
+                'Followers only can see your posts and stories.',
               ),
             ),
             const SizedBox(height: 12),

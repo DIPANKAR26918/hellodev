@@ -45,8 +45,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           if (items.isEmpty) {
             return _ReelsEmptyState(
               title: 'Your next build could be the first reel.',
-              description:
-                  'Share a screen recording, product demo or short engineering walkthrough with the community.',
+              description: 'Share a short demo or build walkthrough.',
               action: () => context.go(AppRoutes.create),
               actionLabel: 'Create a reel',
             );

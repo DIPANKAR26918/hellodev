@@ -74,30 +74,20 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   Expanded(
                     child: Text(
                       'Create',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
                       ),
                     ),
                   ),
-                  TextButton.icon(
+                  IconButton(
+                    tooltip: 'Creator Studio',
                     onPressed: () => context.go(AppRoutes.creatorStudioPath()),
-                    icon: const Icon(
-                      Icons.dashboard_customize_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('Creator Studio'),
+                    icon: const Icon(Icons.dashboard_customize_outlined),
                   ),
                 ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                'Share a build, a demo or a moment from your work.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 19),
+              const SizedBox(height: 14),
               _ModeSelector(
                 selected: _mode,
                 onChanged: _publishing
@@ -127,13 +117,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   'Accessibility',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Describe the important visual information. Add a transcript for spoken video content.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 9),
@@ -224,18 +207,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Choose up to five topics to help developers discover your work.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
                 const SizedBox(height: 8),
                 topics.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (error, stack) => Text(
-                    'Topics could not be loaded. You can still save this draft.',
+                    'Topics unavailable.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.error,
                     ),
@@ -301,12 +277,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                       ? 'Add a story caption'
                       : 'Write a caption or build update',
                   hintText: switch (_mode) {
-                    _CreateMode.post =>
-                      'What did you build? What did you learn? What feedback would help?',
-                    _CreateMode.reel =>
-                      'Explain the demo, the tool or the engineering idea behind this Reel.',
-                    _CreateMode.story =>
-                      'A short thought for the next 24 hours.',
+                    _CreateMode.post => 'Share what you built or learned.',
+                    _CreateMode.reel => 'What should people notice?',
+                    _CreateMode.story => 'A quick update.',
                   },
                   alignLabelWithHint: true,
                 ),
@@ -350,22 +323,30 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               ),
               if (_mode != _CreateMode.story) ...[
                 const SizedBox(height: 9),
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _saveDraft,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save draft'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _scheduleDraft,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: const Text('Schedule publishing'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _publishing ? null : _saveDraft,
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: const Text('Draft'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _publishing ? null : _scheduleDraft,
+                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                        label: const Text('Schedule'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: 11),
               Text(
                 _mode == _CreateMode.story
-                    ? 'Stories disappear from the active story rail after 24 hours.'
+                    ? 'Stories expire after 24 hours.'
                     : 'Your media remains in private storage. Only the selected audience can view the published post.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -733,106 +714,87 @@ class _MediaPickerPanel extends StatelessWidget {
       _CreateMode.story => 'Choose a photo or video',
     };
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                hint,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              hint,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
-              const Spacer(),
-              Text(
-                mode == _CreateMode.post ? 'Up to 10' : '1 item',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+            ),
+            const Spacer(),
+            Text(
+              mode == _CreateMode.post ? '${media.length}/10' : '1 item',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (media.isEmpty)
-            InkWell(
-              onTap: onPick,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                height: 155,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colors.outlineVariant,
-                    style: BorderStyle.solid,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      mode == _CreateMode.reel
-                          ? Icons.video_call_outlined
-                          : Icons.add_photo_alternate_outlined,
-                      size: 34,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      'Choose from gallery',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Photos and videos stay on your device until you publish.',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            Wrap(
-              spacing: 9,
-              runSpacing: 9,
-              children: [
-                for (var index = 0; index < media.length; index++)
-                  _SelectedMediaTile(
-                    file: media[index],
-                    onRemove: onRemove == null ? null : () => onRemove!(index),
-                  ),
-                if (mode == _CreateMode.post && media.length < 10)
-                  InkWell(
-                    onTap: onPick,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 94,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.add_rounded, size: 28),
-                    ),
-                  ),
-              ],
             ),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        if (media.isEmpty)
+          InkWell(
+            onTap: onPick,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              height: 136,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    mode == _CreateMode.reel
+                        ? Icons.video_call_outlined
+                        : Icons.add_photo_alternate_outlined,
+                    size: 32,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Choose from gallery',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              for (var index = 0; index < media.length; index++)
+                _SelectedMediaTile(
+                  file: media[index],
+                  onRemove: onRemove == null ? null : () => onRemove!(index),
+                ),
+              if (mode == _CreateMode.post && media.length < 10)
+                InkWell(
+                  onTap: onPick,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 94,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.add_rounded, size: 28),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

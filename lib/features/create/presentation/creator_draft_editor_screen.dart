@@ -68,7 +68,7 @@ class _CreatorDraftEditorScreenState
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 34),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
                 children: [
                   Row(
                     children: [
@@ -77,8 +77,8 @@ class _CreatorDraftEditorScreenState
                           draft.status == 'failed'
                               ? 'Fix scheduled post'
                               : 'Edit ${draft.postFormat}',
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w900),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
                       Chip(
@@ -87,14 +87,7 @@ class _CreatorDraftEditorScreenState
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Saved drafts stay private until you publish them.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _title,
                     maxLength: 120,

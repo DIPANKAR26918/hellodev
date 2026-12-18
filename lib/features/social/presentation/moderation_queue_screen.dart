@@ -193,12 +193,12 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: reports.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        separatorBuilder: (_, _) => const SizedBox(height: 7),
         itemBuilder: (context, index) {
           final report = reports[index];
           return Card(
             child: Padding(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

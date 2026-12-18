@@ -58,7 +58,7 @@ void main() {
 
     await _openDestination(tester, 'explore');
 
-    expect(find.text('Discover your next collaborator.'), findsOneWidget);
+    expect(find.text('Find your people.'), findsOneWidget);
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
@@ -79,14 +79,14 @@ void main() {
     await _pumpReady(tester);
 
     await _openDestination(tester, 'inbox');
-    expect(find.text('Good work starts conversations.'), findsOneWidget);
+    expect(find.text('No conversations yet.'), findsOneWidget);
 
     final activityButton = find.byTooltip('Activity');
     expect(activityButton, findsOneWidget);
     await tester.tap(activityButton);
     await _pumpReady(tester);
 
-    expect(find.text('You are all caught up.'), findsOneWidget);
+    expect(find.text('You’re all caught up.'), findsOneWidget);
   });
 
   testWidgets('uses a navigation rail on wide screens', (tester) async {

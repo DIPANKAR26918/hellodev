@@ -119,12 +119,6 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      Text(
-                        'Trim your video and add timed subtitles.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -224,7 +218,7 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Drag the handles to select the part of the video you want to publish.',
+                        'Drag the handles to trim your video.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -250,7 +244,7 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        'Add short caption lines with their start and end time. Subtitles will appear automatically while the Reel plays.',
+                        'Set when each subtitle appears.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           height: 1.4,

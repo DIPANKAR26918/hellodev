@@ -195,7 +195,7 @@ abstract final class AppTheme {
         backgroundColor: mutedSurface,
         selectedColor: colorScheme.primaryContainer,
         side: BorderSide(color: border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         labelStyle: TextStyle(
           color: colorScheme.onSurface,
           fontWeight: FontWeight.w600,
@@ -204,7 +204,7 @@ abstract final class AppTheme {
           color: colorScheme.onPrimaryContainer,
           fontWeight: FontWeight.w700,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       dividerTheme: DividerThemeData(
         color: border.withValues(alpha: 0.82),

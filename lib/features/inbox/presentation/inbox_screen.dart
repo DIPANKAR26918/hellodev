@@ -29,35 +29,24 @@ class InboxScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 24, 18, 16),
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
                 sliver: SliverToBoxAdapter(
                   child: Row(
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Messages',
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.75,
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Build together, one conversation at a time.',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: colors.onSurfaceVariant),
-                            ),
-                          ],
+                        child: Text(
+                          'Messages',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
                         ),
                       ),
-                      FilledButton.icon(
+                      IconButton.filledTonal(
+                        tooltip: 'New message',
                         onPressed: () => _startConversation(context),
-                        icon: const Icon(Icons.edit_square, size: 18),
-                        label: const Text('New'),
+                        icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
                   ),
@@ -84,10 +73,9 @@ class InboxScreen extends ConsumerWidget {
                       return SliverFillRemaining(
                         hasScrollBody: false,
                         child: _InboxEmptyState(
-                          title: 'Good work starts conversations.',
-                          description:
-                              'Message a developer directly or bring a few builders together in a group chat.',
-                          actionLabel: 'Start a conversation',
+                          title: 'No conversations yet.',
+                          description: 'Find a developer and say hello.',
+                          actionLabel: 'New message',
                           onAction: () => _startConversation(context),
                         ),
                       );
@@ -363,7 +351,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
               child: results == null
                   ? Center(
                       child: Text(
-                        'Search for a developer to start a direct chat or select several people for a group.',
+                        'Search developers to start a chat.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
@@ -417,7 +405,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                       ? 'Creating…'
                       : isGroup
                       ? 'Create group (${_selectedIds.length})'
-                      : 'Start direct message',
+                      : 'Start chat',
                 ),
               ),
             ),
@@ -527,13 +515,13 @@ class _InboxEmptyState extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 64,
-              height: 64,
+              width: 54,
+              height: 54,
               decoration: BoxDecoration(
                 color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
@@ -541,7 +529,7 @@ class _InboxEmptyState extends StatelessWidget {
               child: Icon(
                 Icons.forum_outlined,
                 color: colors.onPrimaryContainer,
-                size: 29,
+                size: 25,
               ),
             ),
             const SizedBox(height: 16),
@@ -550,7 +538,7 @@ class _InboxEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(
                 context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 7),
             Text(
