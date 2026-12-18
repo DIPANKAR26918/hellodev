@@ -20,6 +20,53 @@ class ProfileRepository {
     return row == null ? null : DeveloperProfile.fromMap(row);
   }
 
+  Future<DeveloperProfile?> fetchProfile(String profileId) async {
+    final row = await _client
+        .from('profiles')
+        .select(
+          'id, username, display_name, bio, avatar_url, github_url, '
+          'website_url, tech_stack, is_private',
+        )
+        .eq('id', profileId)
+        .maybeSingle();
+
+    if (row == null) return null;
+
+    var followStatus = 'none';
+    final viewerId = _client.auth.currentUser?.id;
+    if (viewerId != null && viewerId != profileId) {
+      final relationship = await _client
+          .from('follows')
+          .select('status')
+          .eq('follower_id', viewerId)
+          .eq('following_id', profileId)
+          .maybeSingle();
+      followStatus = relationship?['status'] as String? ?? 'none';
+    }
+
+    return DeveloperProfile.fromMap({
+      ...row,
+      'follow_status': followStatus,
+    });
+  }
+
+  Future<DeveloperProfileStats> fetchVisibleProfileStats(
+    String profileId,
+  ) async {
+    final result = await _client.rpc<Map<String, dynamic>>(
+      'get_visible_profile_stats',
+      params: {'p_profile_id': profileId},
+    );
+
+    int count(String key) => (result[key] as num?)?.toInt() ?? 0;
+
+    return DeveloperProfileStats(
+      posts: count('posts'),
+      followers: count('followers'),
+      following: count('following'),
+    );
+  }
+
   Future<DeveloperProfileStats> fetchProfileStats() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {

@@ -9,6 +9,7 @@ class DeveloperProfile {
     required this.websiteUrl,
     required this.techStack,
     required this.isPrivate,
+    this.followStatus = 'none',
   });
 
   final String id;
@@ -20,6 +21,10 @@ class DeveloperProfile {
   final String? websiteUrl;
   final List<String> techStack;
   final bool isPrivate;
+  final String followStatus;
+
+  bool get isFollowing => followStatus == 'accepted';
+  bool get hasPendingFollowRequest => followStatus == 'pending';
 
   factory DeveloperProfile.fromMap(Map<String, dynamic> map) {
     return DeveloperProfile(
@@ -34,6 +39,7 @@ class DeveloperProfile {
           .map((item) => item.toString())
           .toList(growable: false),
       isPrivate: map['is_private'] as bool? ?? false,
+      followStatus: map['follow_status'] as String? ?? 'none',
     );
   }
 }

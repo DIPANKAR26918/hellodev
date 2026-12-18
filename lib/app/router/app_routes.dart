@@ -10,12 +10,14 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const safetyCenter = '/safety';
   static const editProfile = '/profile/edit';
+  static const publicProfile = 'user/:profileId';
   static const storyViewer = 'story/:storyId';
   static const notifications = '/notifications';
   static const notificationsRoute = 'notifications';
   static const conversation = 'conversation/:conversationId';
 
   static String storyViewerPath(String storyId) => '/story/$storyId';
+  static String publicProfilePath(String profileId) => '/profile/user/$profileId';
   static String conversationPath(String conversationId) =>
       '/inbox/conversation/$conversationId';
   static String creatorStudioPath() => '/create/studio';

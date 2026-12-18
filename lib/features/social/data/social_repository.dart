@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tusc/tusc.dart';
 
@@ -35,20 +36,31 @@ class SocialRepository {
   }) async {
     final rustEngine = _rustEngine;
     if (rustEngine != null) {
-      return rustEngine.fetchPosts(
-        mode: followingOnly ? 'following' : 'latest',
-        followingOnly: followingOnly,
-        authorId: authorId,
-        format: format,
-        popular: popular,
-        limit: limit,
-      );
+      try {
+        return await rustEngine.fetchPosts(
+          mode: followingOnly ? 'following' : 'latest',
+          followingOnly: followingOnly,
+          authorId: authorId,
+          format: format,
+          popular: popular,
+          limit: limit,
+        );
+      } catch (error) {
+        debugPrint('HelloDev Rust feed unavailable; falling back to Supabase: $error');
+      }
     }
 
     final userId = _userId;
     if (userId == null) return const [];
 
-    final followedIds = await _fetchFollowingIds(userId);
+    List<String> followedIds;
+    try {
+      followedIds = await _fetchFollowingIds(userId);
+    } catch (error) {
+      if (followingOnly) rethrow;
+      debugPrint('Could not load follow hints for the feed: $error');
+      followedIds = const <String>[];
+    }
     final queryLimit = limit * 3 > 100 ? 100 : limit * 3;
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
@@ -120,14 +132,20 @@ class SocialRepository {
     final candidatePostIds = rows
         .map((row) => row['id'] as String)
         .toList(growable: false);
-    final hiddenRows = await _client
-        .from('user_post_feedback')
-        .select('post_id')
-        .eq('user_id', userId)
-        .inFilter('post_id', candidatePostIds);
-    final hiddenPostIds = hiddenRows
-        .map((row) => row['post_id'] as String)
-        .toSet();
+    Set<String> hiddenPostIds;
+    try {
+      final hiddenRows = await _client
+          .from('user_post_feedback')
+          .select('post_id')
+          .eq('user_id', userId)
+          .inFilter('post_id', candidatePostIds);
+      hiddenPostIds = hiddenRows
+          .map((row) => row['post_id'] as String)
+          .toSet();
+    } catch (error) {
+      debugPrint('Could not load feed-hiding preferences: $error');
+      hiddenPostIds = const <String>{};
+    }
     final visibleRows = rows
         .where((row) => !hiddenPostIds.contains(row['id']))
         .take(limit)
@@ -137,27 +155,41 @@ class SocialRepository {
     final postIds = visibleRows
         .map((row) => row['id'] as String)
         .toList(growable: false);
-    final likedIds = await _fetchPostIds(
-      table: 'post_likes',
-      column: 'post_id',
-      userColumn: 'user_id',
-      userId: userId,
-      postIds: postIds,
-    );
-    final savedIds = await _fetchPostIds(
-      table: 'post_saves',
-      column: 'post_id',
-      userColumn: 'user_id',
-      userId: userId,
-      postIds: postIds,
-    );
-    final repostedIds = await _fetchPostIds(
-      table: 'post_reposts',
-      column: 'post_id',
-      userColumn: 'user_id',
-      userId: userId,
-      postIds: postIds,
-    );
+    final engagementIds = await Future.wait<Set<String>>([
+      _fetchPostIds(
+        table: 'post_likes',
+        column: 'post_id',
+        userColumn: 'user_id',
+        userId: userId,
+        postIds: postIds,
+      ).catchError((Object error) {
+        debugPrint('Could not load like state for the feed: $error');
+        return <String>{};
+      }),
+      _fetchPostIds(
+        table: 'post_saves',
+        column: 'post_id',
+        userColumn: 'user_id',
+        userId: userId,
+        postIds: postIds,
+      ).catchError((Object error) {
+        debugPrint('Could not load save state for the feed: $error');
+        return <String>{};
+      }),
+      _fetchPostIds(
+        table: 'post_reposts',
+        column: 'post_id',
+        userColumn: 'user_id',
+        userId: userId,
+        postIds: postIds,
+      ).catchError((Object error) {
+        debugPrint('Could not load repost state for the feed: $error');
+        return <String>{};
+      }),
+    ]);
+    final likedIds = engagementIds[0];
+    final savedIds = engagementIds[1];
+    final repostedIds = engagementIds[2];
 
     return Future.wait(
       visibleRows.map((rawRow) async {
@@ -179,22 +211,34 @@ class SocialRepository {
           ),
         );
 
-        final media = await Future.wait(
+        final hydratedMedia = await Future.wait(
           mediaRows.map((item) async {
-            final path = item['storage_path'] as String;
-            final url = await _signedUrl(path);
-            final thumbnailPath = item['thumbnail_path'] as String?;
-            final thumbnailUrl = thumbnailPath == null
-                ? null
-                : await _signedUrl(thumbnailPath);
+            try {
+              final path = item['storage_path'] as String;
+              final url = await _signedUrl(path);
+              final thumbnailPath = item['thumbnail_path'] as String?;
+              String? thumbnailUrl;
+              if (thumbnailPath != null) {
+                try {
+                  thumbnailUrl = await _signedUrl(thumbnailPath);
+                } catch (error) {
+                  debugPrint('Could not sign a post thumbnail: $error');
+                }
+              }
 
-            return SocialMediaItem.fromMap(
-              item,
-              url: url,
-              thumbnailUrl: thumbnailUrl,
-            );
+              return SocialMediaItem.fromMap(
+                item,
+                url: url,
+                thumbnailUrl: thumbnailUrl,
+              );
+            } catch (error) {
+              // A single expired or removed asset must not blank the whole feed.
+              debugPrint('Skipping unavailable post media: $error');
+              return null;
+            }
           }),
         );
+        final media = hydratedMedia.whereType<SocialMediaItem>().toList();
 
         final rawTopics = row['topics'];
         final topicLabels = rawTopics is List
@@ -299,7 +343,13 @@ class SocialRepository {
 
   Future<FeedPreferences> fetchFeedPreferences() async {
     final rustEngine = _rustEngine;
-    if (rustEngine != null) return rustEngine.fetchFeedPreferences();
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchFeedPreferences();
+      } catch (error) {
+        debugPrint('HelloDev Rust feed preferences unavailable; using Supabase: $error');
+      }
+    }
 
     final userId = _userId;
     if (userId == null) {
@@ -357,10 +407,6 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchLatestPosts({int limit = 30}) async {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(mode: 'latest', limit: limit);
-    }
     final posts = await fetchPosts(limit: limit);
     await _recordFeedDelivery(
       posts,
@@ -371,10 +417,6 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchFollowingPosts({int limit = 30}) async {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(mode: 'following', limit: limit);
-    }
     final posts = await fetchPosts(followingOnly: true, limit: limit);
     await _recordFeedDelivery(
       posts,
@@ -387,13 +429,26 @@ class SocialRepository {
   Future<List<SocialPost>> fetchRecommendedPosts({int limit = 30}) async {
     final rustEngine = _rustEngine;
     if (rustEngine != null) {
-      return rustEngine.fetchPosts(mode: 'for_you', limit: limit);
+      try {
+        return await rustEngine.fetchPosts(mode: 'for_you', limit: limit);
+      } catch (error) {
+        debugPrint('HelloDev Rust recommendations unavailable; using Supabase: $error');
+      }
     }
 
     final userId = _userId;
     if (userId == null) return const [];
 
-    final preferences = await fetchFeedPreferences();
+    FeedPreferences preferences;
+    try {
+      preferences = await fetchFeedPreferences();
+    } catch (error) {
+      debugPrint('Using chronological recommendations after preference error: $error');
+      preferences = const FeedPreferences(
+        defaultFeedMode: 'recommended',
+        experimentVariant: 'chronological_control_v1',
+      );
+    }
     final candidates = await fetchPosts(limit: 60);
 
     if (preferences.experimentVariant == 'chronological_control_v1') {
@@ -408,21 +463,27 @@ class SocialRepository {
       return selected;
     }
 
-    final followedRows = await _client
-        .from('user_topic_follows')
-        .select('topic_id')
-        .eq('user_id', userId);
-    final topicIds = followedRows
-        .map((row) => row['topic_id'] as String)
-        .toList(growable: false);
-    final followedTopicSlugs = topicIds.isEmpty
-        ? <String>{}
-        : (await _client
-                  .from('creator_topics')
-                  .select('slug')
-                  .inFilter('id', topicIds))
-              .map((row) => row['slug'] as String)
-              .toSet();
+    var followedTopicSlugs = <String>{};
+    try {
+      final followedRows = await _client
+          .from('user_topic_follows')
+          .select('topic_id')
+          .eq('user_id', userId);
+      final topicIds = followedRows
+          .map((row) => row['topic_id'] as String)
+          .toList(growable: false);
+      if (topicIds.isNotEmpty) {
+        followedTopicSlugs = (await _client
+                .from('creator_topics')
+                .select('slug')
+                .inFilter('id', topicIds))
+            .map((row) => row['slug'] as String)
+            .toSet();
+      }
+    } catch (error) {
+      // Topic affinity is optional; keep the For You feed usable without it.
+      debugPrint('Could not load followed topics for ranking: $error');
+    }
 
     final ranked = FeedRanker.rank(
       posts: candidates,
@@ -476,21 +537,18 @@ class SocialRepository {
   }
 
   Future<List<SocialPost>> fetchReels({bool popular = false}) {
-    final rustEngine = _rustEngine;
-    if (rustEngine != null) {
-      return rustEngine.fetchPosts(
-        mode: 'reels',
-        format: 'reel',
-        popular: popular,
-        limit: 40,
-      );
-    }
     return fetchPosts(format: 'reel', popular: popular, limit: 40);
   }
 
   Future<List<SocialStory>> fetchStories() async {
     final rustEngine = _rustEngine;
-    if (rustEngine != null) return rustEngine.fetchStories();
+    if (rustEngine != null) {
+      try {
+        return await rustEngine.fetchStories();
+      } catch (error) {
+        debugPrint('HelloDev Rust Stories unavailable; falling back to Supabase: $error');
+      }
+    }
 
     final userId = _userId;
     if (userId == null) return const [];
@@ -521,41 +579,48 @@ class SocialRepository {
         .map((row) => row['story_id'] as String)
         .toSet();
 
-    final stories = await Future.wait(
+    final hydratedStories = await Future.wait(
       rows.map((rawRow) async {
-        final row = Map<String, dynamic>.from(rawRow);
-        final authorValue = row['author'];
-        final author = authorValue is Map
-            ? Map<String, dynamic>.from(authorValue)
-            : const <String, dynamic>{};
-        final path = row['storage_path'] as String;
+        try {
+          final row = Map<String, dynamic>.from(rawRow);
+          final authorValue = row['author'];
+          final author = authorValue is Map
+              ? Map<String, dynamic>.from(authorValue)
+              : const <String, dynamic>{};
+          final path = row['storage_path'] as String;
 
-        return SocialStory(
-          id: row['id'] as String,
-          authorId: row['author_id'] as String,
-          authorUsername: author['username'] as String? ?? 'developer',
-          authorDisplayName: author['display_name'] as String? ?? 'Developer',
-          authorAvatarUrl: author['avatar_url'] as String?,
-          mediaType: row['media_type'] == 'video'
-              ? SocialMediaType.video
-              : SocialMediaType.image,
-          mediaUrl: await _signedUrl(path),
-          caption: row['caption'] as String? ?? '',
-          createdAt:
-              DateTime.tryParse(
-                row['created_at'] as String? ?? '',
-              )?.toLocal() ??
-              DateTime.now(),
-          expiresAt:
-              DateTime.tryParse(
-                row['expires_at'] as String? ?? '',
-              )?.toLocal() ??
-              DateTime.now(),
-          isViewed: viewedIds.contains(row['id']),
-        );
+          return SocialStory(
+            id: row['id'] as String,
+            authorId: row['author_id'] as String,
+            authorUsername: author['username'] as String? ?? 'developer',
+            authorDisplayName: author['display_name'] as String? ?? 'Developer',
+            authorAvatarUrl: author['avatar_url'] as String?,
+            mediaType: row['media_type'] == 'video'
+                ? SocialMediaType.video
+                : SocialMediaType.image,
+            mediaUrl: await _signedUrl(path),
+            caption: row['caption'] as String? ?? '',
+            createdAt:
+                DateTime.tryParse(
+                  row['created_at'] as String? ?? '',
+                )?.toLocal() ??
+                DateTime.now(),
+            expiresAt:
+                DateTime.tryParse(
+                  row['expires_at'] as String? ?? '',
+                )?.toLocal() ??
+                DateTime.now(),
+            isViewed: viewedIds.contains(row['id']),
+          );
+        } catch (error) {
+          // One unavailable Story asset should not hide the rest of the rail.
+          debugPrint('Skipping unavailable Story media: $error');
+          return null;
+        }
       }),
     );
-    stories.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final stories = hydratedStories.whereType<SocialStory>().toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return stories;
   }
 
@@ -836,11 +901,26 @@ class SocialRepository {
     try {
       final rustEngine = _rustEngine;
       if (rustEngine != null) {
-        await rustEngine.publishStory(
-          storagePath: path,
-          mediaType: _isVideo(mediaFile) ? 'video' : 'image',
-          caption: caption.trim(),
-        );
+        try {
+          await rustEngine.publishStory(
+            storagePath: path,
+            mediaType: _isVideo(mediaFile) ? 'video' : 'image',
+            caption: caption.trim(),
+          );
+        } catch (error) {
+          // Only fall back for transport failures. An HTTP error may mean the
+          // server reached the database, so retrying could create duplicates.
+          if (!error.toString().contains('HelloDev Rust Engine is unreachable')) {
+            rethrow;
+          }
+          debugPrint('Rust story endpoint is unreachable; publishing through Supabase.');
+          await _client.from('stories').insert({
+            'author_id': userId,
+            'storage_path': path,
+            'media_type': _isVideo(mediaFile) ? 'video' : 'image',
+            'caption': caption.trim(),
+          });
+        }
       } else {
         await _client.from('stories').insert({
           'author_id': userId,

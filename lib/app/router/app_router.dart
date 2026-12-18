@@ -13,6 +13,7 @@ import '../../features/inbox/presentation/inbox_screen.dart';
 import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/profile/presentation/public_profile_screen.dart';
 import '../../features/social/presentation/notifications_screen.dart';
 import '../../features/social/presentation/reels_screen.dart';
 import '../../features/social/presentation/safety_center_screen.dart';
@@ -93,13 +94,20 @@ GoRouter buildAppRouter({
       GoRoute(
         path: AppRoutes.safetyCenter,
         name: 'safety-center',
-        builder: (context, state) => const SafetyCenterScreen(),
+        builder: (context, state) => PopScope<Object?>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) context.go(AppRoutes.feed);
+          },
+          child: const SafetyCenterScreen(),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
             isImmersive: state.matchedLocation.startsWith('/story/'),
+            canPopCurrentRoute: state.matchedLocation == AppRoutes.feed,
           );
         },
         branches: [
@@ -215,6 +223,13 @@ GoRouter buildAppRouter({
                     path: 'edit',
                     name: 'edit-profile',
                     builder: (context, state) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: AppRoutes.publicProfile,
+                    name: 'public-profile',
+                    builder: (context, state) => PublicProfileScreen(
+                      profileId: state.pathParameters['profileId']!,
+                    ),
                   ),
                 ],
               ),
