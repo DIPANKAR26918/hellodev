@@ -29,7 +29,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   bool _isLoadingMore = false;
   bool _hasMoreReels = true;
   bool _loadMoreFailed = false;
-  int _paginationGeneration = 0;
 
   @override
   void dispose() {
@@ -42,7 +41,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) return;
 
-    final requestGeneration = _paginationGeneration;
     setState(() {
       _isLoadingMore = true;
       _loadMoreFailed = false;
@@ -53,20 +51,16 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
         limit: _reelsPageSize,
         offset: _nextReelOffset,
       );
-      if (!mounted || requestGeneration != _paginationGeneration) return;
+      if (!mounted) return;
       setState(() {
         _nextReelOffset += _reelsPageSize;
         _additionalReels.addAll(nextPage);
         _hasMoreReels = nextPage.isNotEmpty;
       });
     } catch (_) {
-      if (mounted && requestGeneration == _paginationGeneration) {
-        setState(() => _loadMoreFailed = true);
-      }
+      if (mounted) setState(() => _loadMoreFailed = true);
     } finally {
-      if (mounted && requestGeneration == _paginationGeneration) {
-        setState(() => _isLoadingMore = false);
-      }
+      if (mounted) setState(() => _isLoadingMore = false);
     }
   }
 
@@ -75,19 +69,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     if (index >= items.length - 4) {
       unawaited(_loadMoreReels());
     }
-  }
-
-  void _resetReelPagination() {
-    _paginationGeneration++;
-    setState(() {
-      _additionalReels.clear();
-      _nextReelOffset = _reelsPageSize;
-      _hasMoreReels = true;
-      _loadMoreFailed = false;
-      _isLoadingMore = false;
-      _activeIndex = 0;
-    });
-    _pageController?.jumpToPage(0);
   }
 
   @override
@@ -137,7 +118,6 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                   post: items[index],
                   active: index == _activeIndex,
                   preload: index == _activeIndex + 1,
-                  onCommentsClosed: _resetReelPagination,
                 ),
               ),
               Positioned(
@@ -212,14 +192,12 @@ class _ReelPage extends ConsumerStatefulWidget {
     required this.post,
     required this.active,
     this.preload = false,
-    required this.onCommentsClosed,
     super.key,
   });
 
   final SocialPost post;
   final bool active;
   final bool preload;
-  final VoidCallback onCommentsClosed;
 
   @override
   ConsumerState<_ReelPage> createState() => _ReelPageState();
@@ -810,7 +788,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       backgroundColor: Colors.transparent,
       builder: (context) => CommentsSheet(postId: widget.post.id),
     );
-    widget.onCommentsClosed();
+    if (!mounted) return;
     ref.invalidate(reelsFeedProvider);
     ref.invalidate(popularReelsProvider);
   }
