@@ -7,10 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../profile/application/profile_providers.dart';
-import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/developer_profile.dart';
 import '../../social/application/social_providers.dart';
-import '../../social/data/social_repository.dart';
 import '../../social/domain/social_models.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
@@ -254,7 +252,9 @@ class _ProfileOnboardingScreenState
       helpText: 'Select your date of birth',
       confirmText: 'Confirm date',
     );
-    if (value == null || !mounted) return;
+    if (value == null || !mounted) {
+      return;
+    }
     setState(() {
       _dateOfBirth = DateUtils.dateOnly(value);
       _dateError = null;
@@ -580,15 +580,6 @@ class _SuggestedDevelopersScreenState
     }
   }
 
-  String _followLabel(SocialCreator creator) {
-    final state = _followStates[creator.id] ??
-        (creator.isFollowing ? 'accepted' : 'none');
-    return switch (state) {
-      'accepted' => 'Following',
-      'pending' => 'Requested',
-      _ => 'Follow',
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
