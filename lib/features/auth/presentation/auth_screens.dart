@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../shared/widgets/centered_form_page.dart';
@@ -51,6 +52,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         email: _emailController.text,
         password: _passwordController.text,
       );
+    } catch (error) {
+      if (mounted) {
+        showAuthMessage(context, authErrorMessage(error), isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _continueWithProvider(OAuthProvider provider) async {
+    final repository = ref.read(authRepositoryProvider);
+    if (repository == null || _isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await repository.signInWithProvider(provider);
     } catch (error) {
       if (mounted) {
         showAuthMessage(context, authErrorMessage(error), isError: true);
@@ -131,6 +147,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 isLoading: _isLoading,
                 onPressed: repository == null || _isLoading ? null : _submit,
               ),
+              const SizedBox(height: 20),
+              const _AuthDivider(),
+              const SizedBox(height: 16),
+              _SocialAuthButtons(
+                isLoading: _isLoading,
+                onGoogle: () => _continueWithProvider(OAuthProvider.google),
+                onGitHub: () => _continueWithProvider(OAuthProvider.github),
+              ),
               if (repository == null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -156,6 +180,12 @@ class SignUpScreen extends ConsumerStatefulWidget {
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _displayNameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+  bool _emailSent = false;
 
   String _signInDestination() {
     final from = GoRouterState.of(context).uri.queryParameters['from'];
@@ -165,17 +195,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     ).toString();
   }
 
-  final _displayNameController = TextEditingController();
-  final _usernameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
-  bool _obscurePassword = true;
-
   @override
   void dispose() {
     _displayNameController.dispose();
-    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -195,31 +217,33 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         email: _emailController.text,
         password: _passwordController.text,
         displayName: _displayNameController.text,
-        username: _usernameController.text,
       );
       if (!mounted) return;
 
       if (response.session == null) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            icon: const Icon(Icons.mark_email_read_outlined),
-            title: const Text('Check your inbox'),
-            content: const Text(
-              'Your account has been created. Confirm your email address, then sign in to HelloDev.',
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  context.go(_signInDestination());
-                },
-                child: const Text('Go to sign in'),
-              ),
-            ],
-          ),
-        );
+        final userId = response.user?.id;
+        if (userId != null) {
+          ref
+              .read(authRouteStateProvider)
+              .markEmailVerificationPending(userId);
+        }
+        setState(() => _emailSent = true);
       }
+    } catch (error) {
+      if (mounted) {
+        showAuthMessage(context, authErrorMessage(error), isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _continueWithProvider(OAuthProvider provider) async {
+    final repository = ref.read(authRepositoryProvider);
+    if (repository == null || _isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await repository.signInWithProvider(provider);
     } catch (error) {
       if (mounted) {
         showAuthMessage(context, authErrorMessage(error), isError: true);
@@ -233,8 +257,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Widget build(BuildContext context) {
     final repository = ref.watch(authRepositoryProvider);
     return CenteredFormPage(
-      title: 'Make your work visible.',
-      description: 'Set up your developer account.',
+      title: _emailSent ? 'Check your inbox.' : 'Make your work visible.',
+      description: _emailSent
+          ? 'Your confirmation link is on its way.'
+          : 'Create your HelloDev account.',
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -245,87 +271,227 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           ),
         ],
       ),
-      child: AutofillGroup(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _displayNameController,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.name],
-                decoration: const InputDecoration(
-                  labelText: 'Display name',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                ),
-                validator: validateDisplayName,
-              ),
-              const SizedBox(height: 15),
-              TextFormField(
-                controller: _usernameController,
-                textInputAction: TextInputAction.next,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixText: '@ ',
-                  helperText: '3–20 characters · letters, numbers, underscores',
-                ),
-                validator: validateUsername,
-              ),
-              const SizedBox(height: 15),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  labelText: 'Email address',
-                  prefixIcon: Icon(Icons.mail_outline_rounded),
-                ),
-                validator: validateEmail,
-              ),
-              const SizedBox(height: 15),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.newPassword],
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                  suffixIcon: IconButton(
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+      child: _emailSent
+          ? _EmailConfirmationNotice(
+              email: _emailController.text.trim(),
+              onChangeEmail: () => setState(() => _emailSent = false),
+            )
+          : AutofillGroup(
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _displayNameController,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.name],
+                      decoration: const InputDecoration(
+                        labelText: 'Display name',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      validator: validateDisplayName,
                     ),
-                  ),
+                    const SizedBox(height: 15),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(
+                        labelText: 'Email address',
+                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                      ),
+                      validator: validateEmail,
+                    ),
+                    const SizedBox(height: 15),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
+                      onFieldSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
+                      ),
+                      validator: validatePassword,
+                    ),
+                    const SizedBox(height: 22),
+                    FormSubmitButton(
+                      label: 'Create account with email',
+                      isLoading: _isLoading,
+                      onPressed:
+                          repository == null || _isLoading ? null : _submit,
+                    ),
+                    const SizedBox(height: 20),
+                    const _AuthDivider(),
+                    const SizedBox(height: 16),
+                    _SocialAuthButtons(
+                      isLoading: _isLoading,
+                      onGoogle: () =>
+                          _continueWithProvider(OAuthProvider.google),
+                      onGitHub: () =>
+                          _continueWithProvider(OAuthProvider.github),
+                    ),
+                    if (repository == null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Supabase configuration is required to create an account.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
                 ),
-                validator: validatePassword,
               ),
-              const SizedBox(height: 22),
-              FormSubmitButton(
-                label: 'Create account',
-                isLoading: _isLoading,
-                onPressed: repository == null || _isLoading ? null : _submit,
-              ),
-              if (repository == null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Supabase configuration is required to create an account.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ],
+            ),
+    );
+  }
+}
+
+class _AuthDivider extends StatelessWidget {
+  const _AuthDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(child: Divider(color: colors.outlineVariant)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'OR CONTINUE WITH',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
           ),
         ),
-      ),
+        Expanded(child: Divider(color: colors.outlineVariant)),
+      ],
+    );
+  }
+}
+
+class _SocialAuthButtons extends StatelessWidget {
+  const _SocialAuthButtons({
+    required this.isLoading,
+    required this.onGoogle,
+    required this.onGitHub,
+  });
+
+  final bool isLoading;
+  final VoidCallback onGoogle;
+  final VoidCallback onGitHub;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: isLoading ? null : onGoogle,
+          icon: const Icon(Icons.account_circle_outlined),
+          label: const Text('Continue with Google'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: isLoading ? null : onGitHub,
+          icon: const Icon(Icons.code_rounded),
+          label: const Text('Continue with GitHub'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmailConfirmationNotice extends StatelessWidget {
+  const _EmailConfirmationNotice({
+    required this.email,
+    required this.onChangeEmail,
+  });
+
+  final String email;
+  final VoidCallback onChangeEmail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        Icon(
+          Icons.mark_email_read_outlined,
+          size: 54,
+          color: colors.primary,
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'We sent a confirmation link to',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 5),
+        Text(
+          email,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 15),
+        Text(
+          'Open the email and tap Confirm email. Your browser will verify it and return you to HelloDev automatically. You will not need to sign in again.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Center(
+          child: SizedBox(
+            width: 21,
+            height: 21,
+            child: CircularProgressIndicator(strokeWidth: 2.2),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Waiting for email confirmation…',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 18),
+        TextButton(
+          onPressed: onChangeEmail,
+          child: const Text('Use a different email'),
+        ),
+      ],
     );
   }
 }
