@@ -478,6 +478,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           },
         );
         ref.invalidate(storiesProvider);
+        ref.invalidate(homeLandingProvider);
       } else {
         await repository.publishPost(
           caption: _captionController.text,
@@ -500,6 +501,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ref.invalidate(homeFeedProvider(true));
         ref.invalidate(reelsFeedProvider);
         ref.invalidate(popularReelsProvider);
+        ref.invalidate(homeLandingProvider);
         ref.invalidate(creatorAnalyticsProvider);
       }
       if (!mounted) return;
