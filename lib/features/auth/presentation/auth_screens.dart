@@ -261,8 +261,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       description: _emailSent
           ? 'Your confirmation link is on its way.'
           : 'Create your HelloDev account.',
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text('Already have an account?'),
           TextButton(
