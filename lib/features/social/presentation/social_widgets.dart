@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../profile/presentation/profile_photo_viewer.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/developer_profile.dart';
+import '../../profile/presentation/profile_photo_viewer.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
 import '../data/social_repository.dart';

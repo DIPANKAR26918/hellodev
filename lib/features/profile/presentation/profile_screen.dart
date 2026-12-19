@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -493,6 +491,27 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
             ? 'Could not use the camera. Check its permission and try again.'
             : 'Could not update your photo. Please try again.',
       );
+    } finally {
+      if (mounted) setState(() => _isAvatarBusy = false);
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    if (_isAvatarBusy) return;
+    setState(() => _isAvatarBusy = true);
+    try {
+      final repository = ref.read(profileRepositoryProvider);
+      if (repository == null) {
+        _showAvatarFeedback('Profile storage is not available right now.');
+        return;
+      }
+      await repository.removeAvatar();
+      ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(homeLandingProvider);
+      ref.invalidate(profilePostsProvider(widget.profile.id));
+      _showAvatarFeedback('Profile photo removed.');
+    } catch (_) {
+      _showAvatarFeedback('Could not remove your photo. Please try again.');
     } finally {
       if (mounted) setState(() => _isAvatarBusy = false);
     }

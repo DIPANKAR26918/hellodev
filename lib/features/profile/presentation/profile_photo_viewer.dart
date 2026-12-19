@@ -43,7 +43,7 @@ Future<void> showProfilePhotoPreview(
                 height: 248,
                 child: hasPhoto
                     ? Image.network(
-                        imageUrl!,
+                        imageUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             _profilePhotoFallback(colors),
