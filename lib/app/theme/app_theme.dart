@@ -17,26 +17,38 @@ abstract final class AppTheme {
         ? AppColors.darkMutedSurface
         : AppColors.lightMutedSurface;
     final blueWash = isDark ? AppColors.darkBlueWash : AppColors.lightBlueWash;
+    final primary = isDark ? AppColors.darkBrand : AppColors.brand;
+    final accent = isDark ? AppColors.darkAccent : AppColors.accent;
 
     final colorScheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.brand,
+          seedColor: primary,
           brightness: brightness,
           surface: surface,
         ).copyWith(
-          primary: AppColors.brand,
+          primary: primary,
           onPrimary: Colors.white,
+          error: isDark ? const Color(0xFFFF899A) : AppColors.danger,
+          onError: isDark ? const Color(0xFF310D15) : Colors.white,
+          errorContainer: isDark
+              ? const Color(0xFF4B202B)
+              : const Color(0xFFFFE8EC),
+          onErrorContainer: isDark
+              ? const Color(0xFFFFDDE2)
+              : const Color(0xFF8F2438),
           primaryContainer: blueWash,
           onPrimaryContainer: isDark
               ? const Color(0xFFDCE5FF)
               : AppColors.brandDark,
-          secondary: AppColors.accent,
-          onSecondary: Colors.white,
-          tertiary: AppColors.accent,
-          onTertiary: Colors.white,
-          secondaryContainer: mutedSurface,
+          secondary: accent,
+          onSecondary: isDark ? const Color(0xFF09251F) : Colors.white,
+          tertiary: accent,
+          onTertiary: isDark ? const Color(0xFF09251F) : Colors.white,
+          secondaryContainer: isDark
+              ? const Color(0xFF203A37)
+              : const Color(0xFFE5F4F0),
           onSecondaryContainer: isDark
-              ? const Color(0xFFD4F5EC)
+              ? const Color(0xFFD5F6EC)
               : const Color(0xFF176B5B),
           surface: surface,
           surfaceContainerLowest: surface,
@@ -81,6 +93,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         toolbarHeight: 64,
         titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: colorScheme.onSurface,
           fontSize: 19,
           fontWeight: FontWeight.w800,
@@ -101,9 +114,18 @@ abstract final class AppTheme {
           vertical: 15,
         ),
         hintStyle: TextStyle(
+          fontFamily: fontFamily,
           color: colorScheme.onSurfaceVariant.withValues(alpha: 0.82),
         ),
-        labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: colorScheme.onSurfaceVariant,
+        ),
+        floatingLabelStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: primary,
+          fontWeight: FontWeight.w700,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: border),
@@ -114,7 +136,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.brand, width: 1.6),
+          borderSide: BorderSide(color: primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -132,7 +154,11 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -143,7 +169,11 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(13),
           ),
           side: BorderSide(color: border),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -171,8 +201,8 @@ abstract final class AppTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: surface,
-        indicatorColor: AppColors.brand.withValues(alpha: 0.12),
-        selectedIconTheme: const IconThemeData(color: AppColors.brand),
+        indicatorColor: primary.withValues(alpha: isDark ? 0.2 : 0.12),
+        selectedIconTheme: IconThemeData(color: primary),
         unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
         selectedLabelTextStyle: TextStyle(
           color: colorScheme.primary,
@@ -207,8 +237,9 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.brand,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: primary,
+        linearTrackColor: mutedSurface,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,

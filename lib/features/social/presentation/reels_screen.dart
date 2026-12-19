@@ -12,9 +12,10 @@ import '../domain/social_models.dart';
 import 'social_widgets.dart';
 
 class ReelsScreen extends ConsumerStatefulWidget {
-  const ReelsScreen({this.initialPostId, super.key});
+  const ReelsScreen({this.initialPostId, this.initialPost, super.key});
 
   final String? initialPostId;
+  final SocialPost? initialPost;
 
   @override
   ConsumerState<ReelsScreen> createState() => _ReelsScreenState();
@@ -118,7 +119,14 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           action: () => ref.invalidate(reelsFeedProvider),
         ),
         data: (firstPage) {
-          final items = <SocialPost>[...firstPage, ..._additionalReels];
+          final selectedPost = widget.initialPost;
+          final items = <SocialPost>[
+            if (selectedPost != null &&
+                selectedPost.format == SocialPostFormat.reel)
+              selectedPost,
+            ...firstPage.where((post) => post.id != selectedPost?.id),
+            ..._additionalReels.where((post) => post.id != selectedPost?.id),
+          ];
           if (items.isEmpty) {
             return _ReelsEmptyState(
               title: 'Your next build could be the first reel.',
@@ -129,9 +137,10 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           }
 
           if (_pageController == null) {
-            final initialIndex = items.indexWhere(
-              (post) => post.id == widget.initialPostId,
-            );
+            final targetPostId = widget.initialPostId ?? selectedPost?.id;
+            final initialIndex = targetPostId == null
+                ? -1
+                : items.indexWhere((post) => post.id == targetPostId);
             _activeIndex = initialIndex < 0 ? 0 : initialIndex;
             _pageController = PageController(initialPage: _activeIndex);
             if (_activeIndex + 1 < items.length) {

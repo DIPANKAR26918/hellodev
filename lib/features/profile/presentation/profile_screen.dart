@@ -13,6 +13,8 @@ import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
+import 'profile_avatar_crop_screen.dart';
+import 'profile_photo_viewer.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -120,7 +122,8 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     stats: stats,
                     activeStory: activeStory,
                     isAvatarBusy: _isAvatarBusy,
-                    onAvatarTap: _showAvatarOptions,
+                    onAvatarTap: _showAvatarPreview,
+                    onAvatarLongPress: _showAvatarOptions,
                     onStoryTap: () {
                       if (activeStory == null) {
                         context.push('${AppRoutes.create}?mode=story');
@@ -322,6 +325,19 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     );
   }
 
+  Future<void> _showAvatarPreview() async {
+    final avatarUrl = widget.profile.avatarUrl;
+    if (avatarUrl == null || avatarUrl.trim().isEmpty) {
+      await _showAvatarOptions();
+      return;
+    }
+    await showProfilePhotoPreview(
+      context,
+      imageUrl: avatarUrl,
+      displayName: widget.profile.displayName,
+    );
+  }
+
   Future<void> _showAvatarOptions() async {
     if (_isAvatarBusy) return;
 
@@ -427,27 +443,33 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     if (_isAvatarBusy) return;
     setState(() => _isAvatarBusy = true);
     try {
-      final image = await _imagePicker.pickImage(
+      final selectedImage = await _imagePicker.pickImage(
         source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 95,
       );
-      if (image == null) return;
+      if (selectedImage == null) return;
 
-      final bytes = await image.readAsBytes();
-      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
-        _showAvatarFeedback('Choose an image smaller than 5 MB.');
+      final sourceBytes = await selectedImage.readAsBytes();
+      if (sourceBytes.isEmpty) {
+        _showAvatarFeedback('That image could not be read. Choose another one.');
+        return;
+      }
+      if (!mounted) return;
+
+      final croppedBytes = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ProfileAvatarCropScreen(imageBytes: sourceBytes),
+        ),
+      );
+      if (croppedBytes == null || !mounted) return;
+      if (croppedBytes.length > 5 * 1024 * 1024) {
+        _showAvatarFeedback('The cropped photo is too large. Please try another.');
         return;
       }
 
-      final extension = _avatarExtension(image);
-      final contentType = switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        'heic' => 'image/heic',
-        _ => 'image/jpeg',
-      };
       final repository = ref.read(profileRepositoryProvider);
       if (repository == null) {
         _showAvatarFeedback('Profile storage is not available right now.');
@@ -455,9 +477,9 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       }
 
       await repository.uploadAvatar(
-        bytes,
-        extension: extension,
-        contentType: contentType,
+        croppedBytes,
+        extension: 'png',
+        contentType: 'image/png',
       );
       ref.invalidate(currentDeveloperProfileProvider);
       ref.invalidate(homeLandingProvider);
@@ -493,20 +515,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     } finally {
       if (mounted) setState(() => _isAvatarBusy = false);
     }
-  }
-
-  String _avatarExtension(XFile image) {
-    final mimeType = image.mimeType?.toLowerCase() ?? '';
-    if (mimeType == 'image/png') return 'png';
-    if (mimeType == 'image/webp') return 'webp';
-    if (mimeType == 'image/heic') return 'heic';
-    if (mimeType == 'image/jpeg' || mimeType == 'image/jpg') return 'jpg';
-
-    final name = image.name.toLowerCase();
-    for (final extension in ['png', 'webp', 'heic', 'jpg', 'jpeg']) {
-      if (name.endsWith('.$extension')) return extension;
-    }
-    return 'jpg';
   }
 
   void _showAvatarFeedback(String message) {
@@ -561,6 +569,17 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   }
 
   Future<void> _openPost(SocialPost post) async {
+    if (post.format == SocialPostFormat.reel) {
+      await context.push(
+        Uri(
+          path: AppRoutes.reels,
+          queryParameters: {'postId': post.id},
+        ).toString(),
+        extra: post,
+      );
+      return;
+    }
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -684,6 +703,7 @@ class _ProfileOverview extends StatelessWidget {
     required this.activeStory,
     required this.isAvatarBusy,
     required this.onAvatarTap,
+    required this.onAvatarLongPress,
     required this.onStoryTap,
   });
 
@@ -692,6 +712,7 @@ class _ProfileOverview extends StatelessWidget {
   final SocialStory? activeStory;
   final bool isAvatarBusy;
   final VoidCallback onAvatarTap;
+  final VoidCallback onAvatarLongPress;
   final VoidCallback onStoryTap;
 
   @override
@@ -704,6 +725,7 @@ class _ProfileOverview extends StatelessWidget {
           hasStory: activeStory != null,
           isBusy: isAvatarBusy,
           onTap: onAvatarTap,
+          onLongPress: onAvatarLongPress,
           onStoryTap: onStoryTap,
         ),
         const SizedBox(width: 18),
@@ -786,6 +808,7 @@ class _StoryProfileAvatar extends StatelessWidget {
     required this.hasStory,
     required this.isBusy,
     required this.onTap,
+    required this.onLongPress,
     required this.onStoryTap,
   });
 
@@ -793,6 +816,7 @@ class _StoryProfileAvatar extends StatelessWidget {
   final bool hasStory;
   final bool isBusy;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onStoryTap;
 
   @override
@@ -810,6 +834,7 @@ class _StoryProfileAvatar extends StatelessWidget {
             Positioned.fill(
               child: InkWell(
                 onTap: isBusy ? null : onTap,
+                onLongPress: isBusy ? null : onLongPress,
                 customBorder: const CircleBorder(),
                 child: Container(
                   padding: const EdgeInsets.all(3),

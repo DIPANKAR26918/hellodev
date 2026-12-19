@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../domain/developer_post.dart';
 
 class DeveloperPostCard extends StatelessWidget {
@@ -28,7 +27,9 @@ class DeveloperPostCard extends StatelessWidget {
         border: Border.all(color: colors.outlineVariant),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: 0.025),
+            color: colors.shadow.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.28 : 0.025,
+            ),
             blurRadius: 18,
             offset: const Offset(0, 5),
           ),
@@ -227,22 +228,23 @@ class _PostTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final style = switch (type) {
       DeveloperPostType.buildLog => (
-        const Color(0xFFEDF2FF),
-        const Color(0xFF3157C9),
+        isDark ? const Color(0xFF26385B) : const Color(0xFFEDF2FF),
+        isDark ? const Color(0xFFB9CAFF) : const Color(0xFF3157C9),
       ),
       DeveloperPostType.projectShowcase => (
-        const Color(0xFFE8F8F2),
-        const Color(0xFF13795B),
+        isDark ? const Color(0xFF1F3A32) : const Color(0xFFE8F8F2),
+        isDark ? const Color(0xFF9AE1C7) : const Color(0xFF13795B),
       ),
       DeveloperPostType.technicalDiscussion => (
-        const Color(0xFFFFF3E4),
-        const Color(0xFF9A5B13),
+        isDark ? const Color(0xFF49351F) : const Color(0xFFFFF3E4),
+        isDark ? const Color(0xFFFFD39C) : const Color(0xFF9A5B13),
       ),
       DeveloperPostType.collaborationRequest => (
-        const Color(0xFFF4EDFF),
-        const Color(0xFF7042B8),
+        isDark ? const Color(0xFF3B2D52) : const Color(0xFFF4EDFF),
+        isDark ? const Color(0xFFD4BFFF) : const Color(0xFF7042B8),
       ),
     };
 

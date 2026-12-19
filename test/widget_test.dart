@@ -41,7 +41,7 @@ void main() {
 
     expect(find.text('HelloDev'), findsOneWidget);
     expect(find.text('You'), findsNothing);
-    expect(find.text('Add story'), findsOneWidget);
+    expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
@@ -125,7 +125,7 @@ void main() {
     await _pumpReady(tester);
 
     expect(find.text('You'), findsNothing);
-    expect(find.text('Add story'), findsOneWidget);
+    expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
   });
 
