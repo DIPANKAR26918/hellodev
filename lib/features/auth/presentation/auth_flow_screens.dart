@@ -16,9 +16,14 @@ import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
 
 class AuthCompletionScreen extends ConsumerStatefulWidget {
-  const AuthCompletionScreen({super.key, this.emailVerified = false});
+  const AuthCompletionScreen({
+    super.key,
+    this.emailVerified = false,
+    this.nextLocation,
+  });
 
   final bool emailVerified;
+  final String? nextLocation;
 
   @override
   ConsumerState<AuthCompletionScreen> createState() =>
@@ -52,7 +57,7 @@ class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
       if (!mounted) return;
 
       if (complete) {
-        context.go(AppRoutes.feed);
+        context.go(widget.nextLocation ?? AppRoutes.feed);
         return;
       }
 
