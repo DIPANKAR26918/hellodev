@@ -404,19 +404,28 @@ class SocialRepository {
     return posts;
   }
 
-  Future<List<SocialPost>> fetchRecommendedPosts({int limit = 30}) async {
+  Future<List<SocialPost>> fetchRecommendedPosts({
+    int limit = 30,
+    FeedPreferences? feedPreferences,
+  }) async {
     final userId = _userId;
     if (userId == null) return const [];
 
     FeedPreferences preferences;
-    try {
-      preferences = await fetchFeedPreferences();
-    } catch (error) {
-      debugPrint('Using chronological recommendations after preference error: $error');
-      preferences = const FeedPreferences(
-        defaultFeedMode: 'recommended',
-        experimentVariant: 'chronological_control_v1',
-      );
+    if (feedPreferences != null) {
+      // Home already fetched this setting; reuse it instead of issuing a
+      // second preference query during the initial launch.
+      preferences = feedPreferences;
+    } else {
+      try {
+        preferences = await fetchFeedPreferences();
+      } catch (error) {
+        debugPrint('Using chronological recommendations after preference error: $error');
+        preferences = const FeedPreferences(
+          defaultFeedMode: 'recommended',
+          experimentVariant: 'chronological_control_v1',
+        );
+      }
     }
     final candidates = await fetchPosts(limit: 60);
 
