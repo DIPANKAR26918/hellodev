@@ -46,26 +46,29 @@ final homeLandingProvider = FutureProvider<HomeLandingData>((ref) async {
   final profileFuture = profiles.fetchCurrentProfile();
   final storiesFuture = social.fetchStories();
   final preferencesFuture = social.fetchFeedPreferences();
-  final recommendedFuture = social.fetchRecommendedPosts();
+  final postsFuture = preferencesFuture.then((preferences) {
+    return switch (preferences.defaultFeedMode) {
+      'latest' => social.fetchLatestPosts(),
+      'following' => social.fetchFollowingPosts(),
+      _ => social.fetchRecommendedPosts(),
+    };
+  });
 
   final bootstrapValues = await Future.wait<Object?>([
     profileFuture,
     storiesFuture,
     preferencesFuture,
+    postsFuture,
   ]);
   final profile = bootstrapValues[0] as DeveloperProfile?;
   final stories = bootstrapValues[1] as List<SocialStory>;
   final preferences = bootstrapValues[2] as FeedPreferences;
+  final posts = bootstrapValues[3] as List<SocialPost>;
 
   final feedMode = switch (preferences.defaultFeedMode) {
     'latest' => 'latest',
     'following' => 'following',
     _ => 'recommended',
-  };
-  final posts = switch (feedMode) {
-    'latest' => await social.fetchLatestPosts(),
-    'following' => await social.fetchFollowingPosts(),
-    _ => await recommendedFuture,
   };
 
   return HomeLandingData(
