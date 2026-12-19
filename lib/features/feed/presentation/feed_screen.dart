@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
-import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
