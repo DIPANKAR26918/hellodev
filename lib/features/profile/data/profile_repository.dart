@@ -128,6 +128,66 @@ class ProfileRepository {
     }
   }
 
+  Future<DateTime?> fetchCurrentDateOfBirth() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return null;
+
+    final row = await _client
+        .from('profile_private_details')
+        .select('date_of_birth')
+        .eq('user_id', userId)
+        .maybeSingle();
+    final value = row?['date_of_birth'] as String?;
+    return value == null ? null : DateTime.tryParse(value);
+  }
+
+  Future<void> saveOnboardingIdentity({
+    required String username,
+    required DateTime dateOfBirth,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Sign in before completing your profile.');
+    }
+
+    // Reserve the public handle first. The private date is stored separately
+    // and is never selected by public profile queries.
+    await _client
+        .from('profiles')
+        .update({'username': username})
+        .eq('id', userId)
+        .select('id')
+        .single();
+
+    await _client.from('profile_private_details').upsert({
+      'user_id': userId,
+      'date_of_birth': dateOfBirth.toIso8601String().split('T').first,
+    });
+  }
+
+  Future<void> markOnboardingCompleted() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Sign in before completing onboarding.');
+    }
+
+    final privateDetails = await _client
+        .from('profile_private_details')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (privateDetails == null) {
+      throw StateError('Complete your private account details first.');
+    }
+
+    await _client
+        .from('profiles')
+        .update({'onboarding_completed': true})
+        .eq('id', userId)
+        .select('id')
+        .single();
+  }
+
   static const profileAvatarBucket = 'hellodev-avatars';
   static const maxAvatarBytes = 5 * 1024 * 1024;
 
