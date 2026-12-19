@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
@@ -62,6 +63,8 @@ class _ProfileChannel extends ConsumerStatefulWidget {
 class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   bool _showReels = false;
   bool _refreshing = false;
+  bool _isAvatarBusy = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   @override
   Widget build(BuildContext context) {
@@ -72,11 +75,10 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     final posts = ref.watch(profilePostsProvider(profile.id));
     final stories = ref.watch(storiesProvider);
     final ownStories = stories.maybeWhen(
-      data: (items) =>
-          items
-              .where((story) => story.authorId == profile.id)
-              .toList(growable: false)
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      data: (items) => items
+          .where((story) => story.authorId == profile.id)
+          .toList(growable: false)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
       orElse: () => const <SocialStory>[],
     );
     final activeStory = ownStories.isEmpty ? null : ownStories.first;
@@ -95,12 +97,12 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       onRefresh: _refresh,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
+          constraints: const BoxConstraints(maxWidth: 860),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileTopBar(
                     username: profile.username,
@@ -111,12 +113,14 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: _ChannelBanner(
+                  child: _ProfileOverview(
                     profile: profile,
                     stats: stats,
                     activeStory: activeStory,
+                    isAvatarBusy: _isAvatarBusy,
+                    onAvatarTap: _showAvatarOptions,
                     onStoryTap: () {
                       if (activeStory == null) {
                         context.push('${AppRoutes.create}?mode=story');
@@ -128,25 +132,28 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Text(
                               profile.displayName,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleLarge?.copyWith(
+                              style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: -0.5,
+                                letterSpacing: -0.55,
+                                height: 1.08,
                               ),
                             ),
                           ),
-                          if (profile.isPrivate)
+                          if (profile.isPrivate) ...[
+                            const SizedBox(width: 8),
                             Tooltip(
                               message: 'Private account',
                               child: Icon(
@@ -155,44 +162,37 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '@${profile.username}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
                       if (profile.bio.trim().isNotEmpty) ...[
-                        const SizedBox(height: 11),
+                        const SizedBox(height: 9),
                         Text(
-                          profile.bio,
+                          profile.bio.trim(),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            height: 1.45,
+                            color: colors.onSurface,
+                            height: 1.48,
                           ),
                         ),
                       ],
                       if (profile.techStack.isNotEmpty) ...[
-                        const SizedBox(height: 13),
+                        const SizedBox(height: 15),
                         _TechStackRow(items: profile.techStack),
                       ],
-                      if (profile.githubUrl != null ||
-                          profile.websiteUrl != null) ...[
+                      if ((profile.githubUrl?.trim().isNotEmpty ?? false) ||
+                          (profile.websiteUrl?.trim().isNotEmpty ?? false)) ...[
                         const SizedBox(height: 13),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (profile.githubUrl != null &&
-                                profile.githubUrl!.isNotEmpty)
+                            if (profile.githubUrl?.trim().isNotEmpty ?? false)
                               _ProfileLinkChip(
                                 label: 'GitHub',
                                 icon: Icons.code_rounded,
                                 value: profile.githubUrl!,
                               ),
-                            if (profile.websiteUrl != null &&
-                                profile.websiteUrl!.isNotEmpty)
+                            if (profile.websiteUrl?.trim().isNotEmpty ?? false)
                               _ProfileLinkChip(
                                 label: 'Website',
                                 icon: Icons.language_rounded,
@@ -201,15 +201,16 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
+                      const SizedBox(height: 17),
+                      Align(
+                        alignment: Alignment.centerLeft,
                         child: OutlinedButton.icon(
                           onPressed: () => context.go(AppRoutes.editProfile),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
                           label: const Text('Edit profile'),
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44),
+                            minimumSize: const Size(156, 43),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                           ),
                         ),
                       ),
@@ -218,7 +219,19 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.only(top: 18),
+                padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    'Your work',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.35,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 9),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileContentTabs(
                     showReels: _showReels,
@@ -250,9 +263,8 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                             ? Icons.play_circle_outline_rounded
                             : Icons.grid_on_rounded,
                         title: _showReels ? 'No Reels yet.' : 'No posts yet.',
-                        actionLabel: _showReels
-                            ? 'Create a Reel'
-                            : 'Share a build',
+                        actionLabel:
+                            _showReels ? 'Create a Reel' : 'Share a build',
                         onAction: () => context.go(
                           _showReels
                               ? '${AppRoutes.create}?mode=reel'
@@ -266,9 +278,8 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     padding: const EdgeInsets.fromLTRB(3, 3, 3, 28),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
-                        final count = constraints.crossAxisExtent >= 760
-                            ? 4
-                            : 3;
+                        final count =
+                            constraints.crossAxisExtent >= 720 ? 4 : 3;
                         return SliverGrid.builder(
                           itemCount: visiblePosts.length,
                           gridDelegate:
@@ -293,6 +304,211 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAvatarOptions() async {
+    if (_isAvatarBusy) return;
+
+    final action = await showModalBottomSheet<_AvatarAction>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colors = Theme.of(sheetContext).colorScheme;
+        final avatarUrl = widget.profile.avatarUrl;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Profile photo',
+                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                avatarUrl == null || avatarUrl.isEmpty
+                    ? 'Add a photo so people can recognise you.'
+                    : 'Update or remove your current photo.',
+                textAlign: TextAlign.center,
+                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                width: 104,
+                height: 104,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.surfaceContainerHighest,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: ClipOval(
+                  child: avatarUrl != null && avatarUrl.isNotEmpty
+                      ? Image.network(
+                          avatarUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _avatarPlaceholder(colors, size: 48),
+                        )
+                      : _avatarPlaceholder(colors, size: 48),
+                ),
+              ),
+              const SizedBox(height: 18),
+              _AvatarOptionTile(
+                icon: Icons.photo_library_outlined,
+                title: 'Choose from gallery',
+                onTap: () => Navigator.pop(
+                  sheetContext,
+                  _AvatarAction.gallery,
+                ),
+              ),
+              _AvatarOptionTile(
+                icon: Icons.camera_alt_outlined,
+                title: 'Take a photo',
+                onTap: () => Navigator.pop(
+                  sheetContext,
+                  _AvatarAction.camera,
+                ),
+              ),
+              if (avatarUrl != null && avatarUrl.isNotEmpty)
+                _AvatarOptionTile(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Remove current photo',
+                  isDestructive: true,
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    _AvatarAction.remove,
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _AvatarAction.gallery:
+        await _pickAndUploadAvatar(ImageSource.gallery);
+        break;
+      case _AvatarAction.camera:
+        await _pickAndUploadAvatar(ImageSource.camera);
+        break;
+      case _AvatarAction.remove:
+        await _removeAvatar();
+        break;
+    }
+  }
+
+  Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    if (_isAvatarBusy) return;
+    setState(() => _isAvatarBusy = true);
+    try {
+      final image = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        _showAvatarFeedback('Choose an image smaller than 5 MB.');
+        return;
+      }
+
+      final extension = _avatarExtension(image);
+      final contentType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'heic' => 'image/heic',
+        _ => 'image/jpeg',
+      };
+      final repository = ref.read(profileRepositoryProvider);
+      if (repository == null) {
+        _showAvatarFeedback('Profile storage is not available right now.');
+        return;
+      }
+
+      await repository.uploadAvatar(
+        bytes,
+        extension: extension,
+        contentType: contentType,
+      );
+      ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(profilePostsProvider(widget.profile.id));
+      _showAvatarFeedback('Profile photo updated.');
+    } catch (_) {
+      _showAvatarFeedback(
+        source == ImageSource.camera
+            ? 'Could not use the camera. Check its permission and try again.'
+            : 'Could not update your photo. Please try again.',
+      );
+    } finally {
+      if (mounted) setState(() => _isAvatarBusy = false);
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    if (_isAvatarBusy) return;
+    setState(() => _isAvatarBusy = true);
+    try {
+      final repository = ref.read(profileRepositoryProvider);
+      if (repository == null) {
+        _showAvatarFeedback('Profile storage is not available right now.');
+        return;
+      }
+      await repository.removeAvatar();
+      ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(profilePostsProvider(widget.profile.id));
+      _showAvatarFeedback('Profile photo removed.');
+    } catch (_) {
+      _showAvatarFeedback('Could not remove your photo. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isAvatarBusy = false);
+    }
+  }
+
+  String _avatarExtension(XFile image) {
+    final mimeType = image.mimeType?.toLowerCase() ?? '';
+    if (mimeType == 'image/png') return 'png';
+    if (mimeType == 'image/webp') return 'webp';
+    if (mimeType == 'image/heic') return 'heic';
+    if (mimeType == 'image/jpeg' || mimeType == 'image/jpg') return 'jpg';
+
+    final name = image.name.toLowerCase();
+    for (final extension in ['png', 'webp', 'heic', 'jpg', 'jpeg']) {
+      if (name.endsWith('.$extension')) return extension;
+    }
+    return 'jpg';
+  }
+
+  void _showAvatarFeedback(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _avatarPlaceholder(ColorScheme colors, {double size = 46}) {
+    return ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          Icons.person_rounded,
+          size: size,
+          color: colors.onSurfaceVariant,
         ),
       ),
     );
@@ -445,133 +661,75 @@ class _ProfileTopBar extends StatelessWidget {
 
 enum _ProfileMenuAction { safety, signOut }
 
-class _ChannelBanner extends StatelessWidget {
-  const _ChannelBanner({
+class _ProfileOverview extends StatelessWidget {
+  const _ProfileOverview({
     required this.profile,
     required this.stats,
     required this.activeStory,
+    required this.isAvatarBusy,
+    required this.onAvatarTap,
     required this.onStoryTap,
   });
 
   final DeveloperProfile profile;
   final AsyncValue<DeveloperProfileStats> stats;
   final SocialStory? activeStory;
+  final bool isAvatarBusy;
+  final VoidCallback onAvatarTap;
   final VoidCallback onStoryTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final name = profile.displayName.trim();
-    final initial = name.isEmpty ? 'D' : name.substring(0, 1).toUpperCase();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _StoryProfileAvatar(
+          imageUrl: profile.avatarUrl,
+          hasStory: activeStory != null,
+          isBusy: isAvatarBusy,
+          onTap: onAvatarTap,
+          onStoryTap: onStoryTap,
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: stats.when(
+            data: (value) => _statsRow(value),
+            loading: () => _statsRow(null),
+            error: (error, stackTrace) => _statsRow(null),
+          ),
+        ),
+      ],
+    );
+  }
 
-    return SizedBox(
-      height: 124,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 100,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    colors.primary,
-                    Color.lerp(colors.primary, colors.tertiary, 0.38)!,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 16,
-                    top: 14,
-                    child: Icon(
-                      Icons.terminal_rounded,
-                      size: 31,
-                      color: colors.onPrimary.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  Positioned(
-                    left: 17,
-                    top: 15,
-                    child: Text(
-                      'DEVELOPER CHANNEL',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.onPrimary.withValues(alpha: 0.82),
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+  Widget _statsRow(DeveloperProfileStats? value) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.posts),
+            label: 'Posts',
           ),
-          Positioned(
-            left: 15,
-            bottom: 0,
-            child: _StoryProfileAvatar(
-              initial: initial,
-              imageUrl: profile.avatarUrl,
-              hasStory: activeStory != null,
-              onTap: onStoryTap,
-            ),
+        ),
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.followers),
+            label: 'Followers',
           ),
-          Positioned(
-            right: 11,
-            top: 25,
-            child: stats.when(
-              data: (value) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _BannerMetric(
-                    value: _formatCount(value.posts),
-                    label: 'Posts',
-                  ),
-                  const SizedBox(width: 15),
-                  _BannerMetric(
-                    value: _formatCount(value.followers),
-                    label: 'Followers',
-                  ),
-                  const SizedBox(width: 15),
-                  _BannerMetric(
-                    value: _formatCount(value.following),
-                    label: 'Following',
-                  ),
-                ],
-              ),
-              loading: () => const SizedBox(
-                width: 120,
-                height: 30,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              error: (error, stackTrace) => const SizedBox.shrink(),
-            ),
+        ),
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.following),
+            label: 'Following',
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _BannerMetric extends StatelessWidget {
-  const _BannerMetric({required this.value, required this.label});
+class _ProfileStat extends StatelessWidget {
+  const _ProfileStat({required this.value, required this.label});
 
   final String value;
   final String label;
@@ -584,18 +742,21 @@ class _BannerMetric extends StatelessWidget {
       children: [
         Text(
           value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: colors.onPrimary,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: colors.onSurface,
             fontWeight: FontWeight.w900,
+            letterSpacing: -0.45,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: colors.onPrimary.withValues(alpha: 0.78),
+            color: colors.onSurfaceVariant,
             fontWeight: FontWeight.w600,
-            fontSize: 10,
           ),
         ),
       ],
@@ -605,97 +766,156 @@ class _BannerMetric extends StatelessWidget {
 
 class _StoryProfileAvatar extends StatelessWidget {
   const _StoryProfileAvatar({
-    required this.initial,
     required this.imageUrl,
     required this.hasStory,
+    required this.isBusy,
     required this.onTap,
+    required this.onStoryTap,
   });
 
-  final String initial;
   final String? imageUrl;
   final bool hasStory;
+  final bool isBusy;
   final VoidCallback onTap;
+  final VoidCallback onStoryTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
-      label: hasStory ? 'View your story' : 'Add a story',
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 88,
-          height: 88,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: hasStory
-                  ? [colors.primary, colors.tertiary, colors.primary]
-                  : [colors.outlineVariant, colors.outlineVariant],
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.surface,
-            ),
-            child: ClipOval(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (imageUrl != null && imageUrl!.isNotEmpty)
-                    Image.network(
-                      imageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _avatarFallback(colors),
-                    )
-                  else
-                    _avatarFallback(colors),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 25,
-                      height: 25,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.surface, width: 2),
-                      ),
-                      child: Icon(
-                        hasStory ? Icons.play_arrow_rounded : Icons.add_rounded,
-                        color: Colors.white,
-                        size: 16,
+      label: 'Change profile photo',
+      child: SizedBox(
+        width: 92,
+        height: 92,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: InkWell(
+                onTap: isBusy ? null : onTap,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: hasStory
+                          ? [colors.primary, colors.tertiary, colors.primary]
+                          : [colors.outlineVariant, colors.outlineVariant],
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.surface,
+                    ),
+                    child: ClipOval(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (imageUrl != null && imageUrl!.isNotEmpty)
+                            Image.network(
+                              imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _avatarPlaceholder(colors),
+                            )
+                          else
+                            _avatarPlaceholder(colors),
+                          if (isBusy)
+                            ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.32),
+                              child: const Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Material(
+                color: colors.primary,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: onStoryTap,
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      hasStory ? Icons.play_arrow_rounded : Icons.add_rounded,
+                      color: colors.onPrimary,
+                      size: 17,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _avatarFallback(ColorScheme colors) {
+  Widget _avatarPlaceholder(ColorScheme colors) {
     return ColoredBox(
-      color: colors.primaryContainer,
+      color: colors.surfaceContainerHighest,
       child: Center(
-        child: Text(
-          initial,
-          style: TextStyle(
-            color: colors.onPrimaryContainer,
-            fontSize: 27,
-            fontWeight: FontWeight.w900,
-          ),
+        child: Icon(
+          Icons.person_rounded,
+          size: 47,
+          color: colors.onSurfaceVariant,
         ),
       ),
+    );
+  }
+}
+
+enum _AvatarAction { gallery, camera, remove }
+
+class _AvatarOptionTile extends StatelessWidget {
+  const _AvatarOptionTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.isDestructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool isDestructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = isDestructive ? colors.error : colors.onSurface;
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      leading: Icon(icon, color: foreground),
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
     );
   }
 }
@@ -716,23 +936,27 @@ class _TechStackRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: colors.primaryContainer,
+              color: colors.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.outlineVariant),
             ),
             child: Text(
               item,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onPrimaryContainer,
+                color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         if (items.length > 6)
-          Text(
-            '+${items.length - 6}',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              '+${items.length - 6}',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
       ],

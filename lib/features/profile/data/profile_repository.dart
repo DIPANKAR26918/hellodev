@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/developer_profile.dart';
@@ -124,6 +126,123 @@ class ProfileRepository {
       if (rows.length < pageSize) return total;
       offset += pageSize;
     }
+  }
+
+  static const profileAvatarBucket = 'hellodev-avatars';
+  static const maxAvatarBytes = 5 * 1024 * 1024;
+
+  Future<String> uploadAvatar(
+    Uint8List bytes, {
+    required String extension,
+    required String contentType,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Sign in before changing your profile photo.');
+    }
+    if (bytes.isEmpty || bytes.length > maxAvatarBytes) {
+      throw ArgumentError('Profile photos must be smaller than 5 MB.');
+    }
+
+    const allowedTypes = <String, String>{
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'webp': 'image/webp',
+      'heic': 'image/heic',
+    };
+    final normalizedExtension = extension.toLowerCase();
+    final expectedType = allowedTypes[normalizedExtension];
+    if (expectedType == null || expectedType != contentType.toLowerCase()) {
+      throw ArgumentError('Choose a supported image file.');
+    }
+
+    final current = await _client
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', userId)
+        .single();
+    final previousUrl = current['avatar_url'] as String?;
+
+    final objectPath =
+        '$userId/profile/${DateTime.now().microsecondsSinceEpoch}.$normalizedExtension';
+    await _client.storage.from(profileAvatarBucket).uploadBinary(
+      objectPath,
+      bytes,
+      fileOptions: FileOptions(
+        contentType: expectedType,
+        cacheControl: '86400',
+        upsert: false,
+      ),
+    );
+
+    final publicUrl = _client.storage
+        .from(profileAvatarBucket)
+        .getPublicUrl(objectPath);
+    try {
+      await _client
+          .from('profiles')
+          .update({'avatar_url': publicUrl})
+          .eq('id', userId)
+          .select('id')
+          .single();
+    } catch (_) {
+      try {
+        await _client.storage.from(profileAvatarBucket).remove([objectPath]);
+      } catch (_) {
+        // Preserve the profile update error; the unused object can be cleaned later.
+      }
+      rethrow;
+    }
+
+    await _removePreviousAvatar(previousUrl, userId);
+    return publicUrl;
+  }
+
+  Future<void> removeAvatar() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Sign in before changing your profile photo.');
+    }
+
+    final current = await _client
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', userId)
+        .single();
+    final previousUrl = current['avatar_url'] as String?;
+
+    await _client
+        .from('profiles')
+        .update({'avatar_url': null})
+        .eq('id', userId)
+        .select('id')
+        .single();
+
+    await _removePreviousAvatar(previousUrl, userId);
+  }
+
+  Future<void> _removePreviousAvatar(String? url, String userId) async {
+    final objectPath = _ownedAvatarPath(url, userId);
+    if (objectPath == null) return;
+    try {
+      await _client.storage.from(profileAvatarBucket).remove([objectPath]);
+    } catch (_) {
+      // The profile already points to the new value; stale objects are harmless.
+    }
+  }
+
+  String? _ownedAvatarPath(String? url, String userId) {
+    if (url == null || url.isEmpty) return null;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    final segments = uri.pathSegments;
+    final bucketIndex = segments.indexOf(profileAvatarBucket);
+    if (bucketIndex < 0 || bucketIndex + 1 >= segments.length) return null;
+
+    final objectPath = segments.skip(bucketIndex + 1).join('/');
+    if (!objectPath.startsWith('$userId/')) return null;
+    return objectPath;
   }
 
   Future<bool> isUsernameAvailable(String username) async {
