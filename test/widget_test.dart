@@ -40,7 +40,8 @@ void main() {
     await _pumpReady(tester);
 
     expect(find.text('HelloDev'), findsOneWidget);
-    expect(find.text('You'), findsOneWidget);
+    expect(find.text('You'), findsNothing);
+    expect(find.text('Add story'), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
@@ -123,7 +124,8 @@ void main() {
     await tester.tap(find.text('Back to Feed'));
     await _pumpReady(tester);
 
-    expect(find.text('You'), findsOneWidget);
+    expect(find.text('You'), findsNothing);
+    expect(find.text('Add story'), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
   });
 
