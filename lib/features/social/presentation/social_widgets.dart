@@ -66,11 +66,15 @@ class StoriesStrip extends ConsumerWidget {
             initial: profile != null ? _initial(profile.displayName) : 'D',
             viewed: ownStories.isEmpty || ownStories.every((story) => story.isViewed),
             isOwnStory: true,
-            onTap: () {
+            onTap: () async {
               if (latestOwnStory == null) {
-                context.push('${AppRoutes.create}?mode=story');
+                await context.push('${AppRoutes.create}?mode=story');
               } else {
-                context.push(AppRoutes.storyViewerPath(latestOwnStory.id));
+                await context.push(AppRoutes.storyViewerPath(latestOwnStory.id));
+                if (context.mounted) {
+                  ref.invalidate(storiesProvider);
+                  ref.invalidate(homeLandingProvider);
+                }
               }
             },
           ),
