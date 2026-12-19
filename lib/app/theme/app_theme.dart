@@ -169,7 +169,11 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(13),
           ),
           side: BorderSide(color: border),
-          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

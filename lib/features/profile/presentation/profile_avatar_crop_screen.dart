@@ -105,8 +105,8 @@ class _ProfileAvatarCropScreenState extends State<ProfileAvatarCropScreen> {
       canvas.scale(outputSize / _viewportSize);
 
       final scale = _baseScale(_viewportSize) * _zoom;
-      final displayedWidth = image.width * scale;
-      final displayedHeight = image.height * scale;
+      final displayedWidth = image.width.toDouble() * scale;
+      final displayedHeight = image.height.toDouble() * scale;
       final destination = Rect.fromLTWH(
         (_viewportSize - displayedWidth) / 2 + _offset.dx,
         (_viewportSize - displayedHeight) / 2 + _offset.dy,
