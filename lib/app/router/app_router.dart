@@ -102,13 +102,11 @@ GoRouter buildAppRouter({
               false)
           : await authRouteState.isOnboardingCompleted(client, userId);
 
-      if (location == AppRoutes.welcome) {
-        return onboardingCompleted ? null : AppRoutes.onboarding;
-      }
+      if (location == AppRoutes.welcome) return null;
       if (isOnboardingRoute) {
         return onboardingCompleted ? AppRoutes.feed : null;
       }
-      if (!onboardingCompleted) return AppRoutes.onboarding;
+      if (!onboardingCompleted) return AppRoutes.authComplete;
       return null;
     },
     routes: [
