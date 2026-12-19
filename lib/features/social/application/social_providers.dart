@@ -1,12 +1,79 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/supabase_client_provider.dart';
+import '../../profile/data/profile_repository.dart';
+import '../../profile/domain/developer_profile.dart';
 import '../data/social_repository.dart';
 import '../domain/social_models.dart';
 
 final socialRepositoryProvider = Provider<SocialRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : SocialRepository(client);
+});
+
+
+class HomeLandingData {
+  const HomeLandingData({
+    required this.profile,
+    required this.stories,
+    required this.feedMode,
+    required this.posts,
+  });
+
+  final DeveloperProfile? profile;
+  final List<SocialStory> stories;
+  final String feedMode;
+  final List<SocialPost> posts;
+}
+
+/// Loads the first Home view as one unit. Profile, Stories, feed preferences
+/// and the recommended feed are started together so the UI never swaps from
+/// placeholder identity to profile data and then to feed content.
+final homeLandingProvider = FutureProvider<HomeLandingData>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) {
+    return const HomeLandingData(
+      profile: null,
+      stories: [],
+      feedMode: 'recommended',
+      posts: [],
+    );
+  }
+
+  final social = SocialRepository(client);
+  final profiles = ProfileRepository(client);
+
+  final profileFuture = profiles.fetchCurrentProfile();
+  final storiesFuture = social.fetchStories();
+  final preferencesFuture = social.fetchFeedPreferences();
+  final recommendedFuture = social.fetchRecommendedPosts();
+
+  final bootstrapValues = await Future.wait<Object?>([
+    profileFuture,
+    storiesFuture,
+    preferencesFuture,
+  ]);
+  final profile = bootstrapValues[0] as DeveloperProfile?;
+  final stories = bootstrapValues[1] as List<SocialStory>;
+  final preferences = bootstrapValues[2] as FeedPreferences;
+
+  final feedMode = switch (preferences.defaultFeedMode) {
+    'latest' => 'latest',
+    'following' => 'following',
+    _ => 'recommended',
+  };
+  final posts = switch (feedMode) {
+    'latest' => await social.fetchLatestPosts(),
+    'following' => await social.fetchFollowingPosts(),
+    _ => await recommendedFuture,
+  };
+
+  return HomeLandingData(
+    profile: profile,
+    stories: stories,
+    feedMode: feedMode,
+    posts: posts,
+  );
 });
 
 final storiesProvider = FutureProvider<List<SocialStory>>((ref) async {
