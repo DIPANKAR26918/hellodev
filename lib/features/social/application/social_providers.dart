@@ -140,6 +140,14 @@ final reelsFeedProvider = FutureProvider<List<SocialPost>>((ref) async {
   return repository.fetchReels();
 });
 
+final suggestedCreatorsProvider = FutureProvider<List<SocialCreator>>((
+  ref,
+) async {
+  final repository = ref.watch(socialRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchSuggestedCreators();
+});
+
 final creatorSearchProvider =
     FutureProvider.family<List<SocialCreator>, String>((ref, query) async {
       final repository = ref.watch(socialRepositoryProvider);
