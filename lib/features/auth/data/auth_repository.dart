@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
-import '../domain/auth_validators.dart';
 
 class UsernameAlreadyTakenException implements Exception {
   const UsernameAlreadyTakenException();
@@ -27,38 +27,27 @@ class AuthRepository {
     required String email,
     required String password,
     required String displayName,
-    required String username,
-  }) async {
-    final normalizedUsername = normalizeUsername(username);
-    final existing = await _client
-        .from('profiles')
-        .select('id')
-        .eq('username', normalizedUsername)
-        .maybeSingle();
+  }) {
+    return _client.auth.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      emailRedirectTo: _redirectUrl(recovery: false),
+      data: {'display_name': displayName.trim()},
+    );
+  }
 
-    if (existing != null) {
-      throw const UsernameAlreadyTakenException();
-    }
-
-    try {
-      return await _client.auth.signUp(
-        email: email.trim().toLowerCase(),
-        password: password,
-        emailRedirectTo: _redirectUrl(recovery: false),
-        data: {
-          'display_name': displayName.trim(),
-          'username': normalizedUsername,
-        },
-      );
-    } on AuthException catch (error) {
-      final message = error.message.toLowerCase();
-      if (message.contains('profiles_username_key') ||
-          message.contains('duplicate key') ||
-          message.contains('username')) {
-        throw const UsernameAlreadyTakenException();
-      }
-      rethrow;
-    }
+  Future<void> signInWithProvider(OAuthProvider provider) async {
+    final isGitHub = provider == OAuthProvider.github;
+    await _client.auth.signInWithOAuth(
+      provider,
+      redirectTo: kIsWeb
+          ? '${Uri.base.origin}/auth/complete'
+          : AppConfig.authCallbackUrl,
+      scopes: isGitHub ? 'read:user user:email' : null,
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
+    );
   }
 
   Future<void> sendPasswordReset(String email) {
@@ -76,7 +65,7 @@ class AuthRepository {
 
   String _redirectUrl({required bool recovery}) {
     if (kIsWeb) {
-      final path = recovery ? '/reset-password' : '/';
+      final path = recovery ? '/reset-password' : '/auth/complete';
       return Uri.base.origin + path;
     }
     return recovery
