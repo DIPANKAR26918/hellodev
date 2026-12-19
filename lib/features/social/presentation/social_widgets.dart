@@ -88,7 +88,10 @@ class StoriesStrip extends ConsumerWidget {
                   viewed: items.every((story) => story.isViewed),
                   onTap: () async {
                     await context.push(AppRoutes.storyViewerPath(selected.id));
-                    if (context.mounted) ref.invalidate(storiesProvider);
+                    if (context.mounted) {
+                      ref.invalidate(storiesProvider);
+                      ref.invalidate(homeLandingProvider);
+                    }
                   },
                 );
               },
