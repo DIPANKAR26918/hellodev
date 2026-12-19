@@ -63,8 +63,6 @@ GoRouter buildAppRouter({
       final isOnboardingRoute =
           location == AppRoutes.onboarding ||
           location == AppRoutes.suggestedDevelopers;
-      final isProtectedCompletionRoute =
-          location == AppRoutes.authComplete || location == AppRoutes.welcome;
 
       if (location == AppRoutes.updatePassword) return null;
 
@@ -79,9 +77,16 @@ GoRouter buildAppRouter({
       if (isPublicAuthRoute) {
         final emailVerified =
             authRouteState?.consumeEmailVerificationReturn(userId) ?? false;
+        final nextLocation = _safePostAuthLocation(
+          state.uri.queryParameters['from'],
+        );
+        final queryParameters = <String, String>{};
+        if (emailVerified) queryParameters['emailVerified'] = '1';
+        if (nextLocation != null) queryParameters['next'] = nextLocation;
         return Uri(
           path: AppRoutes.authComplete,
-          queryParameters: emailVerified ? {'emailVerified': '1'} : null,
+          queryParameters:
+              queryParameters.isEmpty ? null : queryParameters,
         ).toString();
       }
 
@@ -103,7 +108,6 @@ GoRouter buildAppRouter({
       if (isOnboardingRoute) {
         return onboardingCompleted ? AppRoutes.feed : null;
       }
-      if (isProtectedCompletionRoute) return null;
       if (!onboardingCompleted) return AppRoutes.onboarding;
       return null;
     },
@@ -128,6 +132,9 @@ GoRouter buildAppRouter({
         name: 'auth-complete',
         builder: (context, state) => AuthCompletionScreen(
           emailVerified: state.uri.queryParameters['emailVerified'] == '1',
+          nextLocation: _safePostAuthLocation(
+            state.uri.queryParameters['next'],
+          ),
         ),
       ),
       GoRoute(
