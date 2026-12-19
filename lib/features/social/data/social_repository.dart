@@ -532,7 +532,7 @@ class SocialRepository {
         )
         .gt('expires_at', now)
         .order('created_at', ascending: false)
-        .limit(100);
+        .limit(50);
 
     if (rows.isEmpty) return const [];
 
