@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../profile/domain/developer_profile.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
 import '../data/social_repository.dart';
