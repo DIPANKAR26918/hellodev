@@ -15,6 +15,66 @@ class FeedScreen extends ConsumerStatefulWidget {
   ConsumerState<FeedScreen> createState() => _FeedScreenState();
 }
 
+
+class _HomeBootstrapLoading extends StatelessWidget {
+  const _HomeBootstrapLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            'assets/icons/hellodev-mark.webp',
+            width: 48,
+            height: 48,
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 92,
+            child: LinearProgressIndicator(
+              minHeight: 2.5,
+              color: colors.primary,
+              backgroundColor: colors.surfaceContainerHighest,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeBootstrapError extends StatelessWidget {
+  const _HomeBootstrapError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 36),
+            const SizedBox(height: 12),
+            const Text('HelloDev could not load your Home.'),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 enum _FeedTypeFilter {
   all(null, 'All'),
   buildLog('build_log', 'Build logs'),
@@ -34,24 +94,29 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final landingAsync = ref.watch(homeLandingProvider);
+    if (landingAsync.isLoading) {
+      return const _HomeBootstrapLoading();
+    }
+    if (landingAsync.hasError) {
+      return _HomeBootstrapError(
+        onRetry: () => ref.invalidate(homeLandingProvider),
+      );
+    }
+
+    final home = landingAsync.requireValue;
     final colors = Theme.of(context).colorScheme;
-    final stories = ref.watch(storiesProvider);
-    final preferences = ref.watch(feedPreferencesProvider);
-    final savedMode = preferences.when(
-      data: (value) => value.defaultFeedMode,
-      loading: () => 'recommended',
-      error: (error, stackTrace) => 'recommended',
-    );
-    final feedMode = _selectedFeedMode ?? savedMode;
-    final posts = switch (feedMode) {
-      'latest' => ref.watch(latestFeedProvider),
-      'following' => ref.watch(homeFeedProvider(true)),
-      _ => ref.watch(recommendedFeedProvider),
-    };
+    final stories = AsyncData(home.stories);
+    final feedMode = _selectedFeedMode ?? home.feedMode;
+    final posts = feedMode == home.feedMode
+        ? AsyncData(home.posts)
+        : switch (feedMode) {
+            'latest' => ref.watch(latestFeedProvider),
+            'following' => ref.watch(homeFeedProvider(true)),
+            _ => ref.watch(recommendedFeedProvider),
+          };
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
-    final profile = ref
-        .watch(currentDeveloperProfileProvider)
-        .maybeWhen(data: (value) => value, orElse: () => null);
+    final profile = home.profile;
 
     return RefreshIndicator(
       color: colors.primary,
@@ -242,11 +307,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _retryStories() async {
+    ref.invalidate(homeLandingProvider);
     try {
-      final refreshedStories = await ref.refresh(storiesProvider.future);
-      if (!mounted || refreshedStories.isEmpty) return;
+      await ref.read(homeLandingProvider.future);
     } catch (_) {
-      // Keep the inline retry state visible when the request still fails.
+      // Keep the retry action available when the request still fails.
     }
   }
 
@@ -259,35 +324,24 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _retryFeed(String mode) async {
+    ref.invalidate(homeLandingProvider);
     try {
-      await Future.wait<Object?>([
-        ref.refresh(storiesProvider.future),
-        _refreshFeedForMode(mode),
-      ]);
+      await ref.read(homeLandingProvider.future);
     } catch (_) {
-      // Each failed provider keeps its own retry state on screen.
+      // Keep the retry action available when the request still fails.
     }
   }
 
   Future<void> _refresh() async {
-    final mode =
-        _selectedFeedMode ??
-        ref
-            .read(feedPreferencesProvider)
-            .when(
-              data: (value) => value.defaultFeedMode,
-              loading: () => 'recommended',
-              error: (error, stackTrace) => 'recommended',
-            ) ??
-        'recommended';
-
+    ref.invalidate(homeLandingProvider);
+    ref.invalidate(storiesProvider);
+    ref.invalidate(recommendedFeedProvider);
+    ref.invalidate(latestFeedProvider);
+    ref.invalidate(homeFeedProvider(true));
     try {
-      await Future.wait<Object?>([
-        ref.refresh(storiesProvider.future),
-        _refreshFeedForMode(mode),
-      ]);
+      await ref.read(homeLandingProvider.future);
     } catch (_) {
-      // A failed section shows its own retry action without breaking refresh.
+      // The page retains its retry state when a refresh fails.
     }
   }
 }
