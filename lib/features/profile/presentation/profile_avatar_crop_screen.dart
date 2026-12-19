@@ -59,14 +59,14 @@ class _ProfileAvatarCropScreenState extends State<ProfileAvatarCropScreen> {
     return math.max(
       size / image.width,
       size / image.height,
-    );
+    ).toDouble();
   }
 
   Offset _clampOffset(Offset value, double zoom, double size) {
     final image = _decodedImage!;
     final scale = _baseScale(size) * zoom;
-    final displayedWidth = image.width * scale;
-    final displayedHeight = image.height * scale;
+    final displayedWidth = (image.width * scale).toDouble();
+    final displayedHeight = (image.height * scale).toDouble();
     final maxX = math.max(0.0, (displayedWidth - size) / 2);
     final maxY = math.max(0.0, (displayedHeight - size) / 2);
     return Offset(
@@ -201,11 +201,11 @@ class _ProfileAvatarCropScreenState extends State<ProfileAvatarCropScreen> {
                           _viewportSize = math.min(
                             320.0,
                             constraints.maxWidth,
-                          );
+                          ).toDouble();
                           final image = _decodedImage!;
                           final scale = _baseScale(_viewportSize) * _zoom;
-                          final width = image.width * scale;
-                          final height = image.height * scale;
+                          final width = (image.width * scale).toDouble();
+                          final height = (image.height * scale).toDouble();
                           return Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [

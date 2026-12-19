@@ -790,9 +790,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2600), () {
-      if (mounted) context.go(AppRoutes.feed);
-    });
+    _timer = Timer(const Duration(seconds: 5), _openFeed);
+  }
+
+  void _openFeed() {
+    if (mounted) context.go(AppRoutes.feed);
   }
 
   @override
@@ -811,51 +813,70 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    shape: BoxShape.circle,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    'assets/icons/hellodev-mark.webp',
+                    width: 76,
+                    height: 76,
+                    filterQuality: FilterQuality.high,
                   ),
-                  child: Icon(
-                    Icons.waving_hand_rounded,
-                    color: colors.onPrimaryContainer,
-                    size: 44,
+                  const SizedBox(height: 36),
+                  Text(
+                    'YOU’RE IN',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.35,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  name == null || name.isEmpty
-                      ? 'Welcome to HelloDev!'
-                      : 'Welcome, $name!',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.8,
+                  const SizedBox(height: 13),
+                  Text(
+                    name == null || name.isEmpty
+                        ? 'Welcome to HelloDev.'
+                        : 'Welcome, $name.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.9,
+                      height: 1.08,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Your next idea, collaboration and breakthrough starts here.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.5,
+                  const SizedBox(height: 14),
+                  Text(
+                    'Your place to share what you’re building, find developers who get it, and turn good ideas into real projects.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.55,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 32),
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.2),
-                ),
-              ],
+                  const SizedBox(height: 34),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _openFeed,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: const Text('Enter HelloDev'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Taking you to your Home shortly…',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

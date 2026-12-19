@@ -67,7 +67,7 @@ class StoriesStrip extends ConsumerWidget {
             initial: profile != null ? _initial(profile.displayName) : 'D',
             viewed: ownStories.isEmpty || ownStories.every((story) => story.isViewed),
             isOwnStory: true,
-            showAddBadge: true,
+            showAddBadge: latestOwnStory == null,
             onTap: () async {
               if (latestOwnStory == null) {
                 await showProfilePhotoPreview(
@@ -151,7 +151,7 @@ class _StoryTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final ringColors = viewed
         ? [colors.outlineVariant, colors.outlineVariant]
-        : const [AppColors.brand, AppColors.accent, AppColors.brandDark];
+        : [colors.primary, colors.tertiary, colors.primary];
 
     return SizedBox(
       width: 68,
