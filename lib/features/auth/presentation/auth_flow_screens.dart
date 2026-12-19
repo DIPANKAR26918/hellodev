@@ -33,6 +33,7 @@ class AuthCompletionScreen extends ConsumerStatefulWidget {
 class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
   String? _error;
   bool _resolving = true;
+  bool _emailVerificationDetected = false;
 
   @override
   void initState() {
@@ -49,11 +50,17 @@ class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
     }
 
     try {
-      await Future<void>.delayed(
-        Duration(milliseconds: widget.emailVerified ? 1700 : 650),
-      );
       final routeState = ref.read(authRouteStateProvider);
       final complete = await routeState.isOnboardingCompleted(client, user.id);
+      final provider = user.appMetadata['provider'] as String?;
+      final isEmailVerification =
+          widget.emailVerified || (!complete && provider == 'email');
+      if (mounted) {
+        setState(() => _emailVerificationDetected = isEmailVerification);
+      }
+      await Future<void>.delayed(
+        Duration(milliseconds: isEmailVerification ? 1700 : 650),
+      );
       if (!mounted) return;
 
       if (complete) {
@@ -109,7 +116,7 @@ class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
                   ),
                   const SizedBox(height: 26),
                   Text(
-                    widget.emailVerified
+                    (widget.emailVerified || _emailVerificationDetected)
                         ? 'Email verified.'
                         : 'You’re signed in.',
                     textAlign: TextAlign.center,
@@ -120,7 +127,7 @@ class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
                   ),
                   const SizedBox(height: 9),
                   Text(
-                    widget.emailVerified
+                    (widget.emailVerified || _emailVerificationDetected)
                         ? 'Your HelloDev account is ready. Opening the app now…'
                         : 'Getting your HelloDev account ready…',
                     textAlign: TextAlign.center,
