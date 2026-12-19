@@ -10,19 +10,19 @@ import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
+import '../data/social_repository.dart';
 import '../domain/social_models.dart';
 
 class StoriesStrip extends ConsumerWidget {
-  const StoriesStrip({required this.stories, super.key});
+  const StoriesStrip({required this.stories, this.profile, super.key});
 
   final List<SocialStory> stories;
+  final DeveloperProfile? profile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
-    final profile = ref
-        .watch(currentDeveloperProfileProvider)
-        .maybeWhen(data: (value) => value, orElse: () => null);
+    final profile = this.profile;
 
     final ownStories = stories
         .where((story) => story.authorId == currentUserId)
