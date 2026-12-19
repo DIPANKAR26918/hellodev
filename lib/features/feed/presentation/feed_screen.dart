@@ -94,16 +94,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final landingAsync = ref.watch(homeLandingProvider);
-    if (landingAsync.isLoading) {
+    if (landingAsync.isLoading && !landingAsync.hasValue) {
       return const _HomeBootstrapLoading();
     }
-    if (landingAsync.hasError) {
+    if (landingAsync.hasError && !landingAsync.hasValue) {
       return _HomeBootstrapError(
         onRetry: () => ref.invalidate(homeLandingProvider),
       );
     }
 
-    final home = landingAsync.requireValue;
+    final home = landingAsync.value;
+    if (home == null) {
+      return _HomeBootstrapError(
+        onRetry: () => ref.invalidate(homeLandingProvider),
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     final stories = AsyncData(home.stories);
     final feedMode = _selectedFeedMode ?? home.feedMode;
