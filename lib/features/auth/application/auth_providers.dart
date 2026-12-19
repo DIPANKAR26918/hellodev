@@ -60,7 +60,6 @@ class AuthRouteState extends ChangeNotifier {
   void markOnboardingCompleted(String userId) {
     _cachedUserId = userId;
     _onboardingCompleted = true;
-    notifyListeners();
   }
 
   void onAuthStateChanged(String? userId) {
