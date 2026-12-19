@@ -501,6 +501,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ref.invalidate(homeFeedProvider(true));
         ref.invalidate(reelsFeedProvider);
         ref.invalidate(popularReelsProvider);
+        final authorId = repository.currentUserId;
+        if (authorId != null) {
+          ref.invalidate(profilePostsProvider(authorId));
+        }
         ref.invalidate(homeLandingProvider);
         ref.invalidate(creatorAnalyticsProvider);
       }
