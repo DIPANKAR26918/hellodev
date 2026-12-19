@@ -44,12 +44,6 @@ SocialPost _makePost({
   );
 }
 
-Future<void> _pumpReady(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.pump();
-}
-
 SocialStory _makeStory({
   required String id,
   required String authorId,
@@ -70,6 +64,25 @@ SocialStory _makeStory({
     expiresAt: createdAt.add(const Duration(hours: 20)),
     isViewed: isViewed,
   );
+}
+
+HomeLandingData _home({
+  List<SocialStory> stories = const <SocialStory>[],
+  List<SocialPost> posts = const <SocialPost>[],
+  String feedMode = 'recommended',
+}) {
+  return HomeLandingData(
+    profile: null,
+    stories: stories,
+    feedMode: feedMode,
+    posts: posts,
+  );
+}
+
+Future<void> _pumpReady(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump();
 }
 
 void main() {
@@ -98,8 +111,7 @@ void main() {
         ProviderScope(
           overrides: [
             supabaseClientProvider.overrideWithValue(null),
-            storiesProvider.overrideWith((ref) async => const <SocialStory>[]),
-            recommendedFeedProvider.overrideWith((ref) async => posts),
+            homeLandingProvider.overrideWith((ref) async => _home(posts: posts)),
           ],
           child: MaterialApp(
             theme: AppTheme.light,
@@ -111,8 +123,8 @@ void main() {
       );
       await _pumpReady(tester);
 
-      // Home now uses a creator-first composer and a compact feed toolbar.
-      expect(find.text('You'), findsOneWidget);
+      expect(find.text('You'), findsNothing);
+      expect(find.text('Add story'), findsOneWidget);
       expect(find.text('Your circle'), findsOneWidget);
       expect(find.text("What's on your workbench?"), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
@@ -121,7 +133,6 @@ void main() {
       expect(find.byTooltip('Filter posts'), findsOneWidget);
       expect(find.text('Build logs'), findsNothing);
 
-      // Post-type filters live in a focused sheet instead of a second chip rail.
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
       expect(find.text('All'), findsOneWidget);
@@ -132,7 +143,6 @@ void main() {
       await tester.tap(find.text('All'));
       await _pumpReady(tester);
 
-      // Both posts and their dev-social metadata are visible.
       expect(find.text('Day 14: Realtime feed polish'), findsOneWidget);
       expect(
         find.text('Need a Dart engineer for offline sync'),
@@ -150,7 +160,6 @@ void main() {
       expect(find.text('Live demo · hellodev.app'), findsOneWidget);
       expect(find.text('Connect'), findsOneWidget);
 
-      // Filter to Collab calls only.
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
       await tester.tap(find.text('Collab'));
@@ -162,7 +171,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Filter to Discussions (0 items) -> empty filter state + reset.
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
       await tester.tap(find.text('Discussions'));
@@ -213,10 +221,7 @@ void main() {
       ProviderScope(
         overrides: [
           supabaseClientProvider.overrideWithValue(null),
-          storiesProvider.overrideWith((ref) async => stories),
-          recommendedFeedProvider.overrideWith(
-            (ref) async => const <SocialPost>[],
-          ),
+          homeLandingProvider.overrideWith((ref) async => _home(stories: stories)),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -234,7 +239,7 @@ void main() {
     expect(olderX, lessThan(viewedX));
   });
 
-  testWidgets('story error state exposes a working retry action', (
+  testWidgets('Home bootstrap exposes a working retry action on failure', (
     tester,
   ) async {
     var attempts = 0;
@@ -244,14 +249,13 @@ void main() {
         retry: (_, _) => null,
         overrides: [
           supabaseClientProvider.overrideWithValue(null),
-          storiesProvider.overrideWith((ref) async {
+          homeLandingProvider.overrideWith((ref) async {
             attempts++;
-            if (attempts == 1) throw Exception('temporary network failure');
-            return const <SocialStory>[];
+            if (attempts == 1) {
+              throw Exception('temporary network failure');
+            }
+            return _home();
           }),
-          recommendedFeedProvider.overrideWith(
-            (ref) async => const <SocialPost>[],
-          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -261,19 +265,21 @@ void main() {
     );
     await _pumpReady(tester);
 
-    expect(find.text('Stories unavailable'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('HelloDev could not load your Home.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(attempts, 1);
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await _pumpReady(tester);
 
     expect(attempts, 2);
-    expect(find.text('Stories unavailable'), findsNothing);
-    expect(find.text('You'), findsOneWidget);
+    expect(find.text('HelloDev could not load your Home.'), findsNothing);
+    expect(find.text('Add story'), findsOneWidget);
   });
 
-  testWidgets('feed retry reruns the failed feed request', (tester) async {
+  testWidgets('Home retry recovers the feed and the rest of the landing data', (
+    tester,
+  ) async {
     var attempts = 0;
     final posts = [
       _makePost(
@@ -288,11 +294,12 @@ void main() {
         retry: (_, _) => null,
         overrides: [
           supabaseClientProvider.overrideWithValue(null),
-          storiesProvider.overrideWith((ref) async => const <SocialStory>[]),
-          recommendedFeedProvider.overrideWith((ref) async {
+          homeLandingProvider.overrideWith((ref) async {
             attempts++;
-            if (attempts == 1) throw Exception('temporary network failure');
-            return posts;
+            if (attempts == 1) {
+              throw Exception('temporary network failure');
+            }
+            return _home(posts: posts);
           }),
         ],
         child: MaterialApp(
@@ -303,15 +310,15 @@ void main() {
     );
     await _pumpReady(tester);
 
-    expect(find.text("Couldn't load posts"), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('HelloDev could not load your Home.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(attempts, 1);
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await _pumpReady(tester);
 
     expect(attempts, 2);
     expect(find.text('Recovered after retry'), findsOneWidget);
-    expect(find.text("Couldn't load posts"), findsNothing);
+    expect(find.text('HelloDev could not load your Home.'), findsNothing);
   });
 }
