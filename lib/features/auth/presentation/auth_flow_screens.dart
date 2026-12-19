@@ -107,7 +107,7 @@ class _AuthCompletionScreenState extends ConsumerState<AuthCompletionScreen> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      widget.emailVerified
+                      (widget.emailVerified || _emailVerificationDetected)
                           ? Icons.verified_rounded
                           : Icons.lock_open_rounded,
                       color: colors.onPrimaryContainer,
