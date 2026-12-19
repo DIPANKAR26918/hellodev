@@ -107,6 +107,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       );
 
       ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(homeLandingProvider);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
