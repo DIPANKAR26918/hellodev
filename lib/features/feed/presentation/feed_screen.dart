@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../profile/application/profile_providers.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
@@ -171,7 +170,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         loading: () => const _StoryStripSkeleton(),
                         error: (error, stackTrace) =>
                             _StoryStripError(onRetry: _retryStories),
-                        data: (items) => StoriesStrip(stories: items),
+                        data: (items) => StoriesStrip(stories: items, profile: profile),
                       ),
                     ],
                   ),
@@ -180,7 +179,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               SliverToBoxAdapter(
                 child: _HomeComposer(
                   avatarUrl: profile?.avatarUrl,
-                  displayName: profile?.displayName ?? 'You',
+                  displayName: profile?.displayName ?? 'Developer',
                 ),
               ),
               SliverPersistentHeader(
@@ -208,7 +207,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     message: 'Pull down to retry.',
                     actionLabel: 'Retry',
                     actionIcon: Icons.refresh_rounded,
-                    onAction: () => _retryFeed(feedMode),
+                    onAction: _retryFeed,
                   ),
                 ),
                 data: (items) {
@@ -315,15 +314,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
   }
 
-  Future<List<SocialPost>> _refreshFeedForMode(String mode) {
-    return switch (mode) {
-      'latest' => ref.refresh(latestFeedProvider.future),
-      'following' => ref.refresh(homeFeedProvider(true).future),
-      _ => ref.refresh(recommendedFeedProvider.future),
-    };
-  }
-
-  Future<void> _retryFeed(String mode) async {
+  Future<void> _retryFeed() async {
     ref.invalidate(homeLandingProvider);
     try {
       await ref.read(homeLandingProvider.future);
