@@ -485,6 +485,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       }
       await repository.removeAvatar();
       ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(homeLandingProvider);
       ref.invalidate(profilePostsProvider(widget.profile.id));
       _showAvatarFeedback('Profile photo removed.');
     } catch (_) {
@@ -533,6 +534,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     _refreshing = true;
     final profileId = widget.profile.id;
     ref.invalidate(currentDeveloperProfileProvider);
+    ref.invalidate(homeLandingProvider);
     ref.invalidate(currentDeveloperProfileStatsProvider);
     ref.invalidate(profilePostsProvider(profileId));
     ref.invalidate(storiesProvider);
