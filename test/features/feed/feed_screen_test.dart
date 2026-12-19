@@ -124,7 +124,7 @@ void main() {
       await _pumpReady(tester);
 
       expect(find.text('You'), findsNothing);
-      expect(find.text('Add story'), findsOneWidget);
+      expect(find.text('Your profile'), findsOneWidget);
       expect(find.text('Your circle'), findsOneWidget);
       expect(find.text("What's on your workbench?"), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
 
     expect(attempts, 2);
     expect(find.text('HelloDev could not load your Home.'), findsNothing);
-    expect(find.text('Add story'), findsOneWidget);
+    expect(find.text('Your profile'), findsOneWidget);
   });
 
   testWidgets('Home retry recovers the feed and the rest of the landing data', (

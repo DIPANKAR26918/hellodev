@@ -82,8 +82,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return CenteredFormPage(
       title: 'Welcome back.',
       description: 'Sign in to continue.',
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text('New to HelloDev?'),
           TextButton(
