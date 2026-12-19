@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../profile/presentation/profile_photo_viewer.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/developer_profile.dart';
@@ -61,15 +62,19 @@ class StoriesStrip extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         children: [
           _StoryTile(
-            label: latestOwnStory == null ? 'Add story' : 'Your story',
+            label: latestOwnStory == null ? 'Your profile' : 'Your story',
             imageUrl: profile?.avatarUrl,
             initial: profile != null ? _initial(profile.displayName) : 'D',
             viewed: ownStories.isEmpty || ownStories.every((story) => story.isViewed),
             isOwnStory: true,
-            showAddBadge: latestOwnStory == null,
+            showAddBadge: true,
             onTap: () async {
               if (latestOwnStory == null) {
-                await context.push('${AppRoutes.create}?mode=story');
+                await showProfilePhotoPreview(
+                  context,
+                  imageUrl: profile?.avatarUrl,
+                  displayName: profile?.displayName ?? 'Developer',
+                );
               } else {
                 await context.push(AppRoutes.storyViewerPath(latestOwnStory.id));
                 if (context.mounted) {
@@ -77,6 +82,16 @@ class StoriesStrip extends ConsumerWidget {
                   ref.invalidate(homeLandingProvider);
                 }
               }
+            },
+            onLongPress: () {
+              showProfilePhotoPreview(
+                context,
+                imageUrl: profile?.avatarUrl,
+                displayName: profile?.displayName ?? 'Developer',
+              );
+            },
+            onAddTap: () {
+              context.push('${AppRoutes.create}?mode=story');
             },
           ),
           for (final entry in orderedGroups) ...[
@@ -117,6 +132,8 @@ class _StoryTile extends StatelessWidget {
     required this.onTap,
     this.isOwnStory = false,
     this.showAddBadge = false,
+    this.onLongPress,
+    this.onAddTap,
   });
 
   final String label;
@@ -126,6 +143,8 @@ class _StoryTile extends StatelessWidget {
   final bool isOwnStory;
   final bool showAddBadge;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onAddTap;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +157,7 @@ class _StoryTile extends StatelessWidget {
       width: 68,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(15),
         child: Column(
           children: [
@@ -175,21 +195,28 @@ class _StoryTile extends StatelessWidget {
                       if (showAddBadge)
                         Align(
                           alignment: Alignment.bottomRight,
-                          child: Container(
-                            width: 21,
-                            height: 21,
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: colors.surface,
-                                width: 2,
+                          child: Material(
+                            color: colors.primary,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: onAddTap,
+                              customBorder: const CircleBorder(),
+                              child: Container(
+                                width: 21,
+                                height: 21,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: colors.surface,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.add_rounded,
+                                  color: Colors.white,
+                                  size: 15,
+                                ),
                               ),
-                            ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 15,
                             ),
                           ),
                         ),

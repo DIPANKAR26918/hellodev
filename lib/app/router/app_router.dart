@@ -17,6 +17,7 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/public_profile_screen.dart';
 import '../../features/social/presentation/notifications_screen.dart';
+import '../../features/social/domain/social_models.dart';
 import '../../features/social/presentation/reels_screen.dart';
 import '../../features/social/presentation/safety_center_screen.dart';
 import '../../features/social/presentation/story_viewer_screen.dart';
@@ -254,6 +255,9 @@ GoRouter buildAppRouter({
                 name: 'reels',
                 builder: (context, state) => ReelsScreen(
                   initialPostId: state.uri.queryParameters['postId'],
+                  initialPost: state.extra is SocialPost
+                      ? state.extra as SocialPost
+                      : null,
                 ),
               ),
             ],
