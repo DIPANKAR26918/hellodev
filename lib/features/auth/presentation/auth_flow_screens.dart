@@ -202,7 +202,9 @@ class _ProfileOnboardingScreenState
   Future<void> _loadExistingIdentity() async {
     try {
       final repository = ref.read(profileRepositoryProvider);
-      if (repository == null) throw StateError('Profile service is unavailable.');
+      if (repository == null) {
+        throw StateError('Profile service is unavailable.');
+      }
 
       final values = await Future.wait<Object?>([
         repository.fetchCurrentProfile(),
