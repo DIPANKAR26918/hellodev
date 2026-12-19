@@ -151,7 +151,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               const _AuthDivider(),
               const SizedBox(height: 16),
               _SocialAuthButtons(
-                isLoading: _isLoading,
+                isLoading: _isLoading || repository == null,
                 onGoogle: () => _continueWithProvider(OAuthProvider.google),
                 onGitHub: () => _continueWithProvider(OAuthProvider.github),
               ),
@@ -339,7 +339,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     const _AuthDivider(),
                     const SizedBox(height: 16),
                     _SocialAuthButtons(
-                      isLoading: _isLoading,
+                      isLoading: _isLoading || repository == null,
                       onGoogle: () =>
                           _continueWithProvider(OAuthProvider.google),
                       onGitHub: () =>
