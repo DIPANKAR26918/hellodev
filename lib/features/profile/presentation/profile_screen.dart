@@ -72,11 +72,10 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     final posts = ref.watch(profilePostsProvider(profile.id));
     final stories = ref.watch(storiesProvider);
     final ownStories = stories.maybeWhen(
-      data: (items) =>
-          items
-              .where((story) => story.authorId == profile.id)
-              .toList(growable: false)
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      data: (items) => items
+          .where((story) => story.authorId == profile.id)
+          .toList(growable: false)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
       orElse: () => const <SocialStory>[],
     );
     final activeStory = ownStories.isEmpty ? null : ownStories.first;
@@ -95,12 +94,12 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       onRefresh: _refresh,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
+          constraints: const BoxConstraints(maxWidth: 860),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileTopBar(
                     username: profile.username,
@@ -111,15 +110,15 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: _ChannelBanner(
+                  child: _ProfileOverview(
                     profile: profile,
                     stats: stats,
                     activeStory: activeStory,
                     onStoryTap: () {
                       if (activeStory == null) {
-                        context.push('${AppRoutes.create}?mode=story');
+                        context.push(AppRoutes.create + '?mode=story');
                       } else {
                         context.push(AppRoutes.storyViewerPath(activeStory.id));
                       }
@@ -128,25 +127,28 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Text(
                               profile.displayName,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleLarge?.copyWith(
+                              style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: -0.5,
+                                letterSpacing: -0.55,
+                                height: 1.08,
                               ),
                             ),
                           ),
-                          if (profile.isPrivate)
+                          if (profile.isPrivate) ...[
+                            const SizedBox(width: 8),
                             Tooltip(
                               message: 'Private account',
                               child: Icon(
@@ -155,44 +157,37 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '@${profile.username}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
                       if (profile.bio.trim().isNotEmpty) ...[
-                        const SizedBox(height: 11),
+                        const SizedBox(height: 9),
                         Text(
-                          profile.bio,
+                          profile.bio.trim(),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            height: 1.45,
+                            color: colors.onSurface,
+                            height: 1.48,
                           ),
                         ),
                       ],
                       if (profile.techStack.isNotEmpty) ...[
-                        const SizedBox(height: 13),
+                        const SizedBox(height: 15),
                         _TechStackRow(items: profile.techStack),
                       ],
-                      if (profile.githubUrl != null ||
-                          profile.websiteUrl != null) ...[
+                      if ((profile.githubUrl?.trim().isNotEmpty ?? false) ||
+                          (profile.websiteUrl?.trim().isNotEmpty ?? false)) ...[
                         const SizedBox(height: 13),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            if (profile.githubUrl != null &&
-                                profile.githubUrl!.isNotEmpty)
+                            if (profile.githubUrl?.trim().isNotEmpty ?? false)
                               _ProfileLinkChip(
                                 label: 'GitHub',
                                 icon: Icons.code_rounded,
                                 value: profile.githubUrl!,
                               ),
-                            if (profile.websiteUrl != null &&
-                                profile.websiteUrl!.isNotEmpty)
+                            if (profile.websiteUrl?.trim().isNotEmpty ?? false)
                               _ProfileLinkChip(
                                 label: 'Website',
                                 icon: Icons.language_rounded,
@@ -201,15 +196,16 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
+                      const SizedBox(height: 17),
+                      Align(
+                        alignment: Alignment.centerLeft,
                         child: OutlinedButton.icon(
                           onPressed: () => context.go(AppRoutes.editProfile),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
                           label: const Text('Edit profile'),
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44),
+                            minimumSize: const Size(156, 43),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                           ),
                         ),
                       ),
@@ -218,7 +214,19 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.only(top: 18),
+                padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    'Your work',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.35,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 9),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileContentTabs(
                     showReels: _showReels,
@@ -250,12 +258,11 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                             ? Icons.play_circle_outline_rounded
                             : Icons.grid_on_rounded,
                         title: _showReels ? 'No Reels yet.' : 'No posts yet.',
-                        actionLabel: _showReels
-                            ? 'Create a Reel'
-                            : 'Share a build',
+                        actionLabel:
+                            _showReels ? 'Create a Reel' : 'Share a build',
                         onAction: () => context.go(
                           _showReels
-                              ? '${AppRoutes.create}?mode=reel'
+                              ? AppRoutes.create + '?mode=reel'
                               : AppRoutes.create,
                         ),
                       ),
@@ -266,9 +273,8 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     padding: const EdgeInsets.fromLTRB(3, 3, 3, 28),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
-                        final count = constraints.crossAxisExtent >= 760
-                            ? 4
-                            : 3;
+                        final count =
+                            constraints.crossAxisExtent >= 720 ? 4 : 3;
                         return SliverGrid.builder(
                           itemCount: visiblePosts.length,
                           gridDelegate:
@@ -445,8 +451,8 @@ class _ProfileTopBar extends StatelessWidget {
 
 enum _ProfileMenuAction { safety, signOut }
 
-class _ChannelBanner extends StatelessWidget {
-  const _ChannelBanner({
+class _ProfileOverview extends StatelessWidget {
+  const _ProfileOverview({
     required this.profile,
     required this.stats,
     required this.activeStory,
@@ -460,118 +466,58 @@ class _ChannelBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final name = profile.displayName.trim();
     final initial = name.isEmpty ? 'D' : name.substring(0, 1).toUpperCase();
 
-    return SizedBox(
-      height: 124,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 100,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    colors.primary,
-                    Color.lerp(colors.primary, colors.tertiary, 0.38)!,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 16,
-                    top: 14,
-                    child: Icon(
-                      Icons.terminal_rounded,
-                      size: 31,
-                      color: colors.onPrimary.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  Positioned(
-                    left: 17,
-                    top: 15,
-                    child: Text(
-                      'DEVELOPER CHANNEL',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.onPrimary.withValues(alpha: 0.82),
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _StoryProfileAvatar(
+          initial: initial,
+          imageUrl: profile.avatarUrl,
+          hasStory: activeStory != null,
+          onTap: onStoryTap,
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: stats.when(
+            data: (value) => _statsRow(value),
+            loading: () => _statsRow(null),
+            error: (error, stackTrace) => _statsRow(null),
           ),
-          Positioned(
-            left: 15,
-            bottom: 0,
-            child: _StoryProfileAvatar(
-              initial: initial,
-              imageUrl: profile.avatarUrl,
-              hasStory: activeStory != null,
-              onTap: onStoryTap,
-            ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statsRow(DeveloperProfileStats? value) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.posts),
+            label: 'Posts',
           ),
-          Positioned(
-            right: 11,
-            top: 25,
-            child: stats.when(
-              data: (value) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _BannerMetric(
-                    value: _formatCount(value.posts),
-                    label: 'Posts',
-                  ),
-                  const SizedBox(width: 15),
-                  _BannerMetric(
-                    value: _formatCount(value.followers),
-                    label: 'Followers',
-                  ),
-                  const SizedBox(width: 15),
-                  _BannerMetric(
-                    value: _formatCount(value.following),
-                    label: 'Following',
-                  ),
-                ],
-              ),
-              loading: () => const SizedBox(
-                width: 120,
-                height: 30,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              error: (error, stackTrace) => const SizedBox.shrink(),
-            ),
+        ),
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.followers),
+            label: 'Followers',
           ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: _ProfileStat(
+            value: value == null ? '—' : _formatCount(value.following),
+            label: 'Following',
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _BannerMetric extends StatelessWidget {
-  const _BannerMetric({required this.value, required this.label});
+class _ProfileStat extends StatelessWidget {
+  const _ProfileStat({required this.value, required this.label});
 
   final String value;
   final String label;
@@ -584,18 +530,21 @@ class _BannerMetric extends StatelessWidget {
       children: [
         Text(
           value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: colors.onPrimary,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: colors.onSurface,
             fontWeight: FontWeight.w900,
+            letterSpacing: -0.45,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: colors.onPrimary.withValues(alpha: 0.78),
+            color: colors.onSurfaceVariant,
             fontWeight: FontWeight.w600,
-            fontSize: 10,
           ),
         ),
       ],
@@ -716,23 +665,27 @@ class _TechStackRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: colors.primaryContainer,
+              color: colors.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.outlineVariant),
             ),
             child: Text(
               item,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onPrimaryContainer,
+                color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         if (items.length > 6)
-          Text(
-            '+${items.length - 6}',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              '+' + (items.length - 6).toString(),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
       ],
