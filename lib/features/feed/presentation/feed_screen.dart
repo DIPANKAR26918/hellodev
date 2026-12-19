@@ -320,9 +320,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _retryFeed() async {
-    ref.invalidate(homeLandingProvider);
+    final mode =
+        _selectedFeedMode ??
+        ref.read(homeLandingProvider).value?.feedMode ??
+        'recommended';
+    final retry = switch (mode) {
+      'latest' => ref.refresh(latestFeedProvider.future),
+      'following' => ref.refresh(homeFeedProvider(true).future),
+      _ => ref.refresh(recommendedFeedProvider.future),
+    };
     try {
-      await ref.read(homeLandingProvider.future);
+      await retry;
     } catch (_) {
       // Keep the retry action available when the request still fails.
     }
