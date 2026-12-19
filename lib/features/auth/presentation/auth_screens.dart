@@ -406,24 +406,94 @@ class _SocialAuthButtons extends StatelessWidget {
       children: [
         OutlinedButton.icon(
           onPressed: isLoading ? null : onGoogle,
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: const _GoogleBrandMark(),
           label: const Text('Continue with Google'),
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+            minimumSize: const Size.fromHeight(52),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 11),
         OutlinedButton.icon(
           onPressed: isLoading ? null : onGitHub,
-          icon: const Icon(Icons.code_rounded),
+          icon: Image.asset(
+            'assets/icons/github.webp',
+            width: 21,
+            height: 21,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : const Color(0xFF24292F),
+            colorBlendMode: BlendMode.srcIn,
+            filterQuality: FilterQuality.medium,
+          ),
           label: const Text('Continue with GitHub'),
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+            minimumSize: const Size.fromHeight(52),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
         ),
       ],
     );
   }
+}
+
+
+
+class _GoogleBrandMark extends StatelessWidget {
+  const _GoogleBrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 21,
+      height: 21,
+      child: CustomPaint(painter: _GoogleBrandPainter()),
+    );
+  }
+}
+
+class _GoogleBrandPainter extends CustomPainter {
+  const _GoogleBrandPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide * 0.36;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    const strokeWidth = 3.6;
+
+    void arc(Color color, double start, double sweep) {
+      canvas.drawArc(
+        rect,
+        start,
+        sweep,
+        false,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    arc(const Color(0xFFEA4335), -1.57, 1.48);
+    arc(const Color(0xFFFBBC05), -0.04, 1.48);
+    arc(const Color(0xFF34A853), 1.52, 1.45);
+    arc(const Color(0xFF4285F4), 3.02, 1.68);
+    canvas.drawLine(
+      Offset(center.dx + radius * 0.05, center.dy),
+      Offset(size.width - 1.0, center.dy),
+      Paint()
+        ..color = const Color(0xFF4285F4)
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.butt,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoogleBrandPainter oldDelegate) => false;
 }
 
 class _EmailConfirmationNotice extends StatelessWidget {

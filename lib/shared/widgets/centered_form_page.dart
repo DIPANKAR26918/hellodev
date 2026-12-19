@@ -16,80 +16,105 @@ class CenteredFormPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          padding: EdgeInsets.symmetric(
+            horizontal: width < 380 ? 22 : 28,
+            vertical: 28,
+          ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
+              constraints: const BoxConstraints(maxWidth: 430),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(
-                          Icons.terminal_rounded,
-                          color: colors.onPrimaryContainer,
-                          size: 25,
-                        ),
+                      Image.asset(
+                        'assets/icons/hellodev-mark.webp',
+                        width: 36,
+                        height: 36,
+                        filterQuality: FilterQuality.medium,
                       ),
-                      const SizedBox(width: 11),
+                      const SizedBox(width: 10),
                       Text(
                         'HelloDev',
-                        style: textTheme.titleLarge?.copyWith(
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'BUILD · SHARE · GROW',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
+                          letterSpacing: 0.75,
+                          fontSize: 9,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 30),
-                  Text(
-                    title,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.65,
-                      height: 1.12,
+                  const SizedBox(height: 58),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 34,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 18),
+                  Text(
+                    'A COMMUNITY FOR BUILDERS',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  Text(
+                    title,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1.0,
+                      height: 1.06,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
                   Text(
                     description,
-                    style: textTheme.bodyLarge?.copyWith(
+                    style: theme.textTheme.bodyLarge?.copyWith(
                       color: colors.onSurfaceVariant,
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.8),
-                      ),
-                    ),
-                    child: child,
-                  ),
+                  const SizedBox(height: 30),
+                  child,
                   if (footer != null) ...[
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 26),
                     Center(child: footer!),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 34),
+                  Center(
+                    child: Text(
+                      'Good things are built together.',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.onSurfaceVariant.withValues(alpha: 0.78),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

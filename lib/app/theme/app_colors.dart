@@ -19,10 +19,12 @@ abstract final class AppColors {
   static const lightBlueWash = Color(0xFFEDF2FF);
   static const lightBlueStrong = Color(0xFFDDE6FF);
 
-  static const darkCanvas = Color(0xFF0B1220);
-  static const darkSurface = Color(0xFF131D2D);
-  static const darkBorder = Color(0xFF29374C);
-  static const darkMutedSurface = Color(0xFF1B293C);
-  static const darkBlueWash = Color(0xFF1D2C51);
-  static const darkBlueStrong = Color(0xFF273B67);
+  static const darkBrand = Color(0xFF8BA6FF);
+  static const darkAccent = Color(0xFF59C7AE);
+  static const darkCanvas = Color(0xFF0D1219);
+  static const darkSurface = Color(0xFF151C25);
+  static const darkBorder = Color(0xFF2B3542);
+  static const darkMutedSurface = Color(0xFF1D2733);
+  static const darkBlueWash = Color(0xFF24334F);
+  static const darkBlueStrong = Color(0xFF2B3C59);
 }
