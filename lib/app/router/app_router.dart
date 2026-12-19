@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/presentation/auth_flow_screens.dart';
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
@@ -40,34 +42,71 @@ String? _safePostAuthLocation(String? location) {
 GoRouter buildAppRouter({
   String initialLocation = AppRoutes.feed,
   SupabaseClient? supabaseClient,
+  AuthRouteState? authRouteState,
   Listenable? refreshListenable,
 }) {
   return GoRouter(
     initialLocation: initialLocation,
     refreshListenable: refreshListenable,
-    redirect: (context, state) {
-      if (supabaseClient == null) return null;
+    redirect: (context, state) async {
+      final client = supabaseClient;
+      if (client == null) return null;
 
-      final hasSession = supabaseClient.auth.currentSession != null;
+      final session = client.auth.currentSession;
+      final userId = session?.user.id;
+      final hasSession = session != null && userId != null;
       final location = state.matchedLocation;
       final isPublicAuthRoute =
           location == AppRoutes.auth ||
           location == AppRoutes.signUp ||
           location == AppRoutes.forgotPassword;
+      final isOnboardingRoute =
+          location == AppRoutes.onboarding ||
+          location == AppRoutes.suggestedDevelopers;
 
       if (location == AppRoutes.updatePassword) return null;
-      if (!hasSession && !isPublicAuthRoute) {
+
+      if (!hasSession) {
+        if (isPublicAuthRoute) return null;
         return Uri(
           path: AppRoutes.auth,
           queryParameters: {'from': state.uri.toString()},
         ).toString();
       }
-      if (hasSession && isPublicAuthRoute) {
-        final requestedLocation = _safePostAuthLocation(
+
+      if (isPublicAuthRoute) {
+        final emailVerified =
+            authRouteState?.consumeEmailVerificationReturn(userId) ?? false;
+        final nextLocation = _safePostAuthLocation(
           state.uri.queryParameters['from'],
         );
-        return requestedLocation ?? AppRoutes.feed;
+        final queryParameters = <String, String>{};
+        if (emailVerified) queryParameters['emailVerified'] = '1';
+        if (nextLocation != null) queryParameters['next'] = nextLocation;
+        return Uri(
+          path: AppRoutes.authComplete,
+          queryParameters:
+              queryParameters.isEmpty ? null : queryParameters,
+        ).toString();
       }
+
+      if (location == AppRoutes.authComplete) return null;
+
+      final onboardingCompleted = authRouteState == null
+          ? ((await client
+                      .from('profiles')
+                      .select('onboarding_completed')
+                      .eq('id', userId)
+                      .maybeSingle())?['onboarding_completed']
+                  as bool? ??
+              false)
+          : await authRouteState.isOnboardingCompleted(client, userId);
+
+      if (location == AppRoutes.welcome) return null;
+      if (isOnboardingRoute) {
+        return onboardingCompleted ? AppRoutes.feed : null;
+      }
+      if (!onboardingCompleted) return AppRoutes.authComplete;
       return null;
     },
     routes: [
@@ -85,6 +124,31 @@ GoRouter buildAppRouter({
         path: AppRoutes.forgotPassword,
         name: 'forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.authComplete,
+        name: 'auth-complete',
+        builder: (context, state) => AuthCompletionScreen(
+          emailVerified: state.uri.queryParameters['emailVerified'] == '1',
+          nextLocation: _safePostAuthLocation(
+            state.uri.queryParameters['next'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        name: 'profile-onboarding',
+        builder: (context, state) => const ProfileOnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.suggestedDevelopers,
+        name: 'suggested-developers',
+        builder: (context, state) => const SuggestedDevelopersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        name: 'new-user-welcome',
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.updatePassword,

@@ -144,6 +144,27 @@ void main() {
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with GitHub'), findsOneWidget);
+  });
+
+  testWidgets('new account screen offers email, Google and GitHub signup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [supabaseClientProvider.overrideWithValue(null)],
+        child: const MaterialApp(home: SignUpScreen()),
+      ),
+    );
+    await _pumpReady(tester);
+
+    expect(find.text('Display name'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with GitHub'), findsOneWidget);
+    expect(find.text('Username'), findsNothing);
   });
 
   test('light and dark themes use the bundled Lato family throughout', () {
@@ -191,6 +212,10 @@ void main() {
     expect(AppRoutes.editProfile, '/profile/edit');
     expect(AppRoutes.auth, '/auth');
     expect(AppRoutes.signUp, '/auth/sign-up');
+    expect(AppRoutes.authComplete, '/auth/complete');
+    expect(AppRoutes.onboarding, '/onboarding');
+    expect(AppRoutes.suggestedDevelopers, '/onboarding/developers');
+    expect(AppRoutes.welcome, '/welcome');
     expect(AppRoutes.updatePassword, '/reset-password');
     expect(AppRoutes.storyViewerPath('story-id'), '/story/story-id');
     expect(AppRoutes.reels, '/reels');

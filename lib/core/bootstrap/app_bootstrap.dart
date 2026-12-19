@@ -16,6 +16,9 @@ abstract final class AppBootstrap {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl.trim(),
       publishableKey: AppConfig.supabasePublishableKey.trim(),
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+      ),
     );
   }
 }

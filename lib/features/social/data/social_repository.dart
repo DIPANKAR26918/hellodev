@@ -657,6 +657,37 @@ class SocialRepository {
         .toList(growable: false);
   }
 
+  Future<List<SocialCreator>> fetchSuggestedCreators({int limit = 12}) async {
+    final userId = _userId;
+    if (userId == null || limit <= 0) return const [];
+
+    final relations = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId);
+    final existingFollowingIds = relations
+        .map((row) => row['following_id'] as String)
+        .toSet();
+
+    final rows = await _client
+        .from('profiles')
+        .select('id, username, display_name, bio, avatar_url, is_private')
+        .neq('id', userId)
+        .order('created_at', ascending: false)
+        .limit(limit * 4);
+
+    return rows
+        .where((row) => !existingFollowingIds.contains(row['id']))
+        .take(limit)
+        .map(
+          (row) => SocialCreator.fromMap(
+            Map<String, dynamic>.from(row),
+            isFollowing: false,
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<void> publishPost({
     required String caption,
     required List<XFile> mediaFiles,

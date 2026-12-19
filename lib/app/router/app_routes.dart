@@ -25,6 +25,10 @@ abstract final class AppRoutes {
   static String creatorVideoEditorPath() => '/create/video-editor';
 
   static const auth = '/auth';
+  static const authComplete = '/auth/complete';
+  static const onboarding = '/onboarding';
+  static const suggestedDevelopers = '/onboarding/developers';
+  static const welcome = '/welcome';
   static const signUp = '/auth/sign-up';
   static const forgotPassword = '/auth/forgot-password';
   static const updatePassword = '/reset-password';
