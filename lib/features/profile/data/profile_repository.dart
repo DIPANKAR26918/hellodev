@@ -165,7 +165,7 @@ class ProfileRepository {
     final previousUrl = current['avatar_url'] as String?;
 
     final objectPath =
-        '$userId/profile/\${DateTime.now().microsecondsSinceEpoch}.$normalizedExtension';
+        '$userId/profile/${DateTime.now().microsecondsSinceEpoch}.$normalizedExtension';
     await _client.storage.from(profileAvatarBucket).uploadBinary(
       objectPath,
       bytes,
