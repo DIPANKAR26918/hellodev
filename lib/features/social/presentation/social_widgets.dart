@@ -8,21 +8,28 @@ import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../profile/domain/developer_profile.dart';
 import '../application/social_providers.dart';
 import '../application/trust_safety_providers.dart';
+import '../data/social_repository.dart';
 import '../domain/social_models.dart';
 
 class StoriesStrip extends ConsumerWidget {
-  const StoriesStrip({required this.stories, super.key});
+  const StoriesStrip({required this.stories, this.profile, super.key});
 
   final List<SocialStory> stories;
+  final DeveloperProfile? profile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
-    final profile = ref
-        .watch(currentDeveloperProfileProvider)
-        .maybeWhen(data: (value) => value, orElse: () => null);
+    final profile = this.profile;
+
+    final ownStories = stories
+        .where((story) => story.authorId == currentUserId)
+        .toList(growable: false)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final latestOwnStory = ownStories.isEmpty ? null : ownStories.first;
 
     final grouped = <String, List<SocialStory>>{};
     for (final story in stories) {
@@ -54,12 +61,23 @@ class StoriesStrip extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         children: [
           _StoryTile(
-            label: 'You',
+            label: latestOwnStory == null ? 'Add story' : 'Your story',
             imageUrl: profile?.avatarUrl,
-            initial: profile != null ? _initial(profile.displayName) : '+',
-            viewed: true,
+            initial: profile != null ? _initial(profile.displayName) : 'D',
+            viewed: ownStories.isEmpty || ownStories.every((story) => story.isViewed),
             isOwnStory: true,
-            onTap: () => context.push('${AppRoutes.create}?mode=story'),
+            showAddBadge: latestOwnStory == null,
+            onTap: () async {
+              if (latestOwnStory == null) {
+                await context.push('${AppRoutes.create}?mode=story');
+              } else {
+                await context.push(AppRoutes.storyViewerPath(latestOwnStory.id));
+                if (context.mounted) {
+                  ref.invalidate(storiesProvider);
+                  ref.invalidate(homeLandingProvider);
+                }
+              }
+            },
           ),
           for (final entry in orderedGroups) ...[
             const SizedBox(width: 14),
@@ -75,7 +93,10 @@ class StoriesStrip extends ConsumerWidget {
                   viewed: items.every((story) => story.isViewed),
                   onTap: () async {
                     await context.push(AppRoutes.storyViewerPath(selected.id));
-                    if (context.mounted) ref.invalidate(storiesProvider);
+                    if (context.mounted) {
+                      ref.invalidate(storiesProvider);
+                      ref.invalidate(homeLandingProvider);
+                    }
                   },
                 );
               },
@@ -95,6 +116,7 @@ class _StoryTile extends StatelessWidget {
     required this.viewed,
     required this.onTap,
     this.isOwnStory = false,
+    this.showAddBadge = false,
   });
 
   final String label;
@@ -102,6 +124,7 @@ class _StoryTile extends StatelessWidget {
   final String initial;
   final bool viewed;
   final bool isOwnStory;
+  final bool showAddBadge;
   final VoidCallback onTap;
 
   @override
@@ -149,7 +172,7 @@ class _StoryTile extends StatelessWidget {
                         )
                       else
                         _avatarFallback(colors),
-                      if (isOwnStory)
+                      if (showAddBadge)
                         Align(
                           alignment: Alignment.bottomRight,
                           child: Container(
@@ -232,6 +255,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   late bool _saved = widget.post.isSaved;
   late bool _following = widget.post.isFollowing;
   late bool _reposted = widget.post.isReposted;
+  late bool _commentsEnabled = widget.post.commentsEnabled;
   late int _likes = widget.post.likesCount;
   late int _reposts = widget.post.repostsCount;
   String? _followState;
@@ -251,11 +275,13 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         oldWidget.post.isSaved != widget.post.isSaved ||
         oldWidget.post.isFollowing != widget.post.isFollowing ||
         oldWidget.post.isReposted != widget.post.isReposted ||
+        oldWidget.post.commentsEnabled != widget.post.commentsEnabled ||
         oldWidget.post.repostsCount != widget.post.repostsCount) {
       _liked = widget.post.isLiked;
       _saved = widget.post.isSaved;
       _following = widget.post.isFollowing;
       _reposted = widget.post.isReposted;
+      _commentsEnabled = widget.post.commentsEnabled;
       _likes = widget.post.likesCount;
       _reposts = widget.post.repostsCount;
       if (oldWidget.post.id != widget.post.id) {
@@ -392,6 +418,43 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   tooltip: 'Post options',
                   onSelected: _handleMenu,
                   itemBuilder: (context) => [
+                    if (widget.isOwnPost) ...[
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Text('Edit post'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'toggle_comments',
+                        child: Row(
+                          children: [
+                            Icon(
+                              _commentsEnabled
+                                  ? Icons.mode_comment_outlined
+                                  : Icons.comments_disabled_outlined,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(_commentsEnabled ? 'Turn comments off' : 'Turn comments on'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
+                            SizedBox(width: 10),
+                            Text('Delete post', style: TextStyle(color: Colors.red)),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (!widget.isOwnPost)
                       const PopupMenuItem(
                         value: 'not_interested',
@@ -580,17 +643,19 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
                   onTap: _liking ? null : _toggleLike,
                 ),
                 SizedBox(width: widget.compact ? 14 : 20),
-                _EngagementButton(
-                  icon: Icons.mode_comment_outlined,
-                  label: post.commentsCount == 0
-                      ? ''
-                      : _formatCount(post.commentsCount),
-                  tooltip: post.postType == 'technical_discussion'
-                      ? 'Technical feedback'
-                      : 'Comments',
-                  onTap: _openComments,
-                ),
-                SizedBox(width: widget.compact ? 14 : 20),
+                if (_commentsEnabled)
+                  _EngagementButton(
+                    icon: Icons.mode_comment_outlined,
+                    label: post.commentsCount == 0
+                        ? ''
+                        : _formatCount(post.commentsCount),
+                    tooltip: post.postType == 'technical_discussion'
+                        ? 'Technical feedback'
+                        : 'Comments',
+                    onTap: _openComments,
+                  ),
+                if (_commentsEnabled)
+                  SizedBox(width: widget.compact ? 14 : 20),
                 _EngagementButton(
                   icon: Icons.repeat_rounded,
                   label: _reposts == 0 ? '' : _formatCount(_reposts),
@@ -737,6 +802,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   }
 
   Future<void> _openComments() async {
+    if (!_commentsEnabled) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -752,6 +818,18 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
   Future<void> _handleMenu(String value) async {
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) return;
+    if (value == 'edit' && widget.isOwnPost) {
+      await _editOwnPost(repository);
+      return;
+    }
+    if (value == 'toggle_comments' && widget.isOwnPost) {
+      await _togglePostComments(repository);
+      return;
+    }
+    if (value == 'delete' && widget.isOwnPost) {
+      await _deleteOwnPost(repository);
+      return;
+    }
     if (value == 'copy') {
       await _copyReference();
       return;
@@ -856,6 +934,168 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
         _showMessage('Could not block this account.');
       }
     }
+  }
+
+  Future<void> _editOwnPost(SocialRepository repository) async {
+    final titleController = TextEditingController(text: widget.post.title ?? '');
+    final captionController = TextEditingController(text: widget.post.caption);
+    final repositoryController = TextEditingController(
+      text: widget.post.repositoryUrl ?? '',
+    );
+    final projectController = TextEditingController(
+      text: widget.post.projectUrl ?? '',
+    );
+
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit your post'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: captionController,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 3000,
+                decoration: const InputDecoration(
+                  labelText: 'Caption',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: repositoryController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Repository link'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: projectController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Project link'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Save changes'),
+          ),
+        ],
+      ),
+    );
+
+    final title = titleController.text;
+    final caption = captionController.text;
+    final repositoryUrl = repositoryController.text;
+    final projectUrl = projectController.text;
+    titleController.dispose();
+    captionController.dispose();
+    repositoryController.dispose();
+    projectController.dispose();
+    if (save != true) return;
+
+    try {
+      await repository.updatePost(
+        postId: widget.post.id,
+        title: title,
+        caption: caption,
+        repositoryUrl: repositoryUrl,
+        projectUrl: projectUrl,
+      );
+      _invalidateOwnPostData();
+      if (!mounted) return;
+      _showMessage('Post updated.');
+      Navigator.of(context).maybePop();
+    } catch (_) {
+      _showMessage('Could not update this post. Check the caption and links.');
+    }
+  }
+
+  Future<void> _togglePostComments(SocialRepository repository) async {
+    final nextValue = !_commentsEnabled;
+    try {
+      await repository.setPostCommentsEnabled(
+        widget.post.id,
+        enabled: nextValue,
+      );
+      if (!mounted) return;
+      setState(() => _commentsEnabled = nextValue);
+      _invalidateOwnPostData();
+      _showMessage(
+        nextValue ? 'Comments are enabled.' : 'Comments are turned off.',
+      );
+    } catch (_) {
+      _showMessage('Could not update the comment setting.');
+    }
+  }
+
+  Future<void> _deleteOwnPost(SocialRepository repository) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this post?'),
+        content: const Text(
+          'This removes the post and its attached media. This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep post'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      final deleted = await repository.deletePost(widget.post.id);
+      if (!deleted) {
+        _showMessage('This post is no longer available.');
+        return;
+      }
+      _invalidateOwnPostData();
+      if (!mounted) return;
+      _showMessage('Post deleted.');
+      Navigator.of(context).maybePop();
+    } catch (_) {
+      _showMessage('Could not delete this post. Please try again.');
+    }
+  }
+
+  void _invalidateOwnPostData() {
+    ref.invalidate(profilePostsProvider(widget.post.authorId));
+    ref.invalidate(currentDeveloperProfileStatsProvider);
+    ref.invalidate(homeLandingProvider);
+    ref.invalidate(recommendedFeedProvider);
+    ref.invalidate(latestFeedProvider);
+    ref.invalidate(homeFeedProvider(false));
+    ref.invalidate(homeFeedProvider(true));
+    ref.invalidate(reelsFeedProvider);
+    ref.invalidate(popularReelsProvider);
   }
 
   Future<void> _copyReference() async {
@@ -1867,14 +2107,40 @@ class AuthorAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final initial = _initial(name);
+    final url = imageUrl?.trim();
 
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
+    if (url != null && url.isNotEmpty) {
       return CircleAvatar(
         radius: radius,
-        backgroundColor: colors.primaryContainer,
-        foregroundImage: NetworkImage(imageUrl!),
-        onForegroundImageError: (error, stackTrace) {},
-        child: Text(initial),
+        backgroundColor: colors.surfaceContainerHighest,
+        child: ClipOval(
+          child: SizedBox(
+            width: radius * 2,
+            height: radius * 2,
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return ColoredBox(
+                  color: colors.surfaceContainerHighest,
+                );
+              },
+              errorBuilder: (context, error, stackTrace) => ColoredBox(
+                color: colors.primaryContainer,
+                child: Center(
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       );
     }
 

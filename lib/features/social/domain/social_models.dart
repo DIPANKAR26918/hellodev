@@ -160,6 +160,7 @@ class SocialPost {
     this.techStack = const <String>[],
     this.topics = const <String>[],
     this.topicSlugs = const <String>[],
+    this.commentsEnabled = true,
   });
 
   final String id;
@@ -186,6 +187,7 @@ class SocialPost {
   final List<String> techStack;
   final List<String> topics;
   final List<String> topicSlugs;
+  final bool commentsEnabled;
 
   bool get isVideo =>
       media.any((item) => item.mediaType == SocialMediaType.video);

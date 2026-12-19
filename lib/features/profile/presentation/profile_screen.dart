@@ -221,12 +221,25 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'Your work',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.35,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your uploads',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.35,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Your published posts and Reels. Open any upload to edit it, manage comments or delete it.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -447,6 +460,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
         contentType: contentType,
       );
       ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(homeLandingProvider);
       ref.invalidate(profilePostsProvider(widget.profile.id));
       _showAvatarFeedback('Profile photo updated.');
     } catch (_) {
@@ -471,6 +485,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       }
       await repository.removeAvatar();
       ref.invalidate(currentDeveloperProfileProvider);
+      ref.invalidate(homeLandingProvider);
       ref.invalidate(profilePostsProvider(widget.profile.id));
       _showAvatarFeedback('Profile photo removed.');
     } catch (_) {
@@ -519,6 +534,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
     _refreshing = true;
     final profileId = widget.profile.id;
     ref.invalidate(currentDeveloperProfileProvider);
+    ref.invalidate(homeLandingProvider);
     ref.invalidate(currentDeveloperProfileStatsProvider);
     ref.invalidate(profilePostsProvider(profileId));
     ref.invalidate(storiesProvider);

@@ -35,13 +35,13 @@ class SocialRepository {
     final userId = _userId;
     if (userId == null) return const [];
 
-    List<String> followedIds;
-    try {
-      followedIds = await _fetchFollowingIds(userId);
-    } catch (error) {
-      if (followingOnly) rethrow;
-      debugPrint('Could not load follow hints for the feed: $error');
-      followedIds = const <String>[];
+    var followedIds = const <String>[];
+    final followingIdsFuture = _fetchFollowingIds(userId);
+    if (followingOnly) {
+      // The following graph is required for this query, but normal discovery
+      // feeds can fetch it in parallel with their posts.
+      followedIds = await followingIdsFuture;
+      if (followedIds.isEmpty) return const [];
     }
     if (limit <= 0 || offset < 0) {
       throw ArgumentError('Feed limit must be positive and offset non-negative.');
@@ -52,7 +52,7 @@ class SocialRepository {
     const selectColumns =
         'id, author_id, post_type, post_format, visibility, title, body, '
         'repository_url, project_url, tech_stack, '
-        'likes_count, comments_count, reposts_count, views_count, created_at, '
+        'likes_count, comments_count, comments_enabled, reposts_count, views_count, created_at, '
         'author:profiles!posts_author_id_fkey('
         'id, username, display_name, avatar_url), '
         'media:post_media('
@@ -60,9 +60,7 @@ class SocialRepository {
         'duration_seconds, sort_order, alt_text, transcript, caption_tracks), '
         'topics:post_topic_tags(topic:creator_topics(slug, label))';
 
-    final authors = followingOnly
-        ? <String>{userId, ...followedIds}.toList(growable: false)
-        : const <String>[];
+    final authors = followingOnly ? followedIds : const <String>[];
     final List<Map<String, dynamic>> rows;
 
     if (authorId != null && format != null) {
@@ -97,6 +95,7 @@ class SocialRepository {
           .from('posts')
           .select(selectColumns)
           .eq('post_format', format)
+          .neq('author_id', userId)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
           .order('id', ascending: true)
@@ -114,12 +113,20 @@ class SocialRepository {
       rows = await _client
           .from('posts')
           .select(selectColumns)
+          .neq('author_id', userId)
           .order(popular ? 'likes_count' : 'created_at', ascending: false)
           .order('created_at', ascending: false)
           .order('id', ascending: true)
           .range(offset, offset + queryLimit - 1);
     }
 
+    if (!followingOnly) {
+      try {
+        followedIds = await followingIdsFuture;
+      } catch (error) {
+        debugPrint('Could not load follow hints for the feed: $error');
+      }
+    }
     if (rows.isEmpty) return const [];
 
     final candidatePostIds = rows
@@ -281,6 +288,7 @@ class SocialRepository {
           media: media,
           likesCount: row['likes_count'] as int? ?? 0,
           commentsCount: row['comments_count'] as int? ?? 0,
+          commentsEnabled: row['comments_enabled'] as bool? ?? true,
           repostsCount: row['reposts_count'] as int? ?? 0,
           viewsCount: row['views_count'] as int? ?? 0,
           isLiked: likedIds.contains(row['id']),
@@ -396,19 +404,28 @@ class SocialRepository {
     return posts;
   }
 
-  Future<List<SocialPost>> fetchRecommendedPosts({int limit = 30}) async {
+  Future<List<SocialPost>> fetchRecommendedPosts({
+    int limit = 30,
+    FeedPreferences? feedPreferences,
+  }) async {
     final userId = _userId;
     if (userId == null) return const [];
 
     FeedPreferences preferences;
-    try {
-      preferences = await fetchFeedPreferences();
-    } catch (error) {
-      debugPrint('Using chronological recommendations after preference error: $error');
-      preferences = const FeedPreferences(
-        defaultFeedMode: 'recommended',
-        experimentVariant: 'chronological_control_v1',
-      );
+    if (feedPreferences != null) {
+      // Home already fetched this setting; reuse it instead of issuing a
+      // second preference query during the initial launch.
+      preferences = feedPreferences;
+    } else {
+      try {
+        preferences = await fetchFeedPreferences();
+      } catch (error) {
+        debugPrint('Using chronological recommendations after preference error: $error');
+        preferences = const FeedPreferences(
+          defaultFeedMode: 'recommended',
+          experimentVariant: 'chronological_control_v1',
+        );
+      }
     }
     final candidates = await fetchPosts(limit: 60);
 
@@ -524,7 +541,7 @@ class SocialRepository {
         )
         .gt('expires_at', now)
         .order('created_at', ascending: false)
-        .limit(100);
+        .limit(50);
 
     if (rows.isEmpty) return const [];
 
@@ -891,6 +908,97 @@ class SocialRepository {
         'user_id': userId,
       });
     }
+  }
+
+  Future<void> updatePost({
+    required String postId,
+    required String title,
+    required String caption,
+    String? repositoryUrl,
+    String? projectUrl,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before editing your post.');
+    }
+    final trimmedCaption = caption.trim();
+    if (trimmedCaption.isEmpty || trimmedCaption.length > 3000) {
+      throw ArgumentError('A post caption must contain 1–3000 characters.');
+    }
+    final updated = await _client
+        .from('posts')
+        .update({
+          'title': _trimToNull(title),
+          'body': trimmedCaption,
+          'repository_url': _trimToNull(repositoryUrl),
+          'project_url': _trimToNull(projectUrl),
+        })
+        .eq('id', postId)
+        .eq('author_id', userId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('This post is no longer available to edit.');
+    }
+  }
+
+  Future<void> setPostCommentsEnabled(
+    String postId, {
+    required bool enabled,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before changing post settings.');
+    }
+    final updated = await _client
+        .from('posts')
+        .update({'comments_enabled': enabled})
+        .eq('id', postId)
+        .eq('author_id', userId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('This post is no longer available to manage.');
+    }
+  }
+
+  Future<bool> deletePost(String postId) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before deleting a post.');
+    }
+
+    final mediaRows = await _client
+        .from('post_media')
+        .select('storage_path, thumbnail_path')
+        .eq('post_id', postId);
+    final deleted = await _client
+        .from('posts')
+        .delete()
+        .eq('id', postId)
+        .eq('author_id', userId)
+        .select('id');
+    if (deleted.isEmpty) return false;
+
+    final storagePaths = <String>{};
+    for (final row in mediaRows) {
+      final storagePath = row['storage_path'] as String?;
+      final thumbnailPath = row['thumbnail_path'] as String?;
+      if (storagePath != null && storagePath.isNotEmpty) {
+        storagePaths.add(_bucketRelativePath(storagePath));
+      }
+      if (thumbnailPath != null && thumbnailPath.isNotEmpty) {
+        storagePaths.add(_bucketRelativePath(thumbnailPath));
+      }
+    }
+    if (storagePaths.isNotEmpty) {
+      try {
+        await _client.storage.from(mediaBucket).remove(storagePaths.toList());
+      } catch (error) {
+        debugPrint('Post deleted; media cleanup will need retry: $error');
+      }
+    }
+    return true;
   }
 
   Future<void> addComment(String postId, String body) async {
