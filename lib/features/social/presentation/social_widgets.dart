@@ -66,6 +66,7 @@ class StoriesStrip extends ConsumerWidget {
             initial: profile != null ? _initial(profile.displayName) : 'D',
             viewed: ownStories.isEmpty || ownStories.every((story) => story.isViewed),
             isOwnStory: true,
+            showAddBadge: latestOwnStory == null,
             onTap: () async {
               if (latestOwnStory == null) {
                 await context.push('${AppRoutes.create}?mode=story');
@@ -115,6 +116,7 @@ class _StoryTile extends StatelessWidget {
     required this.viewed,
     required this.onTap,
     this.isOwnStory = false,
+    this.showAddBadge = false,
   });
 
   final String label;
@@ -122,6 +124,7 @@ class _StoryTile extends StatelessWidget {
   final String initial;
   final bool viewed;
   final bool isOwnStory;
+  final bool showAddBadge;
   final VoidCallback onTap;
 
   @override
@@ -169,7 +172,7 @@ class _StoryTile extends StatelessWidget {
                         )
                       else
                         _avatarFallback(colors),
-                      if (isOwnStory)
+                      if (showAddBadge)
                         Align(
                           alignment: Alignment.bottomRight,
                           child: Container(
