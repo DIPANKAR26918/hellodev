@@ -50,7 +50,7 @@ final homeLandingProvider = FutureProvider<HomeLandingData>((ref) async {
     return switch (preferences.defaultFeedMode) {
       'latest' => social.fetchLatestPosts(),
       'following' => social.fetchFollowingPosts(),
-      _ => social.fetchRecommendedPosts(),
+      _ => social.fetchRecommendedPosts(feedPreferences: preferences),
     };
   });
 
