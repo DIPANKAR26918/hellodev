@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../profile/domain/developer_profile.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/data/social_repository.dart';
 import '../../social/domain/social_models.dart';
@@ -199,10 +200,10 @@ class _ProfileOnboardingScreenState
       ]);
       if (!mounted) return;
 
-      final profile = values[0] as dynamic;
+      final profile = values[0] as DeveloperProfile?;
       final date = values[1] as DateTime?;
       if (profile != null) {
-        _usernameController.text = profile.username as String;
+        _usernameController.text = profile.username;
       }
       setState(() {
         _dateOfBirth = date;
