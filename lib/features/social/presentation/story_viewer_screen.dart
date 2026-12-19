@@ -34,7 +34,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final storiesAsync = ref.watch(storiesProvider);
+    final landingAsync = ref.watch(homeLandingProvider);
+    final storiesAsync = landingAsync.whenData((landing) => landing.stories);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -233,7 +234,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
         timer.cancel();
         _timer = null;
         final stories =
-            ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
+            ref.read(homeLandingProvider).asData?.value.stories ??
+            const <SocialStory>[];
         _next(stories);
         return;
       }
@@ -247,7 +249,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
         timer.cancel();
         _timer = null;
         final stories =
-            ref.read(storiesProvider).asData?.value ?? const <SocialStory>[];
+            ref.read(homeLandingProvider).asData?.value.stories ??
+            const <SocialStory>[];
         _next(stories);
       }
     });
