@@ -162,7 +162,7 @@ class _LiveStudioHero extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      const Container(
+                      Container(
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
@@ -203,10 +203,10 @@ class _LiveStudioHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 17),
-          Wrap(
+          const Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: const [
+            children: [
               _LiveFeatureChip(
                 icon: Icons.code_rounded,
                 label: 'Shared code',
