@@ -43,6 +43,7 @@ class DeveloperSession {
     String? status,
     int? participantCount,
     String? vscodeLiveShareUrl,
+    bool clearVsCodeLiveShareUrl = false,
     List<DeveloperSessionParticipant>? participants,
   }) {
     return DeveloperSession(
@@ -61,7 +62,9 @@ class DeveloperSession {
       participantCount: participantCount ?? this.participantCount,
       createdAt: createdAt,
       topic: topic,
-      vscodeLiveShareUrl: vscodeLiveShareUrl ?? this.vscodeLiveShareUrl,
+      vscodeLiveShareUrl: clearVsCodeLiveShareUrl
+          ? null
+          : vscodeLiveShareUrl ?? this.vscodeLiveShareUrl,
       participants: participants ?? this.participants,
     );
   }
