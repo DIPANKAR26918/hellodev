@@ -126,7 +126,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _ReputationSummary(),
+                child: const _ReputationSummary(),
               ),
               const SizedBox(height: 10),
               Material(
@@ -421,7 +421,7 @@ class _ProjectCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      project.ownerName + '  @' + project.ownerUsername,
+                      '${project.ownerName}  @${project.ownerUsername}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -584,7 +584,7 @@ class _HelpCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      request.authorName + '  @' + request.authorUsername,
+                      '${request.authorName}  @${request.authorUsername}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.onSurfaceVariant,
                         fontWeight: FontWeight.w700,
@@ -658,9 +658,7 @@ class _MissionCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final deadline = mission.deadlineAt;
-    final daysLeft = deadline == null
-        ? null
-        : deadline.difference(DateTime.now()).inDays;
+    final daysLeft = deadline?.difference(DateTime.now()).inDays;
 
     return Material(
       color: colors.surface,
@@ -841,7 +839,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                     child: Text(
                       _query.isEmpty
                           ? 'More builders will appear as the community grows.'
-                          : 'No developer found for “' + _query + '”.',
+                          : 'No developer found for “$_query”.'',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
@@ -884,7 +882,7 @@ class _BuilderPersonTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       subtitle: Text(
-        '@' + creator.username + (creator.bio.isEmpty ? '' : ' · ' + creator.bio),
+        '@${creator.username}${creator.bio.isEmpty ? '' : ' · ${creator.bio}'}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -931,7 +929,7 @@ class _LeaderboardTab extends ConsumerWidget {
                 child: Row(
                   children: [
                     Text(
-                      '#' + (index + 1).toString(),
+                      '#${index + 1}',
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontWeight: FontWeight.w900,
@@ -951,8 +949,7 @@ class _LeaderboardTab extends ConsumerWidget {
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               subtitle: Text(
-                '@' + person.username + ' · ' +
-                    person.acceptedSolutions.toString() + ' accepted solutions',
+                '@${person.username} · ${person.acceptedSolutions} accepted solutions',
               ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
