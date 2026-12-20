@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
@@ -40,7 +39,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 3,
+          length: 2,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -112,16 +111,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.sensors_rounded, size: 16),
-                          SizedBox(width: 6),
-                          Text('Live Studio'),
-                        ],
-                      ),
-                    ),
                     Tab(text: 'Community'),
                   ],
                 ),
@@ -130,7 +119,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                 child: TabBarView(
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
-                    const DeveloperSessionsTab(),
                     _CommunityHubTab(
                       initialSection: widget.initialTab,
                       onRefresh: _refreshAll,
@@ -161,8 +149,8 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'live' || 'sessions' => 1,
-  'help' || 'missions' || 'people' || 'ranks' || 'community' => 2,
+  'help' || 'questions' || 'missions' || 'problems' ||
+  'people' || 'ranks' || 'community' => 1,
   _ => 0,
 };
 
@@ -252,10 +240,10 @@ class _CommunityHubTab extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
               tabs: const [
-                Tab(text: 'Help desk'),
-                Tab(text: 'Missions'),
-                Tab(text: 'People'),
-                Tab(text: 'Ranks'),
+                Tab(text: 'Questions'),
+                Tab(text: 'Challenges'),
+                Tab(text: 'Developers'),
+                Tab(text: 'Rankings'),
               ],
             ),
           ),
