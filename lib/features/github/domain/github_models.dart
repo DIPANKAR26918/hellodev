@@ -105,7 +105,7 @@ class GitHubRepository {
 
   String get suggestedProjectTitle {
     final normalized = name.trim();
-    return normalized.length >= 3 ? normalized : normalized + ' project';
+    return normalized.length >= 3 ? normalized : '$normalized project';
   }
 
   String get suggestedProjectSummary {
