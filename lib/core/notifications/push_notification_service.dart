@@ -109,27 +109,37 @@ abstract final class PushNotificationService {
   }
 
   static Future<void> _syncCurrentUserToken() async {
-    final userId = _client?.auth.currentUser?.id;
-    if (userId == null) return;
-    final token = await FirebaseMessaging.instance.getToken();
-    if (token == null || token.isEmpty) return;
-    await _storeToken(token, userId: userId);
+    try {
+      final userId = _client?.auth.currentUser?.id;
+      if (userId == null) return;
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      await _storeToken(token, userId: userId);
+    } catch (error) {
+      // APNs or Firebase credentials may not be finished on a new install.
+      // Keep the app usable and retry when Firebase refreshes the token.
+      debugPrint('HelloDev could not register this push token yet: $error');
+    }
   }
 
   static Future<void> _storeToken(String token, {String? userId}) async {
-    final client = _client;
-    final activeUserId = userId ?? client?.auth.currentUser?.id;
-    final platform = _platform;
-    if (client == null || activeUserId == null || platform == null) return;
-    await client.from('device_push_tokens').upsert(
-      {
-        'user_id': activeUserId,
-        'token': token,
-        'platform': platform,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      onConflict: 'user_id,token',
-    );
+    try {
+      final client = _client;
+      final activeUserId = userId ?? client?.auth.currentUser?.id;
+      final platform = _platform;
+      if (client == null || activeUserId == null || platform == null) return;
+      await client.from('device_push_tokens').upsert(
+        {
+          'user_id': activeUserId,
+          'token': token,
+          'platform': platform,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        onConflict: 'user_id,token',
+      );
+    } catch (error) {
+      debugPrint('HelloDev could not save this push token: $error');
+    }
   }
 
   static Future<void> unregisterCurrentDevice() async {
