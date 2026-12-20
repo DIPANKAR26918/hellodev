@@ -6,6 +6,250 @@ import '../../../app/router/app_routes.dart';
 import '../application/collaboration_providers.dart';
 import '../domain/developer_session.dart';
 
+Future<void> showCreateDeveloperSessionSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => const _CreateDeveloperSessionSheet(),
+  );
+  ref.invalidate(developerLiveSessionsProvider);
+}
+
+class LiveStudioHomeSection extends ConsumerWidget {
+  const LiveStudioHomeSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessions = ref.watch(developerLiveSessionsProvider);
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    Icons.sensors_rounded,
+                    color: colors.onPrimaryContainer,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'LIVE STUDIO',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Code together, in real time.',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                sessions.maybeWhen(
+                  data: (items) => items.isEmpty
+                      ? const SizedBox.shrink()
+                      : _LiveCountBadge(count: items.length),
+                  orElse: () => const SizedBox.shrink(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Text(
+              'Pair up on a bug, build side by side or host a live coding walkthrough.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 11),
+            sessions.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+              error: (error, stackTrace) => Text(
+                'Live rooms are temporarily unavailable.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              data: (items) => items.isEmpty
+                  ? Text(
+                      'No rooms live right now. Be the first to open one.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (final session in items.take(2))
+                          _HomeLiveRoomRow(session: session),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () =>
+                      showCreateDeveloperSessionSheet(context, ref),
+                  icon: const Icon(Icons.video_camera_front_outlined, size: 18),
+                  label: const Text('Start a live room'),
+                ),
+                TextButton.icon(
+                  onPressed: () => context.go(AppRoutes.liveStudioPath),
+                  icon: const Icon(Icons.explore_outlined, size: 17),
+                  label: const Text('Explore rooms'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeLiveRoomRow extends StatelessWidget {
+  const _HomeLiveRoomRow({required this.session});
+
+  final DeveloperSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Material(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            child: Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: colors.error,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        session.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${session.programmingLanguage} · ${session.participantCount} joined',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 17,
+                  color: colors.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveCountBadge extends StatelessWidget {
+  const _LiveCountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        child: Text(
+          '$count LIVE',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onPrimaryContainer,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.35,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class DeveloperSessionsTab extends ConsumerWidget {
   const DeveloperSessionsTab({super.key});
 
@@ -33,7 +277,7 @@ class DeveloperSessionsTab extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Work in the same room.'),
+                      Text('Live Studio'),
                       SizedBox(height: 3),
                       Text(
                         'Pair on a problem or host a live coding walkthrough with shared code and discussion.',
@@ -46,18 +290,13 @@ class DeveloperSessionsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (_) => const _CreateDeveloperSessionSheet(),
-            ).then((_) => ref.invalidate(developerLiveSessionsProvider)),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Start a coding session'),
+            onPressed: () => showCreateDeveloperSessionSheet(context, ref),
+            icon: const Icon(Icons.video_camera_front_outlined),
+            label: const Text('Start a live room'),
           ),
           const SizedBox(height: 18),
           Text(
-            'Live sessions',
+            'Live rooms',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w900,
             ),
@@ -69,13 +308,13 @@ class DeveloperSessionsTab extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (error, stackTrace) => const _SessionEmptyState(
-              title: 'Sessions could not load',
+              title: 'Live rooms could not load',
               message: 'Check your connection and try again.',
             ),
             data: (items) => items.isEmpty
                 ? const _SessionEmptyState(
-                    title: 'No live sessions yet',
-                    message: 'Start a pair-programming room or host the first live coding session.',
+                    title: 'Your room can be the first one.',
+                    message: 'Start a pair-programming room or host a live coding walkthrough.',
                   )
                 : Column(
                     children: [
@@ -257,7 +496,7 @@ class _CreateDeveloperSessionSheetState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Start a live room', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text('Start your Live Studio room', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 14),
               SegmentedButton<String>(
                 segments: const [
@@ -279,7 +518,7 @@ class _CreateDeveloperSessionSheetState
               TextFormField(
                 controller: _title,
                 maxLength: 100,
-                decoration: const InputDecoration(labelText: 'Session title'),
+                decoration: const InputDecoration(labelText: 'Room title'),
                 validator: (value) => (value?.trim().length ?? 0) < 5 ? 'Use at least 5 characters.' : null,
               ),
               const SizedBox(height: 9),
@@ -302,7 +541,7 @@ class _CreateDeveloperSessionSheetState
                 onPressed: _saving ? null : _create,
                 child: _saving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Create room'),
+                    : const Text('Go live'),
               ),
               const SizedBox(height: 7),
               Text(
