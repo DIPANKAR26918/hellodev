@@ -83,11 +83,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Find developers',
-                          onPressed: () => context.push(AppRoutes.developerDirectoryPath),
-                          icon: Icon(Icons.person_search_rounded, color: colors.primary),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
