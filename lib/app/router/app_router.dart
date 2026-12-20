@@ -9,8 +9,9 @@ import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
 import '../../features/create/presentation/creator_video_editor_screen.dart';
-import '../../features/explore/presentation/explore_screen.dart';
+import '../../features/build/presentation/build_hub_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
+import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
 import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -204,7 +205,14 @@ GoRouter buildAppRouter({
               GoRoute(
                 path: AppRoutes.explore,
                 name: 'explore',
-                builder: (context, state) => const ExploreScreen(),
+                builder: (context, state) => BuildHubScreen(initialTab: state.uri.queryParameters['tab']),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.topicDiscovery,
+                    name: 'topic-discovery',
+                    builder: (context, state) => const ExploreScreen(),
+                  ),
+                ],
               ),
             ],
           ),

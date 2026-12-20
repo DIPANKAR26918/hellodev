@@ -26,9 +26,9 @@ class AppShell extends StatelessWidget {
       selectedIcon: CupertinoIcons.house_fill,
     ),
     _NavigationItem(
-      label: 'Explore',
-      icon: CupertinoIcons.search,
-      selectedIcon: CupertinoIcons.search,
+      label: 'Build',
+      icon: Icons.handyman_outlined,
+      selectedIcon: Icons.handyman,
     ),
     _NavigationItem(
       label: 'Create',

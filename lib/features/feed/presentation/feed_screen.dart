@@ -130,6 +130,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              const SliverToBoxAdapter(child: _BuilderHomeBanner()),
               SliverToBoxAdapter(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -346,6 +347,76 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     } catch (_) {
       // The page retains its retry state when a refresh fails.
     }
+  }
+}
+
+
+class _BuilderHomeBanner extends StatelessWidget {
+  const _BuilderHomeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.surface.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.handshake_outlined,
+                color: colors.primary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Build something bigger, together.',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Join projects, solve bugs and take on dev missions.',
+                    maxLines: 2,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              tooltip: 'Open the builder space',
+              onPressed: () => context.go(AppRoutes.explore),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

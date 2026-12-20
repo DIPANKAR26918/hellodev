@@ -8,12 +8,13 @@ HelloDev is a social platform for developers to share the work behind what they 
 - **Stories:** image or video updates that leave the active story rail after 24 hours, with a full-screen viewer and viewed state.
 - **Reels:** full-screen vertical video playback with real like, comment, repost, save and follow actions.
 - **Posts:** text or multi-image updates with project context and public engagement.
-- **Explore:** search creator accounts and follow public or private profiles.
+- **Build:** the builder workspace for collaborative projects, help requests and code reviews, weekly dev missions, developer discovery, and contribution reputation.
+- **Explore topics:** choose technologies and interests for the existing For You feed at `/explore/topics`.
 - **Create:** one composer for posts, reels and stories.
 - **Inbox:** direct and group conversations, creator search, realtime text messages and unread state.
 - **Activity:** notifications for follow requests, follows, likes, comments, reposts and new messages.
 
-The interaction model takes useful ideas from social products and adapts them to developer content. It does not copy another product's branding or claim to implement every feature of Instagram.
+The interaction model is builder-first: developers can move from sharing work to finding teammates, solving real problems, submitting builds, and earning contribution recognition. Stories, Reels, messaging, and the social stream remain supporting surfaces rather than the product's only purpose.
 
 ## Technology
 
@@ -55,11 +56,11 @@ The social migrations introduce follows (including private-account requests), me
 
 All exposed social tables use Row Level Security. Post and story visibility checks account privacy, accepted follows and blocks. Likes, comments and reposts inherit post visibility. Saves and story-view history are private to the account. Conversations and messages require membership. Notifications are visible only to their recipient. Media is stored in a private bucket and clients use short-lived signed viewing URLs.
 
-The migrations are versioned in `supabase/migrations`. They must be reviewed and applied to the connected Supabase project before the new social screens can read/write their schema. They are intentionally not applied automatically by CI.
+The migrations are versioned in `supabase/migrations`. They must be reviewed and applied to the connected Supabase project before the corresponding screens can read/write their schema. Builder workspace v1 requires `20261220120000_builder_workspace_core.sql` followed by `20261220123000_builder_join_request_reapply.sql`. They are intentionally not applied automatically by CI.
 
 ## Current scope and next milestones
 
-The current platform includes Home, Stories, posts, Reels, Explore, public/private follows, direct/group messaging, activity notifications, Creator Studio, scheduled drafts, Reel trimming and timed subtitles. Trust & Safety v1 adds user mute and keyword controls, comment permissions, report status, moderator-only report/appeal queues, timed restrictions and an audit log.
+The current platform includes Home, Stories, posts, Reels, the Builder workspace, public/private follows, direct/group messaging, activity notifications, Creator Studio, scheduled drafts, Reel trimming and timed subtitles. Builder workspace v1 adds collaborative project spaces, join requests, shared tasks, a debug/code-review help desk with accepted solutions, mission submissions, and a contribution leaderboard. Trust & Safety v1 adds user mute and keyword controls, comment permissions, report status, moderator-only report/appeal queues, timed restrictions and an audit log.
 
 Age-aware defaults, provider-level authentication bans and advanced abuse detection remain future work. Recommendation Quality v1 now adds topic follows, Not interested suppression, persistent chronological feed controls, a transparent balanced ranking heuristic and a measured chronological holdout. It is not presented as machine learning.
 
