@@ -30,7 +30,7 @@ class GitHubApiClient {
 
     final uri = Uri.https(
       'api.github.com',
-      '/users/' + normalized + '/repos',
+      '/users/$normalized/repos',
       const {
         'type': 'owner',
         'sort': 'updated',
@@ -71,9 +71,7 @@ class GitHubApiClient {
     }
     if (response.statusCode != 200) {
       throw GitHubApiException(
-        'GitHub could not load repositories (HTTP ' +
-            response.statusCode.toString() +
-            ').',
+        'GitHub could not load repositories (HTTP ${response.statusCode}).',
       );
     }
 

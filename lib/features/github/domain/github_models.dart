@@ -14,7 +14,7 @@ class GitHubAccount {
   final String? avatarUrl;
 
   String? get profileUrl =>
-      username == null ? null : 'https://github.com/' + username!;
+      username == null ? null : 'https://github.com/$username';
 
   factory GitHubAccount.fromIdentity(UserIdentity identity) {
     final data = identity.identityData ?? const <String, dynamic>{};
@@ -111,12 +111,12 @@ class GitHubRepository {
   String get suggestedProjectSummary {
     final text = description?.trim();
     final summary = text == null || text.isEmpty
-        ? name.trim() + ' project imported from GitHub.'
+        ? '${name.trim()} project imported from GitHub.'
         : text;
     if (summary.length <= 180) {
-      return summary.length >= 10 ? summary : summary + ' is a developer project.';
+      return summary.length >= 10 ? summary : '$summary is a developer project.';
     }
-    return summary.substring(0, 177).trimRight() + '...';
+    return '${summary.substring(0, 177).trimRight()}...';
   }
 
   factory GitHubRepository.fromMap(Map<String, dynamic> row) {
@@ -148,7 +148,7 @@ class GitHubRepository {
 
   static String _requiredString(Object? value, String field) {
     if (value is String && value.trim().isNotEmpty) return value.trim();
-    throw FormatException('GitHub repository is missing ' + field + '.');
+    throw FormatException('GitHub repository is missing $field.');
   }
 
   static String? _optionalString(Object? value) {
@@ -169,7 +169,7 @@ class GitHubRepository {
     final parts = fullName.split('/');
     if (parts.length == 2 &&
         parts.every((part) => RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(part))) {
-      return 'https://github.com/' + fullName;
+      return 'https://github.com/$fullName';
     }
     throw const FormatException('GitHub returned an invalid repository URL.');
   }

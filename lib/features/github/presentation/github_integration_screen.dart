@@ -55,7 +55,7 @@ class _GitHubIntegrationScreenState
       final started = await client.auth.linkIdentity(
         OAuthProvider.github,
         redirectTo: kIsWeb
-            ? Uri.base.origin + '/auth/complete'
+            ? '${Uri.base.origin}/auth/complete'
             : AppConfig.authCallbackUrl,
         scopes: 'read:user',
         authScreenLaunchMode: kIsWeb
@@ -87,10 +87,12 @@ class _GitHubIntegrationScreenState
     try {
       identities = await client.auth.getUserIdentities();
     } catch (_) {
+      if (!mounted) return;
       _showMessage('Could not check your connected sign-in methods.');
       return;
     }
 
+    if (!mounted) return;
     if (identities.length <= 1) {
       _showMessage(
         'Add another sign-in method before disconnecting GitHub, so you do not lose access to your account.',
@@ -398,7 +400,7 @@ class _ConnectedState extends ConsumerWidget {
                       Text(
                         username == null
                             ? 'Username unavailable'
-                            : '@' + username,
+                            : '@$username',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -607,9 +609,7 @@ class _RepositoryCard extends StatelessWidget {
               if (repository.updatedAt != null)
                 _RepositoryMetric(
                   icon: Icons.schedule_rounded,
-                  label: 'Updated ' +
-                      repository.updatedAt!.toLocal()
-                          .toIso8601String().split('T').first,
+                  label: 'Updated ${repository.updatedAt!.toLocal().toIso8601String().split('T').first}',
                 ),
             ],
           ),
