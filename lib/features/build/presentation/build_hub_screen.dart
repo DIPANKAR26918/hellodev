@@ -839,7 +839,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                     child: Text(
                       _query.isEmpty
                           ? 'More builders will appear as the community grows.'
-                          : 'No developer found for “$_query”.'',
+                          : 'No developer found for “$_query”.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
