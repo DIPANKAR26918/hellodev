@@ -407,7 +407,7 @@ using (user_id = (select auth.uid()));
 
 create or replace function public.record_builder_contribution()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if tg_table_name = 'project_members' then
     if new.role = 'contributor' then
@@ -430,7 +430,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.record_builder_contribution() from public, anon, authenticated;
 create trigger record_project_collaboration after insert on public.project_members
 for each row execute function public.record_builder_contribution();
