@@ -311,7 +311,6 @@ class BuildRepository {
     final result = await _client.rpc<List<dynamic>>('get_builder_leaderboard', params: {
       'p_limit': limit,
     });
-    if (result is! List) return const [];
     return result.map((item) =>
       BuilderContributor.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false);
   }
