@@ -277,7 +277,9 @@ class DeveloperRankSection extends ConsumerWidget {
                       color: colors.primary,
                     ),
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 12),
+                  _RankTierTrail(points: snapshot.totalPoints),
+                  const SizedBox(height: 17),
                   Wrap(
                     spacing: 0,
                     runSpacing: 12,
@@ -502,11 +504,70 @@ class _PlatformGlyph extends StatelessWidget {
   }
 }
 
+class _RankTierTrail extends StatelessWidget {
+  const _RankTierTrail({required this.points});
+
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final current = DeveloperRankTier.fromPoints(points);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      runSpacing: 8,
+      children: [
+        for (final tier in DeveloperRankTier.values)
+          SizedBox(
+            width: 55,
+            child: Column(
+              children: [
+                _RankEmblem(
+                  tier: tier,
+                  size: 36,
+                  unlocked: points >= tier.minimumPoints,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  switch (tier) {
+                    DeveloperRankTier.rookie => 'Rookie',
+                    DeveloperRankTier.builder => 'Builder',
+                    DeveloperRankTier.solver => 'Solver',
+                    DeveloperRankTier.engineer => 'Engineer',
+                    DeveloperRankTier.architect => 'Architect',
+                    DeveloperRankTier.legend => 'Legend',
+                  },
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: current == tier
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                    fontWeight: current == tier
+                        ? FontWeight.w900
+                        : FontWeight.w600,
+                    fontSize: 9,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _RankEmblem extends StatelessWidget {
-  const _RankEmblem({required this.tier, required this.size});
+  const _RankEmblem({
+    required this.tier,
+    required this.size,
+    this.unlocked = true,
+  });
 
   final DeveloperRankTier tier;
   final double size;
+  final bool unlocked;
 
   @override
   Widget build(BuildContext context) {
@@ -515,8 +576,8 @@ class _RankEmblem extends StatelessWidget {
     return CustomPaint(
       size: Size.square(size),
       painter: _RankEmblemPainter(
-        primary: colors.primary,
-        secondary: colors.tertiary,
+        primary: unlocked ? colors.primary : colors.outline,
+        secondary: unlocked ? colors.tertiary : colors.outlineVariant,
         surface: colors.surface,
         level: index,
       ),
