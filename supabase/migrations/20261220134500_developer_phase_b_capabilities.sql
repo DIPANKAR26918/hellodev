@@ -92,6 +92,11 @@ create policy "Portfolio follows profile visibility"
             and f.status = 'accepted'
         )
       )
+      and not exists (
+        select 1 from public.user_blocks b
+        where (b.blocker_id = (select auth.uid()) and b.blocked_id = p.id)
+           or (b.blocker_id = p.id and b.blocked_id = (select auth.uid()))
+      )
     )
   );
 create policy "Developers create their own portfolio items"
@@ -104,6 +109,93 @@ create policy "Developers update their own portfolio items"
 create policy "Developers delete their own portfolio items"
   on public.developer_portfolio_items for delete to authenticated
   using (user_id = (select auth.uid()));
+
+-- Advanced directory search is executed in SQL so skill and role matching is
+-- case-insensitive and block visibility is enforced before rows are returned.
+create or replace function public.search_public_developers(
+  p_query text default null,
+  p_skills text[] default '{}'::text[],
+  p_roles text[] default '{}'::text[],
+  p_availability text default 'any',
+  p_verified_only boolean default false,
+  p_limit integer default 50
+)
+returns table (
+  id uuid,
+  username text,
+  display_name text,
+  bio text,
+  avatar_url text,
+  tech_stack text[],
+  collaboration_roles text[],
+  availability_status text,
+  is_verified boolean
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select
+    p.id,
+    p.username,
+    p.display_name,
+    p.bio,
+    p.avatar_url,
+    p.tech_stack,
+    p.collaboration_roles,
+    p.availability_status,
+    exists (
+      select 1 from public.verified_developer_badges v where v.user_id = p.id
+    ) as is_verified
+  from public.profiles p
+  where p.is_private = false
+    and p.id <> (select auth.uid())
+    and (
+      coalesce(btrim(p_query), '') = ''
+      or concat_ws(' ', p.username, p.display_name, p.bio)
+        ilike '%' || btrim(p_query) || '%'
+    )
+    and (
+      coalesce(cardinality(p_skills), 0) = 0
+      or exists (
+        select 1
+        from unnest(p.tech_stack) as profile_skill(value)
+        join unnest(p_skills) as requested_skill(value)
+          on lower(btrim(profile_skill.value)) = lower(btrim(requested_skill.value))
+      )
+    )
+    and (
+      coalesce(cardinality(p_roles), 0) = 0
+      or exists (
+        select 1
+        from unnest(p.collaboration_roles) as profile_role(value)
+        join unnest(p_roles) as requested_role(value)
+          on lower(btrim(profile_role.value)) = lower(btrim(requested_role.value))
+      )
+    )
+    and (
+      coalesce(p_availability, 'any') = 'any'
+      or p.availability_status = p_availability
+    )
+    and (
+      not coalesce(p_verified_only, false)
+      or exists (
+        select 1 from public.verified_developer_badges v where v.user_id = p.id
+      )
+    )
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id = (select auth.uid()) and b.blocked_id = p.id)
+         or (b.blocker_id = p.id and b.blocked_id = (select auth.uid()))
+    )
+  order by p.username asc
+  limit greatest(1, least(coalesce(p_limit, 50), 100));
+$function$;
+revoke all on function public.search_public_developers(text, text[], text[], text, boolean, integer)
+  from public, anon;
+grant execute on function public.search_public_developers(text, text[], text[], text, boolean, integer)
+  to authenticated;
 
 -- The match endpoint returns only public profiles and suppresses either side
 -- of a block relationship. It ranks skill overlap and requested project roles.
@@ -363,6 +455,10 @@ create policy "Participants send session messages"
   with check (
     sender_id = (select auth.uid())
     and public.is_developer_session_participant(session_id)
+    and exists (
+      select 1 from public.developer_sessions s
+      where s.id = session_id and s.status = 'live'
+    )
   );
 create policy "Authors can delete their session messages"
   on public.developer_session_messages for delete to authenticated

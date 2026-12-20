@@ -77,18 +77,22 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     if (_savingCode || !_hasLocalEdits || !mounted) return;
     final repository = ref.read(collaborationRepositoryProvider);
     if (repository == null) return;
+
+    _saveTimer?.cancel();
+    final submittedCode = _codeController.text;
+    final expectedVersion = _codeVersion;
     setState(() => _savingCode = true);
     try {
       final version = await repository.updateSharedCode(
         sessionId: widget.sessionId,
-        code: _codeController.text,
-        expectedVersion: _codeVersion,
+        code: submittedCode,
+        expectedVersion: expectedVersion,
       );
       if (!mounted) return;
       setState(() {
         _codeVersion = version;
-        _hasLocalEdits = false;
-        _syncLabel = 'Synced';
+        _hasLocalEdits = _codeController.text != submittedCode;
+        _syncLabel = _hasLocalEdits ? 'Syncing…' : 'Synced';
       });
     } catch (error) {
       if (!mounted) return;
@@ -102,15 +106,41 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           ),
           action: SnackBarAction(
             label: 'Reload',
-            onPressed: () {
-              ref.invalidate(developerSessionProvider(widget.sessionId));
-              setState(() => _hasLocalEdits = false);
-            },
+            onPressed: _reloadLatestCode,
           ),
         ),
       );
     } finally {
-      if (mounted) setState(() => _savingCode = false);
+      if (mounted) {
+        setState(() => _savingCode = false);
+        if (_hasLocalEdits) {
+          _saveTimer = Timer(const Duration(milliseconds: 850), _saveCode);
+        }
+      }
+    }
+  }
+
+  Future<void> _reloadLatestCode() async {
+    final repository = ref.read(collaborationRepositoryProvider);
+    if (repository == null) return;
+    try {
+      final latest = await repository.fetchSession(widget.sessionId);
+      if (!mounted) return;
+      _saveTimer?.cancel();
+      _codeController.value = TextEditingValue(
+        text: latest.codeContent,
+        selection: TextSelection.collapsed(offset: latest.codeContent.length),
+      );
+      setState(() {
+        _codeVersion = latest.codeVersion;
+        _hasLocalEdits = false;
+        _syncLabel = 'Synced';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not reload the latest shared code.')),
+      );
     }
   }
 

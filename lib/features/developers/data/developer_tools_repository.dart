@@ -12,88 +12,25 @@ class DeveloperToolsRepository {
   Future<List<DeveloperDirectoryEntry>> searchDevelopers(
     DeveloperSearchFilters filters,
   ) async {
-    final userId = currentUserId;
-    if (userId == null) return const [];
+    if (currentUserId == null) return const [];
 
-    final queryText = filters.query.trim().replaceAll(
-      RegExp(r'[^a-zA-Z0-9 _.-]'),
-      '',
+    final result = await _client.rpc<List<dynamic>>(
+      'search_public_developers',
+      params: {
+        'p_query': filters.query.trim(),
+        'p_skills': filters.skills,
+        'p_roles': filters.roles,
+        'p_availability': filters.availability,
+        'p_verified_only': filters.verifiedOnly,
+        'p_limit': 50,
+      },
     );
-    if (filters.verifiedOnly) {
-      final verifiedRows = await _client
-          .from('verified_developer_badges')
-          .select('user_id');
-      final verifiedIds = verifiedRows
-          .map((row) => row['user_id'] as String)
-          .toList(growable: false);
-      if (verifiedIds.isEmpty) return const [];
-    }
-
-    dynamic query = _client
-        .from('profiles')
-        .select(
-          'id, username, display_name, bio, avatar_url, tech_stack, '
-          'collaboration_roles, availability_status',
+    return result
+        .map(
+          (item) => DeveloperDirectoryEntry.fromMap(
+            Map<String, dynamic>.from(item as Map),
+          ),
         )
-        .eq('is_private', false)
-        .neq('id', userId);
-
-    if (queryText.isNotEmpty) {
-      final pattern = '%$queryText%';
-      query = query.or(
-        'username.ilike.$pattern,display_name.ilike.$pattern,bio.ilike.$pattern',
-      );
-    }
-    if (filters.skills.isNotEmpty) {
-      query = query.overlaps('tech_stack', filters.skills);
-    }
-    if (filters.roles.isNotEmpty) {
-      query = query.overlaps('collaboration_roles', filters.roles);
-    }
-    if (filters.availability != 'any') {
-      query = query.eq('availability_status', filters.availability);
-    }
-    if (filters.verifiedOnly) {
-      final rows = await _client
-          .from('verified_developer_badges')
-          .select('user_id');
-      final verifiedIds = rows
-          .map((row) => row['user_id'] as String)
-          .toList(growable: false);
-      if (verifiedIds.isEmpty) return const [];
-      query = query.inFilter('id', verifiedIds);
-    }
-
-    final rows = await query.order('username').limit(50);
-    final ids = rows.map((row) => row['id'] as String).toList(growable: false);
-    final verifiedRows = ids.isEmpty
-        ? const <Map<String, dynamic>>[]
-        : await _client
-              .from('verified_developer_badges')
-              .select('user_id')
-              .inFilter('user_id', ids);
-    final verifiedIds = verifiedRows
-        .map((row) => row['user_id'] as String)
-        .toSet();
-
-    final blockedRows = await _client
-        .from('user_blocks')
-        .select('blocker_id, blocked_id')
-        .or('blocker_id.eq.$userId,blocked_id.eq.$userId');
-    final blockedIds = <String>{};
-    for (final row in blockedRows) {
-      final blocker = row['blocker_id'] as String?;
-      final blocked = row['blocked_id'] as String?;
-      if (blocker == userId && blocked != null) blockedIds.add(blocked);
-      if (blocked == userId && blocker != null) blockedIds.add(blocker);
-    }
-
-    return rows
-        .where((row) => !blockedIds.contains(row['id']))
-        .map((row) => DeveloperDirectoryEntry.fromMap({
-              ...Map<String, dynamic>.from(row),
-              'is_verified': verifiedIds.contains(row['id']),
-            }))
         .toList(growable: false);
   }
 
