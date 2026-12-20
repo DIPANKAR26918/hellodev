@@ -413,6 +413,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                 status: row['status'] as String? ?? initialSession.status,
                 participantCount: initialSession.participantCount,
                 vscodeLiveShareUrl: row['vscode_live_share_url'] as String?,
+                clearVsCodeLiveShareUrl: row.containsKey('vscode_live_share_url') &&
+                    row['vscode_live_share_url'] == null,
               );
         if (!_codeFocus.hasFocus && !_hasLocalEdits && _codeController.text != session.codeContent) {
           _codeController.text = session.codeContent;
