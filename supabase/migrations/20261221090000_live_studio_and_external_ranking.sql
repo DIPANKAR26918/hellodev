@@ -232,4 +232,11 @@ $function$;
 revoke all on function public.get_builder_leaderboard(integer) from public, anon;
 grant execute on function public.get_builder_leaderboard(integer) to authenticated;
 
+-- Supabase Data API table grants are explicit; keep the service-only sync
+-- writes working while authenticated users remain restricted by RLS.
+grant select, insert, update, delete
+  on public.developer_platform_accounts to service_role;
+grant select, insert, update, delete
+  on public.developer_platform_stats to service_role;
+
 commit;
