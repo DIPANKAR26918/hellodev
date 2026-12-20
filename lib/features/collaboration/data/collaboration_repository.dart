@@ -14,7 +14,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id)',
+          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('visibility', 'public')
         .eq('status', 'live')
@@ -28,7 +28,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id)',
+          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('id', sessionId)
         .single();
@@ -40,6 +40,13 @@ class CollaborationRepository {
         .from('developer_sessions')
         .stream(primaryKey: ['id'])
         .eq('id', sessionId);
+  }
+
+  Stream<List<Map<String, dynamic>>> watchParticipants(String sessionId) {
+    return _client
+        .from('developer_session_participants')
+        .stream(primaryKey: ['session_id', 'user_id'])
+        .eq('session_id', sessionId);
   }
 
   Stream<List<Map<String, dynamic>>> watchMessages(String sessionId) {
@@ -55,6 +62,7 @@ class CollaborationRepository {
     required String description,
     required String sessionKind,
     required String programmingLanguage,
+    required String topic,
     String? projectId,
   }) async {
     final userId = currentUserId;
@@ -70,6 +78,7 @@ class CollaborationRepository {
           'description': description.trim(),
           'session_kind': sessionKind,
           'programming_language': programmingLanguage.trim(),
+          'topic': topic.trim(),
           'visibility': 'public',
           'status': 'live',
         })
@@ -92,6 +101,17 @@ class CollaborationRepository {
       onConflict: 'session_id,user_id',
       ignoreDuplicates: true,
     );
+  }
+
+  Future<void> leaveSession(String sessionId) async {
+    final userId = currentUserId;
+    if (userId == null) return;
+    await _client
+        .from('developer_session_participants')
+        .delete()
+        .eq('session_id', sessionId)
+        .eq('user_id', userId)
+        .eq('role', 'participant');
   }
 
   Future<int> updateSharedCode({
@@ -127,6 +147,38 @@ class CollaborationRepository {
       'sender_id': userId,
       'body': trimmed,
     });
+  }
+
+
+  Future<void> updateVsCodeLiveShareUrl({
+    required String sessionId,
+    required String? url,
+  }) async {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isNotEmpty) {
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed == null ||
+          parsed.scheme != 'https' ||
+          !(parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
+            parsed.host == 'insiders.liveshare.vsengsaas.visualstudio.com' ||
+            parsed.host.endsWith('.visualstudio.com'))) {
+        throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
+      }
+    }
+    final userId = currentUserId;
+    if (userId == null) {
+      throw StateError('Sign in as the session host to manage VS Code sharing.');
+    }
+    final updated = await _client
+        .from('developer_sessions')
+        .update({'vscode_live_share_url': trimmed.isEmpty ? null : trimmed})
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('Only the session host can manage the VS Code link.');
+    }
   }
 
   Future<void> endSession(String sessionId) async {

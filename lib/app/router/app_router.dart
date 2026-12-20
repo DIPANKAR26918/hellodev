@@ -7,6 +7,7 @@ import '../../features/auth/presentation/auth_flow_screens.dart';
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/build/presentation/build_hub_screen.dart';
 import '../../features/collaboration/presentation/coding_room_screen.dart';
+import '../../features/collaboration/presentation/live_studio_screen.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
@@ -236,38 +237,45 @@ GoRouter buildAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.create,
-                name: 'create',
-                builder: (context, state) => const CreateScreen(),
+                path: AppRoutes.live,
+                name: 'live-studio',
+                builder: (context, state) => const LiveStudioScreen(),
                 routes: [
                   GoRoute(
-                    path: AppRoutes.creatorStudio,
-                    name: 'creator-studio',
-                    builder: (context, state) => const CreatorStudioScreen(),
-                  ),
-                  GoRoute(
-                    path: AppRoutes.creatorDraft,
-                    name: 'creator-draft',
-                    builder: (context, state) => CreatorDraftEditorScreen(
-                      draftId: state.pathParameters['draftId']!,
-                    ),
-                  ),
-                  GoRoute(
-                    path: AppRoutes.creatorVideoEditor,
-                    name: 'creator-video-editor',
-                    builder: (context, state) {
-                      final args = state.extra;
-                      if (args is! CreatorVideoEditorArgs) {
-                        return const Scaffold(
-                          body: Center(
-                            child: Text(
-                              'Choose a Reel video before opening the editor.',
-                            ),
-                          ),
-                        );
-                      }
-                      return CreatorVideoEditorScreen(args: args);
-                    },
+                    path: 'create',
+                    name: 'create',
+                    builder: (context, state) => const CreateScreen(),
+                    routes: [
+                      GoRoute(
+                        path: AppRoutes.creatorStudio,
+                        name: 'creator-studio',
+                        builder: (context, state) => const CreatorStudioScreen(),
+                      ),
+                      GoRoute(
+                        path: AppRoutes.creatorDraft,
+                        name: 'creator-draft',
+                        builder: (context, state) => CreatorDraftEditorScreen(
+                          draftId: state.pathParameters['draftId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: AppRoutes.creatorVideoEditor,
+                        name: 'creator-video-editor',
+                        builder: (context, state) {
+                          final args = state.extra;
+                          if (args is! CreatorVideoEditorArgs) {
+                            return const Scaffold(
+                              body: Center(
+                                child: Text(
+                                  'Choose a Reel video before opening the editor.',
+                                ),
+                              ),
+                            );
+                          }
+                          return CreatorVideoEditorScreen(args: args);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

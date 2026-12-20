@@ -575,6 +575,7 @@ class _CreateDeveloperSessionSheetState
   final _description = TextEditingController();
   final _language = TextEditingController(text: 'Dart');
   String _kind = 'pair_programming';
+  String _topic = 'General';
   bool _saving = false;
 
   @override
@@ -596,6 +597,7 @@ class _CreateDeveloperSessionSheetState
         description: _description.text,
         sessionKind: _kind,
         programmingLanguage: _language.text.trim(),
+        topic: _topic,
       );
       ref.invalidate(developerLiveSessionsProvider);
       if (!mounted) return;
@@ -661,6 +663,28 @@ class _CreateDeveloperSessionSheetState
                 maxLength: 40,
                 decoration: const InputDecoration(labelText: 'Programming language'),
                 validator: (value) => (value?.trim().isEmpty ?? true) ? 'Add a language.' : null,
+              ),
+              const SizedBox(height: 9),
+              DropdownButtonFormField<String>(
+                initialValue: _topic,
+                decoration: const InputDecoration(labelText: 'Session topic'),
+                items: const [
+                  'General',
+                  'Web development',
+                  'Mobile development',
+                  'AI / ML',
+                  'Data structures',
+                  'Open source',
+                  'Backend',
+                  'DevOps',
+                  'UI / UX',
+                ].map((topic) => DropdownMenuItem(
+                  value: topic,
+                  child: Text(topic),
+                )).toList(),
+                onChanged: _saving ? null : (value) {
+                  if (value != null) setState(() => _topic = value);
+                },
               ),
               const SizedBox(height: 12),
               FilledButton(

@@ -10,6 +10,7 @@ import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../build/presentation/build_hub_screen.dart';
 import '../../developers/presentation/developer_portfolio_section.dart';
+import '../../ranking/presentation/developer_rank_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
@@ -247,6 +248,12 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     onCreateProject: () => showCreateProjectSheet(context, ref),
                     onExploreProjects: () => context.go(AppRoutes.explore),
                   ),
+                ),
+              ),
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: DeveloperRankSection(),
                 ),
               ),
               SliverPadding(

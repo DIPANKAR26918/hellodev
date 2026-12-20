@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../build/presentation/build_hub_screen.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 
@@ -131,7 +130,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              const SliverToBoxAdapter(child: _BuilderHomeBanner()),
+              const SliverToBoxAdapter(child: _DeveloperToolsStrip()),
               SliverToBoxAdapter(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -352,78 +351,141 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 
-class _BuilderHomeBanner extends ConsumerWidget {
-  const _BuilderHomeBanner();
+class _DeveloperToolsStrip extends StatelessWidget {
+  const _DeveloperToolsStrip();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    const actions = <_DeveloperToolAction>[
+      _DeveloperToolAction(
+        label: 'Questions',
+        description: 'Ask & answer',
+        icon: Icons.forum_outlined,
+        tab: 'help',
+      ),
+      _DeveloperToolAction(
+        label: 'Challenges',
+        description: 'Solve problems',
+        icon: Icons.code_rounded,
+        tab: 'missions',
+      ),
+      _DeveloperToolAction(
+        label: 'Rankings',
+        description: 'See the ladder',
+        icon: Icons.leaderboard_outlined,
+        tab: 'ranks',
+      ),
+      _DeveloperToolAction(
+        label: 'Developers',
+        description: 'Find people',
+        icon: Icons.people_alt_outlined,
+        tab: 'people',
+      ),
+    ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 7, 13),
-        decoration: BoxDecoration(
-          color: colors.primaryContainer.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
-        ),
-        child: Row(
+      padding: const EdgeInsets.fromLTRB(17, 13, 17, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Build your developer journey',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.15,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'COMMUNITY',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .95,
+                  fontSize: 9,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              for (var index = 0; index < actions.length; index++) ...[
+                Expanded(
+                  child: _DeveloperToolItem(action: actions[index]),
+                ),
+                if (index != actions.length - 1)
+                  Container(
+                    width: 1,
+                    height: 38,
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    color: colors.outlineVariant,
+                  ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(height: 1, color: colors.outlineVariant.withValues(alpha: .75)),
+        ],
+      ),
+    );
+  }
+}
+
+class _DeveloperToolAction {
+  const _DeveloperToolAction({
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.tab,
+  });
+
+  final String label;
+  final String description;
+  final IconData icon;
+  final String tab;
+}
+
+class _DeveloperToolItem extends StatelessWidget {
+  const _DeveloperToolItem({required this.action});
+
+  final _DeveloperToolAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => context.go('/explore?tab=${action.tab}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.rocket_launch_outlined,
-                color: colors.primary,
-                size: 22,
+            Icon(action.icon, size: 22, color: colors.primary),
+            const SizedBox(height: 5),
+            Text(
+              action.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Build your idea with a team.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.15,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Start a project and invite developers.',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 2),
+            Text(
+              action.description,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontSize: 9.5,
               ),
-            ),
-            const SizedBox(width: 4),
-            IconButton.filledTonal(
-              tooltip: 'Start a project',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => showCreateProjectSheet(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 19),
-            ),
-            IconButton(
-              tooltip: 'Live Studio',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => context.go(AppRoutes.liveStudioPath),
-              icon: Icon(Icons.sensors_outlined, color: colors.primary),
             ),
           ],
         ),

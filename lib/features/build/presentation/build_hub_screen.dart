@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
@@ -40,7 +39,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 3,
+          length: 2,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -112,16 +111,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.sensors_rounded, size: 16),
-                          SizedBox(width: 6),
-                          Text('Live Studio'),
-                        ],
-                      ),
-                    ),
                     Tab(text: 'Community'),
                   ],
                 ),
@@ -130,7 +119,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                 child: TabBarView(
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
-                    const DeveloperSessionsTab(),
                     _CommunityHubTab(
                       initialSection: widget.initialTab,
                       onRefresh: _refreshAll,
@@ -161,8 +149,8 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'live' || 'sessions' => 1,
-  'help' || 'missions' || 'people' || 'ranks' || 'community' => 2,
+  'help' || 'questions' || 'missions' || 'problems' ||
+  'people' || 'ranks' || 'community' => 1,
   _ => 0,
 };
 
@@ -252,10 +240,10 @@ class _CommunityHubTab extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
               tabs: const [
-                Tab(text: 'Help desk'),
-                Tab(text: 'Missions'),
-                Tab(text: 'People'),
-                Tab(text: 'Ranks'),
+                Tab(text: 'Questions'),
+                Tab(text: 'Challenges'),
+                Tab(text: 'Developers'),
+                Tab(text: 'Rankings'),
               ],
             ),
           ),
@@ -281,68 +269,58 @@ class _ReputationSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final reputation = ref.watch(builderReputationProvider);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
       child: reputation.when(
         loading: () => const SizedBox(
-          height: 36,
+          height: 30,
           child: Center(
             child: LinearProgressIndicator(minHeight: 2),
           ),
         ),
-        error: (error, stackTrace) => Row(
-          children: [
-            Icon(Icons.insights_rounded, color: colors.primary, size: 20),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                'Your contributions will appear here.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
+        error: (error, stackTrace) => Text(
+          'Your contributions will appear here.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
         ),
-        data: (value) => Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 14,
-          runSpacing: 10,
+        data: (value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 20,
+              runSpacing: 11,
               children: [
-                Icon(Icons.bolt_rounded, color: colors.primary, size: 23),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       value.points.toString(),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                         height: 1,
                       ),
                     ),
+                    const SizedBox(width: 7),
                     Text(
                       'contribution points',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
+                _MiniStat(value: value.acceptedSolutions, label: 'Solutions'),
+                _MiniStat(value: value.projectsJoined, label: 'Builds joined'),
+                _MiniStat(value: value.missionsSubmitted, label: 'Missions'),
               ],
             ),
-            _MiniStat(value: value.acceptedSolutions, label: 'Solutions'),
-            _MiniStat(value: value.projectsJoined, label: 'Builds joined'),
-            _MiniStat(value: value.missionsSubmitted, label: 'Missions'),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: colors.outlineVariant),
           ],
         ),
       ),

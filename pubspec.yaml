@@ -24,6 +24,7 @@ dependencies:
   video_player: ^2.11.1
   flutter_video_caching: ^1.1.6
   url_launcher: ^6.3.3
+  qr_flutter: ^4.1.0
   video_trimmer: ^6.0.0
   tusc: ^4.0.0
 

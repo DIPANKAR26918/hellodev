@@ -1,10 +1,11 @@
 abstract final class AppRoutes {
   static const feed = '/';
   static const explore = '/explore';
-  static const liveStudioPath = '/explore?tab=live';
+  static const liveStudioPath = '/live';
   static const topicDiscovery = 'topics';
   static const topicDiscoveryPath = '/explore/topics';
-  static const create = '/create';
+  static const live = '/live';
+  static const create = '/live/create';
   static const creatorStudio = 'studio';
   static const creatorDraft = 'draft/:draftId';
   static const creatorVideoEditor = 'video-editor';
@@ -28,9 +29,9 @@ abstract final class AppRoutes {
   static String codingSessionPath(String sessionId) => '/coding-session/$sessionId';
   static String conversationPath(String conversationId) =>
       '/inbox/conversation/$conversationId';
-  static String creatorStudioPath() => '/create/studio';
-  static String creatorDraftPath(String draftId) => '/create/draft/$draftId';
-  static String creatorVideoEditorPath() => '/create/video-editor';
+  static String creatorStudioPath() => '/live/create/studio';
+  static String creatorDraftPath(String draftId) => '/live/create/draft/$draftId';
+  static String creatorVideoEditorPath() => '/live/create/video-editor';
 
   static const auth = '/auth';
   static const authComplete = '/auth/complete';
