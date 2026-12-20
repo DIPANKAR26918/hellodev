@@ -155,7 +155,7 @@ class _HelpRequestDetailScreenState
                       ],
                       if (request.repositoryUrl != null) ...[
                         const SizedBox(height: 10),
-                        SelectableText('Repository: ' + request.repositoryUrl!),
+                        SelectableText('Repository: ${request.repositoryUrl!}'),
                       ],
                       const SizedBox(height: 24),
                       Row(
@@ -341,7 +341,7 @@ class _ResponseCard extends StatelessWidget {
           ],
           if (response.repositoryUrl != null) ...[
             const SizedBox(height: 8),
-            SelectableText('Reference: ' + response.repositoryUrl!),
+            SelectableText('Reference: ${response.repositoryUrl!}'),
           ],
           if (canAccept) ...[
             const SizedBox(height: 11),
@@ -414,7 +414,7 @@ class _AuthorLine extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            name + '  @' + username,
+            '$name  @$username',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
