@@ -106,13 +106,13 @@ class _ProjectDetailBody extends ConsumerWidget {
           ],
           if (project.techStack.isNotEmpty) ...[
             const SizedBox(height: 18),
-            _SectionHeading(title: 'Tech stack'),
+            const _SectionHeading(title: 'Tech stack'),
             const SizedBox(height: 8),
             _TagWrap(tags: project.techStack),
           ],
           if (project.seekingRoles.isNotEmpty) ...[
             const SizedBox(height: 19),
-            _SectionHeading(title: 'Looking for collaborators'),
+            const _SectionHeading(title: 'Looking for collaborators'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -131,9 +131,9 @@ class _ProjectDetailBody extends ConsumerWidget {
             _SectionHeading(title: 'Project links'),
             const SizedBox(height: 7),
             if (project.repositoryUrl != null)
-              SelectableText('Repository: ' + project.repositoryUrl!),
+              SelectableText('Repository: ${project.repositoryUrl!}'),
             if (project.demoUrl != null)
-              SelectableText('Live demo: ' + project.demoUrl!),
+              SelectableText('Live demo: ${project.demoUrl!}'),
           ],
           const SizedBox(height: 18),
           Row(
@@ -425,7 +425,7 @@ class _JoinProjectSheetState extends ConsumerState<JoinProjectSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Request to join ' + widget.project.title,
+            'Request to join ${widget.project.title}',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w900,
             ),
@@ -492,12 +492,12 @@ class _JoinRequestTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            request.displayName + ' · @' + request.username,
+            '${request.displayName} · @${request.username}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            'Wants to contribute as ' + request.requestedRole,
+            'Wants to contribute as ${request.requestedRole}',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
           ),
           if (request.message.isNotEmpty) ...[
@@ -776,7 +776,7 @@ class _ProjectOwnerLine extends StatelessWidget {
         const SizedBox(width: 9),
         Expanded(
           child: Text(
-            project.ownerName + '  @' + project.ownerUsername,
+            '${project.ownerName}  @${project.ownerUsername}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
