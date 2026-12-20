@@ -162,7 +162,7 @@ class _LiveStudioHero extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      Container(
+                      const Container(
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
