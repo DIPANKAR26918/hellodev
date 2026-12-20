@@ -68,6 +68,6 @@ flutter pub get
 flutter run
 ```
 
-Allow notifications when the operating system prompts. Sign in, then test from a second account: follow the first account, like/comment on a post or send a message. Verify delivery with the app in foreground, background and fully closed. Android foreground notifications use the app's existing `ic_launcher` resource; background notifications use the same resource through Firebase's default notification icon metadata.
+Allow notifications when the operating system prompts. Sign in, then test from a second account: follow the first account, like/comment on a post or send a message. Verify delivery with the app in foreground, background and fully closed. Android notifications use HelloDev's branded monochrome `ic_stat_hellodev` mark in the status bar, plus the actual `ic_launcher` app artwork as the larger icon on foreground notifications.
 
 If the user denies the OS permission, no system notification will appear until notifications are enabled from the device's app settings. Web and desktop builds do not register mobile push tokens in this implementation.
