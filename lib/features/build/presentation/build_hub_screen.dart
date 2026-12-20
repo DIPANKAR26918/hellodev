@@ -124,9 +124,9 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: const _ReputationSummary(),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: _ReputationSummary(),
               ),
               const SizedBox(height: 10),
               Material(
