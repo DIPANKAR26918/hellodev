@@ -72,32 +72,27 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('Help desk'),
+        of: find.byType(TabBar).first,
+        matching: find.text('Live Studio'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('Missions'),
+        of: find.byType(TabBar).first,
+        matching: find.text('Community'),
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('People'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('Ranks'),
-      ),
-      findsOneWidget,
-    );
+
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grow together.'), findsOneWidget);
+    expect(find.text('Help desk'), findsOneWidget);
+    expect(find.text('Missions'), findsOneWidget);
+    expect(find.text('People'), findsOneWidget);
+    expect(find.text('Ranks'), findsOneWidget);
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
