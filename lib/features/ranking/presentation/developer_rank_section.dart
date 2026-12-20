@@ -1,0 +1,649 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../application/developer_platform_providers.dart';
+import '../data/developer_platform_repository.dart';
+import '../domain/developer_platform.dart';
+
+class DeveloperRankSection extends ConsumerWidget {
+  const DeveloperRankSection({super.key});
+
+  Future<void> _connectProfiles(BuildContext context, WidgetRef ref) async {
+    final leetCode = TextEditingController();
+    final codeforces = TextEditingController();
+    final stackOverflow = TextEditingController();
+    var saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Connect coding profiles'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Add public profile handles. HelloDev reads public progress and uses it alongside your contributions here.',
+                ),
+                const SizedBox(height: 15),
+                TextField(
+                  controller: leetCode,
+                  decoration: const InputDecoration(
+                    labelText: 'LeetCode username',
+                    prefixText: 'leetcode.com/u/',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: codeforces,
+                  decoration: const InputDecoration(
+                    labelText: 'Codeforces handle',
+                    prefixText: 'codeforces.com/profile/',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: stackOverflow,
+                  decoration: const InputDecoration(
+                    labelText: 'Stack Overflow user ID or profile URL',
+                    hintText: '12345678 or full profile URL',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Only public profile statistics are fetched. Profile ownership is not verified yet, so connect accounts that belong to you.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final handles = <String, String>{
+                        if (leetCode.text.trim().isNotEmpty)
+                          'leetcode': leetCode.text.trim(),
+                        if (codeforces.text.trim().isNotEmpty)
+                          'codeforces': codeforces.text.trim(),
+                        if (stackOverflow.text.trim().isNotEmpty)
+                          'stackoverflow': stackOverflow.text.trim(),
+                      };
+                      if (handles.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Enter at least one public profile.'),
+                          ),
+                        );
+                        return;
+                      }
+                      setDialogState(() => saving = true);
+                      try {
+                        final repository = ref.read(
+                          developerPlatformRepositoryProvider,
+                        );
+                        if (repository == null) {
+                          throw StateError('HelloDev is not connected.');
+                        }
+                        await repository.syncAccounts(handles);
+                        ref.invalidate(developerPlatformAccountsProvider);
+                        ref.invalidate(developerRankSnapshotProvider);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
+                        }
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Coding profiles synced successfully.'),
+                            ),
+                          );
+                        }
+                      } catch (error) {
+                        setDialogState(() => saving = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              error.toString().replaceFirst('Exception: ', ''),
+                            ),
+                          ),
+                        );
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Sync profiles'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    leetCode.dispose();
+    codeforces.dispose();
+    stackOverflow.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rank = ref.watch(developerRankSnapshotProvider);
+    final accounts = ref.watch(developerPlatformAccountsProvider);
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Developer standing',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Your work here, recognised across the developer community.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => _connectProfiles(context, ref),
+                child: const Text('Connect profiles'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          rank.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+            error: (error, stackTrace) => _RankLoadError(
+              onRetry: () => ref.invalidate(developerRankSnapshotProvider),
+            ),
+            data: (snapshot) {
+              final tier = DeveloperRankTier.fromPoints(snapshot.totalPoints);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _RankEmblem(
+                        tier: tier,
+                        size: 72,
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tier.title,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -.55,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              tier.description,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Row(
+                              children: [
+                                Text(
+                                  '${snapshot.totalPoints} XP',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                if (tier != DeveloperRankTier.legend)
+                                  Text(
+                                    '${tier.remainingFor(snapshot.totalPoints)} to next rank',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    'Highest rank',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: tier.progressFor(snapshot.totalPoints),
+                      minHeight: 5,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  Wrap(
+                    spacing: 0,
+                    runSpacing: 12,
+                    children: [
+                      _RankMetric(value: snapshot.acceptedSolutions, label: 'Accepted solutions'),
+                      _RankMetric(value: snapshot.questionsAsked, label: 'Questions asked'),
+                      _RankMetric(value: snapshot.solutionsShared, label: 'Solutions shared'),
+                      _RankMetric(value: snapshot.projectsJoined, label: 'Projects joined'),
+                      _RankMetric(value: snapshot.missionsSubmitted, label: 'Challenges submitted'),
+                      _RankMetric(value: snapshot.postsPublished, label: 'Posts published'),
+                      _RankMetric(value: snapshot.liveSessionsHosted, label: 'Live sessions hosted'),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      Text(
+                        'HelloDev ${snapshot.appPoints}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 13),
+                      Text(
+                        'External platforms ${snapshot.platformPoints}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: colors.outlineVariant),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                'Connected platforms',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _connectProfiles(context, ref),
+                child: const Text('Manage'),
+              ),
+            ],
+          ),
+          accounts.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+            error: (error, stackTrace) => _RankLoadError(
+              onRetry: () => ref.invalidate(developerPlatformAccountsProvider),
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return Text(
+                  'Connect LeetCode, Codeforces or Stack Overflow to add your public progress to your developer profile.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  for (final account in items)
+                    _PlatformAccountRow(account: account),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankMetric extends StatelessWidget {
+  const _RankMetric({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 150,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value.toString(),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+              height: 1.05,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.25,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlatformAccountRow extends StatelessWidget {
+  const _PlatformAccountRow({required this.account});
+
+  final DeveloperPlatformAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          _PlatformGlyph(platform: account.platform),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.label,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Text(
+                  '@${account.handle}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  account.metricSummary,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '+${account.platformPoints}',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Open public profile',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => launchUrl(
+              Uri.parse(account.profileUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(Icons.open_in_new_rounded, size: 17),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlatformGlyph extends StatelessWidget {
+  const _PlatformGlyph({required this.platform});
+
+  final String platform;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final mark = switch (platform) {
+      'leetcode' => 'LC',
+      'codeforces' => 'CF',
+      'stackoverflow' => 'SO',
+      _ => 'DEV',
+    };
+    return Container(
+      width: 38,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        mark,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w900,
+          letterSpacing: -.3,
+        ),
+      ),
+    );
+  }
+}
+
+class _RankEmblem extends StatelessWidget {
+  const _RankEmblem({required this.tier, required this.size});
+
+  final DeveloperRankTier tier;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final index = DeveloperRankTier.values.indexOf(tier);
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _RankEmblemPainter(
+        primary: colors.primary,
+        secondary: colors.tertiary,
+        surface: colors.surface,
+        level: index,
+      ),
+    );
+  }
+}
+
+class _RankEmblemPainter extends CustomPainter {
+  const _RankEmblemPainter({
+    required this.primary,
+    required this.secondary,
+    required this.surface,
+    required this.level,
+  });
+
+  final Color primary;
+  final Color secondary;
+  final Color surface;
+  final int level;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final unit = size.shortestSide / 72;
+    final outer = Path();
+    for (var i = 0; i < 12; i++) {
+      final angle = (i * 3.141592653589793 / 6) - 1.5707963267948966;
+      final radius = (i.isEven ? 31.0 : 26.0) * unit;
+      final point = Offset(
+        center.dx + radius * _cos(angle),
+        center.dy + radius * _sin(angle),
+      );
+      if (i == 0) {
+        outer.moveTo(point.dx, point.dy);
+      } else {
+        outer.lineTo(point.dx, point.dy);
+      }
+    }
+    outer.close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [primary, secondary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5 * unit
+        ..color = surface,
+    );
+    canvas.drawCircle(
+      center,
+      21 * unit,
+      Paint()..color = surface,
+    );
+    canvas.drawCircle(
+      center,
+      17.5 * unit,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4 * unit
+        ..color = primary,
+    );
+
+    final chevron = Path()
+      ..moveTo(center.dx - 10 * unit, center.dy + 1 * unit)
+      ..lineTo(center.dx - 3.5 * unit, center.dy + 8 * unit)
+      ..lineTo(center.dx + 11 * unit, center.dy - 9 * unit)
+      ..lineTo(center.dx + 6 * unit, center.dy - 9 * unit)
+      ..lineTo(center.dx - 3.5 * unit, center.dy + 2 * unit)
+      ..lineTo(center.dx - 7 * unit, center.dy - 2 * unit)
+      ..close();
+    canvas.drawPath(chevron, Paint()..color = primary);
+
+    final pipPaint = Paint()..color = surface;
+    for (var i = 0; i <= level; i++) {
+      final angle = -1.5707963267948966 + (i * 0.33);
+      final point = Offset(
+        center.dx + 26 * unit * _cos(angle),
+        center.dy + 26 * unit * _sin(angle),
+      );
+      canvas.drawCircle(point, 1.5 * unit, pipPaint);
+    }
+
+    if (level >= 4) {
+      final ribbon = Path()
+        ..moveTo(center.dx - 13 * unit, center.dy + 25 * unit)
+        ..lineTo(center.dx - 11 * unit, center.dy + 34 * unit)
+        ..lineTo(center.dx - 5 * unit, center.dy + 30 * unit)
+        ..lineTo(center.dx, center.dy + 35 * unit)
+        ..lineTo(center.dx + 1 * unit, center.dy + 24 * unit)
+        ..close();
+      canvas.drawPath(
+        ribbon,
+        Paint()..color = secondary,
+      );
+      final secondRibbon = Path()
+        ..moveTo(center.dx + 5 * unit, center.dy + 24 * unit)
+        ..lineTo(center.dx + 8 * unit, center.dy + 35 * unit)
+        ..lineTo(center.dx + 14 * unit, center.dy + 30 * unit)
+        ..lineTo(center.dx + 18 * unit, center.dy + 35 * unit)
+        ..lineTo(center.dx + 18 * unit, center.dy + 24 * unit)
+        ..close();
+      canvas.drawPath(secondRibbon, Paint()..color = primary);
+    }
+  }
+
+  double _cos(double value) => value == 0 ? 1 : _trig(value, true);
+  double _sin(double value) => _trig(value, false);
+
+  double _trig(double value, bool cosine) {
+    // Dart's dart:math helpers are supplied through a small deterministic
+    // approximation to keep the emblem painter self-contained.
+    final x = value;
+    final x2 = x * x;
+    if (cosine) {
+      return 1 - x2 / 2 + x2 * x2 / 24 - x2 * x2 * x2 / 720;
+    }
+    return x - x * x2 / 6 + x * x2 * x2 / 120 - x * x2 * x2 * x2 / 5040;
+  }
+
+  @override
+  bool shouldRepaint(covariant _RankEmblemPainter oldDelegate) =>
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.surface != surface ||
+      oldDelegate.level != level;
+}
+
+class _RankLoadError extends StatelessWidget {
+  const _RankLoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: onRetry,
+      icon: const Icon(Icons.refresh_rounded, size: 16),
+      label: const Text('Could not load ranking. Retry'),
+    ),
+  );
+}
