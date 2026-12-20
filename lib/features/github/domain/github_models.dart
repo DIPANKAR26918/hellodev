@@ -199,30 +199,6 @@ class GitHubRepository {
     return uri.toString();
   }
 }
-)
-              .hasMatch(value)) {
-        return value;
-      }
-    }
-    return null;
-  }
-
-  static String? _string(Object? value) {
-    if (value is! String) return null;
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? null : trimmed;
-  }
-
-  static String? _httpsUrl(Object? value) {
-    final text = _string(value);
-    if (text == null) return null;
-    final uri = Uri.tryParse(text);
-    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) {
-      return null;
-    }
-    return uri.toString();
-  }
-}
 
 class GitHubRepository {
   const GitHubRepository({
