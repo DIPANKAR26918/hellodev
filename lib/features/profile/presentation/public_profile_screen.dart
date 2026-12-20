@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
-import '../../developers/presentation/developer_portfolio_section.dart';
 
 class PublicProfileScreen extends ConsumerStatefulWidget {
   const PublicProfileScreen({required this.profileId, super.key});

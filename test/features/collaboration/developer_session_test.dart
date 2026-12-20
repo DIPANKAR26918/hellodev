@@ -33,7 +33,7 @@ void main() {
   });
 
   test('copyWith changes only live session state', () {
-    const session = DeveloperSession(
+    final session = DeveloperSession(
       id: 'session-1',
       hostId: 'host-1',
       hostUsername: 'builder',

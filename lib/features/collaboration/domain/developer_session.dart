@@ -64,7 +64,9 @@ class DeveloperSession {
         ? Map<String, dynamic>.from(hostRaw)
         : const <String, dynamic>{};
     final participantsRaw = row['participants'];
-    final participants = participantsRaw is List ? participantsRaw : const [];
+    final List<dynamic> participants = participantsRaw is List
+        ? participantsRaw
+        : const <dynamic>[];
 
     return DeveloperSession(
       id: row['id'] as String,

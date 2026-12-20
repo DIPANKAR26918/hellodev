@@ -276,7 +276,6 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           _codeController.selection = TextSelection.collapsed(offset: _codeController.text.length);
         }
         if (!_hasLocalEdits) _codeVersion = session.codeVersion;
-        final isHost = session.hostId == repository.currentUserId;
         final canEdit = session.isLive;
 
         return LayoutBuilder(
@@ -288,7 +287,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
               focusNode: _codeFocus,
               canEdit: canEdit,
               syncLabel: _syncLabel,
-              onChanged: _scheduleCodeSave,
+              onChanged: (_) => _scheduleCodeSave(),
               onSyncNow: _saveCode,
             );
             final discussionPane = _DiscussionPane(

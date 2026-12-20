@@ -8,12 +8,12 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
-import '../../developers/presentation/developer_portfolio_section.dart';
 import 'profile_avatar_crop_screen.dart';
 import 'profile_photo_viewer.dart';
 

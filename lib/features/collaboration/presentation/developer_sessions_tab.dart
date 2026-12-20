@@ -68,7 +68,7 @@ class DeveloperSessionsTab extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, stackTrace) => _SessionEmptyState(
+            error: (error, stackTrace) => const _SessionEmptyState(
               title: 'Sessions could not load',
               message: 'Check your connection and try again.',
             ),

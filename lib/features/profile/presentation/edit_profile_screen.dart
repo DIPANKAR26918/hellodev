@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../shared/widgets/centered_form_page.dart';
 import '../../auth/domain/auth_validators.dart';
+import '../../developers/presentation/developer_verification_sheet.dart';
 import '../../social/application/social_providers.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
-import '../../developers/presentation/developer_verification_sheet.dart';
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});

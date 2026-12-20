@@ -140,8 +140,6 @@ class _PortfolioItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final link = item.repositoryUrl ?? item.demoUrl;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.fromLTRB(13, 11, 8, 11),
