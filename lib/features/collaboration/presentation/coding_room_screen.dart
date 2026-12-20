@@ -369,6 +369,9 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   @override
   Widget build(BuildContext context) {
     final sessionAsync = ref.watch(developerSessionProvider(widget.sessionId));
+    final participantsAsync = ref.watch(
+      developerSessionParticipantsProvider(widget.sessionId),
+    );
     return Scaffold(
       appBar: AppBar(
         title: const Text('Coding room'),
@@ -410,13 +413,20 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           if (_joining || !_joined) {
             return const Center(child: CircularProgressIndicator());
           }
-          return _buildRoom(session);
+          final participants = participantsAsync.maybeWhen(
+            data: (items) => items,
+            orElse: () => session.participants,
+          );
+          return _buildRoom(session, participants: participants);
         },
       ),
     );
   }
 
-  Widget _buildRoom(DeveloperSession initialSession) {
+  Widget _buildRoom(
+    DeveloperSession initialSession, {
+    required List<DeveloperSessionParticipant> participants,
+  }) {
     final repository = ref.watch(collaborationRepositoryProvider);
     if (repository == null) return const SizedBox.shrink();
     final sessionStream = _sessionStream ??= repository.watchSession(widget.sessionId);
@@ -431,7 +441,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                 codeContent: row['code_content'] as String? ?? initialSession.codeContent,
                 codeVersion: (row['code_version'] as num?)?.toInt() ?? initialSession.codeVersion,
                 status: row['status'] as String? ?? initialSession.status,
-                participantCount: initialSession.participantCount,
+                participantCount: participants.length,
+                participants: participants,
                 vscodeLiveShareUrl:
                     row['vscode_live_share_url'] as String?,
                 clearVsCodeLiveShareUrl:
@@ -462,7 +473,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
               messages: messagesStream,
               sessionId: widget.sessionId,
               currentUserId: repository.currentUserId,
-              participants: session.participants,
+              participants: participants,
               controller: _messageController,
               sending: _sending,
               onSend: _sendMessage,
@@ -473,7 +484,10 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
               child: Column(
                 children: [
-                  _SessionPresenceHeader(session: session),
+                  _SessionPresenceHeader(
+                    session: session,
+                    participants: participants,
+                  ),
                   const SizedBox(height: 9),
                   _LiveRoomMediaBar(
                     session: session,
@@ -516,9 +530,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
 
 class _SessionPresenceHeader extends StatelessWidget {
-  const _SessionPresenceHeader({required this.session});
+  const _SessionPresenceHeader({
+    required this.session,
+    required this.participants,
+  });
 
   final DeveloperSession session;
+  final List<DeveloperSessionParticipant> participants;
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +573,7 @@ class _SessionPresenceHeader extends StatelessWidget {
             ],
           ),
         ),
-        for (final participant in session.participants.take(4))
+        for (final participant in participants.take(4))
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: _DeveloperAvatar(
