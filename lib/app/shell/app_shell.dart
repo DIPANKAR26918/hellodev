@@ -95,21 +95,11 @@ class AppShell extends StatelessWidget {
                         onPressed: () => context.go(AppRoutes.notifications),
                         icon: const Icon(Icons.notifications_none_rounded),
                       ),
-                      IconButton(
-                        tooltip: 'Live Studio',
-                        onPressed: () => context.go(AppRoutes.liveStudioPath),
-                        icon: const Icon(Icons.sensors_outlined),
-                      ),
                     ] else ...[
                       IconButton(
                         tooltip: 'Activity',
                         onPressed: () => context.go(AppRoutes.notifications),
                         icon: const Icon(Icons.notifications_none_rounded),
-                      ),
-                      IconButton(
-                        tooltip: 'Live Studio',
-                        onPressed: () => context.go(AppRoutes.liveStudioPath),
-                        icon: const Icon(Icons.sensors_outlined),
                       ),
                       const SizedBox(width: 12),
                     ],
