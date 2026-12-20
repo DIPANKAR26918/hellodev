@@ -96,33 +96,15 @@ class AppShell extends StatelessWidget {
                         icon: const Icon(Icons.notifications_none_rounded),
                       ),
                       IconButton(
-                        tooltip: 'Messages',
-                        onPressed: () => context.go(AppRoutes.inbox),
-                        icon: const Icon(Icons.send_outlined),
-                      ),
-                      IconButton(
                         tooltip: 'Live Studio',
                         onPressed: () => context.go(AppRoutes.liveStudioPath),
                         icon: const Icon(Icons.sensors_outlined),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8, right: 24),
-                        child: FilledButton.icon(
-                          onPressed: () => context.go(AppRoutes.create),
-                          icon: const Icon(Icons.add_rounded, size: 19),
-                          label: const Text('Create'),
-                        ),
                       ),
                     ] else ...[
                       IconButton(
                         tooltip: 'Activity',
                         onPressed: () => context.go(AppRoutes.notifications),
                         icon: const Icon(Icons.notifications_none_rounded),
-                      ),
-                      IconButton(
-                        tooltip: 'Messages',
-                        onPressed: () => context.go(AppRoutes.inbox),
-                        icon: const Icon(Icons.send_outlined),
                       ),
                       IconButton(
                         tooltip: 'Live Studio',
@@ -134,7 +116,7 @@ class AppShell extends StatelessWidget {
                         onPressed: () => context.go(AppRoutes.create),
                         icon: const Icon(Icons.add_box_outlined),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 12),
                     ],
                   ],
                   bottom: PreferredSize(
