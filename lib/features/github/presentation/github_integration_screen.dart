@@ -52,7 +52,7 @@ class _GitHubIntegrationScreenState
 
     setState(() => _connecting = true);
     try {
-      await client.auth.linkIdentity(
+      final started = await client.auth.linkIdentity(
         OAuthProvider.github,
         redirectTo: kIsWeb
             ? Uri.base.origin + '/auth/complete'
@@ -62,6 +62,9 @@ class _GitHubIntegrationScreenState
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
       );
+      if (!started && mounted) {
+        _showMessage('GitHub connection was not started. Try again.');
+      }
     } catch (error) {
       if (mounted) {
         final details = error.toString().toLowerCase();

@@ -246,6 +246,7 @@ void main() {
 
   test('auth and social route constants remain stable', () {
     expect(AppRoutes.editProfile, '/profile/edit');
+    expect(AppRoutes.githubIntegration, '/profile/github');
     expect(AppRoutes.auth, '/auth');
     expect(AppRoutes.signUp, '/auth/sign-up');
     expect(AppRoutes.authComplete, '/auth/complete');
