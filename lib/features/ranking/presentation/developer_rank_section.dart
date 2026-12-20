@@ -328,7 +328,11 @@ class DeveloperRankSection extends ConsumerWidget {
               ),
               const Spacer(),
               TextButton(
-                onPressed: () => _connectProfiles(context, ref),
+                onPressed: () => _connectProfiles(
+                  context,
+                  ref,
+                  existingAccounts: connectedAccounts,
+                ),
                 child: const Text('Manage'),
               ),
             ],
