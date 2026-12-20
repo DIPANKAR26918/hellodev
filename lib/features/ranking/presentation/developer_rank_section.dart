@@ -339,6 +339,14 @@ class DeveloperRankSection extends ConsumerWidget {
               ),
             ],
           ),
+          Text(
+            'Codeforces solve counts are sampled from the latest 10,000 public submissions; they are not an all-time total.',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 6),
           accounts.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
