@@ -19,7 +19,16 @@ class ProfileRepository {
         .eq('id', userId)
         .maybeSingle();
 
-    return row == null ? null : DeveloperProfile.fromMap(row);
+    if (row == null) return null;
+    final badge = await _client
+        .from('verified_developer_badges')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+    return DeveloperProfile.fromMap({
+      ...row,
+      'is_verified': badge != null,
+    });
   }
 
   Future<DeveloperProfile?> fetchProfile(String profileId) async {
@@ -27,7 +36,7 @@ class ProfileRepository {
         .from('profiles')
         .select(
           'id, username, display_name, bio, avatar_url, github_url, '
-          'website_url, tech_stack, is_private',
+          'website_url, tech_stack, is_private, collaboration_roles, availability_status',
         )
         .eq('id', profileId)
         .maybeSingle();
@@ -46,9 +55,16 @@ class ProfileRepository {
       followStatus = relationship?['status'] as String? ?? 'none';
     }
 
+    final badge = await _client
+        .from('verified_developer_badges')
+        .select('user_id')
+        .eq('user_id', profileId)
+        .maybeSingle();
+
     return DeveloperProfile.fromMap({
       ...row,
       'follow_status': followStatus,
+      'is_verified': badge != null,
     });
   }
 
@@ -326,6 +342,8 @@ class ProfileRepository {
     required String? githubUrl,
     required String? websiteUrl,
     required List<String> techStack,
+    required List<String> collaborationRoles,
+    required String availabilityStatus,
     required bool isPrivate,
   }) async {
     final userId = _client.auth.currentUser?.id;
@@ -342,6 +360,8 @@ class ProfileRepository {
           'github_url': githubUrl,
           'website_url': websiteUrl,
           'tech_stack': techStack,
+          'collaboration_roles': collaborationRoles,
+          'availability_status': availabilityStatus,
           'is_private': isPrivate,
         })
         .eq('id', userId)
