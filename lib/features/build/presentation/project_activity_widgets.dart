@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/build_providers.dart';
-import '../data/build_repository.dart';
 import '../domain/build_models.dart';
 
 class ProjectUpdateCard extends StatelessWidget {

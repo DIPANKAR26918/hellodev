@@ -57,17 +57,17 @@ class BuildRepository {
     return BuilderProjectDetail(
       project: BuilderProject.fromMap(row),
       members: (values[0] as List).map((item) =>
-        ProjectMember.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectMember.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       tasks: (values[1] as List).map((item) =>
-        ProjectTask.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectTask.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       pendingRequests: (values[2] as List).map((item) =>
-        ProjectJoinRequest.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectJoinRequest.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       updates: (values[3] as List).map((item) =>
-        ProjectUpdate.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectUpdate.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       discussion: (values[4] as List).map((item) =>
-        ProjectDiscussionPost.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectDiscussionPost.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       resources: (values[5] as List).map((item) =>
-        ProjectResource.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+        ProjectResource.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false),
       myRequestStatus: (values[6] as Map<String, dynamic>?)?['status'] as String?,
     );
   }
@@ -106,7 +106,7 @@ class BuildRepository {
     required String message,
   }) async {
     if (currentUserId == null) throw const AuthException('Sign in to request access.');
-    await _client.rpc('request_to_join_builder_project', params: {
+    await _client.rpc<void>('request_to_join_builder_project', params: {
       'p_project_id': projectId,
       'p_requested_role': requestedRole.trim(),
       'p_message': message.trim(),
@@ -117,7 +117,7 @@ class BuildRepository {
     required String requestId,
     required bool accept,
   }) async {
-    await _client.rpc('respond_to_builder_join_request', params: {
+    await _client.rpc<void>('respond_to_builder_join_request', params: {
       'p_request_id': requestId,
       'p_accept': accept,
     });
@@ -263,7 +263,7 @@ class BuildRepository {
   }
 
   Future<void> acceptHelpResponse(String responseId) async {
-    await _client.rpc('accept_builder_help_response', params: {
+    await _client.rpc<void>('accept_builder_help_response', params: {
       'p_response_id': responseId,
     });
   }
@@ -300,23 +300,20 @@ class BuildRepository {
   }
 
   Future<BuilderReputation> fetchMyReputation() async {
-    final result = await _client.rpc('get_builder_reputation');
-    if (result is List && result.isNotEmpty) {
-      return BuilderReputation.fromMap(Map<String, dynamic>.from(result.first));
-    }
-    if (result is Map) {
-      return BuilderReputation.fromMap(Map<String, dynamic>.from(result));
-    }
-    return const BuilderReputation.empty();
+    final result = await _client.rpc<List<dynamic>>('get_builder_reputation');
+    if (result.isEmpty) return const BuilderReputation.empty();
+    final first = result.first;
+    if (first is! Map) return const BuilderReputation.empty();
+    return BuilderReputation.fromMap(Map<String, dynamic>.from(first));
   }
 
   Future<List<BuilderContributor>> fetchLeaderboard({int limit = 10}) async {
-    final result = await _client.rpc('get_builder_leaderboard', params: {
+    final result = await _client.rpc<List<dynamic>>('get_builder_leaderboard', params: {
       'p_limit': limit,
     });
     if (result is! List) return const [];
     return result.map((item) =>
-      BuilderContributor.fromMap(Map<String, dynamic>.from(item))).toList(growable: false);
+      BuilderContributor.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false);
   }
 
   String? _nullableUrl(String? value) {
