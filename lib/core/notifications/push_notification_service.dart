@@ -82,12 +82,6 @@ abstract final class PushNotificationService {
         badge: true,
         sound: true,
       );
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-
       _foregroundSubscription = FirebaseMessaging.onMessage.listen(
         _showForegroundNotification,
       );
@@ -99,13 +93,12 @@ abstract final class PushNotificationService {
       });
       _authSubscription = _client!.auth.onAuthStateChange.listen((state) {
         if (state.session == null) return;
-        unawaited(_syncCurrentUserToken());
+        unawaited(_requestPermissionAndSync());
       });
 
-      if (settings.authorizationStatus != AuthorizationStatus.denied) {
-        await _syncCurrentUserToken();
-      } else {
-        debugPrint('HelloDev push permission was not granted by the user.');
+      // Ask only after sign-in, not on the welcome/login screen.
+      if (_client!.auth.currentUser != null) {
+        await _requestPermissionAndSync();
       }
 
       final initialMessage = await messaging.getInitialMessage();
@@ -116,6 +109,27 @@ abstract final class PushNotificationService {
       debugPrint('HelloDev push notifications are not configured yet: $error');
       debugPrintStack(stackTrace: stackTrace);
       _initialization = null;
+    }
+  }
+
+  static Future<void> _requestPermissionAndSync() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      var settings = await messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        settings = await messaging.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('HelloDev push permission was not granted by the user.');
+        return;
+      }
+      await _syncCurrentUserToken();
+    } catch (error) {
+      debugPrint('HelloDev could not request push permission: $error');
     }
   }
 
