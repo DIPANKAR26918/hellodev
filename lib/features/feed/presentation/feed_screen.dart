@@ -361,74 +361,69 @@ class _BuilderHomeBanner extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+        padding: const EdgeInsets.fromLTRB(14, 13, 7, 13),
         decoration: BoxDecoration(
           color: colors.primaryContainer.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.surface.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.rocket_launch_outlined,
-                    color: colors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Have an idea? Start a project.',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.15,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Bring developers together and turn your next idea into a real build.',
-                        maxLines: 2,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.surface.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.rocket_launch_outlined,
+                color: colors.primary,
+                size: 22,
+              ),
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => showCreateProjectSheet(context, ref),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Start a project'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go(AppRoutes.liveStudioPath),
-                  icon: const Icon(Icons.sensors_outlined, size: 17),
-                  label: const Text('Live Studio'),
-                ),
-              ],
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Build your idea with a team.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Start a project and invite developers.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton.filledTonal(
+              tooltip: 'Start a project',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => showCreateProjectSheet(context, ref),
+              icon: const Icon(Icons.add_rounded, size: 19),
+            ),
+            IconButton(
+              tooltip: 'Live Studio',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => context.go(AppRoutes.liveStudioPath),
+              icon: Icon(Icons.sensors_outlined, color: colors.primary),
             ),
           ],
         ),
