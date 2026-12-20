@@ -63,11 +63,41 @@ void main() {
 
     expect(find.text('THE BUILDER SPACE'), findsOneWidget);
     expect(find.text('Build together.'), findsOneWidget);
-    expect(find.text('Projects'), findsOneWidget);
-    expect(find.text('Help desk'), findsOneWidget);
-    expect(find.text('Missions'), findsOneWidget);
-    expect(find.text('People'), findsOneWidget);
-    expect(find.text('Ranks'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Projects'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Help desk'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Missions'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('People'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Ranks'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
