@@ -35,11 +35,24 @@ class GitHubAccount {
     ]) {
       final rawValue = data[key];
       if (rawValue is! String || rawValue != rawValue.trim()) continue;
-      final value = _string(rawValue);
-      if (value != null &&
-          RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?
+      final value = rawValue;
+      if (_isValidUsername(value)) return value;
     }
     return null;
+  }
+
+  static bool _isValidUsername(String value) {
+    if (value.isEmpty || value.length > 39) return false;
+
+    bool isAlphaNumeric(int code) =>
+        (code >= 48 && code <= 57) ||
+        (code >= 65 && code <= 90) ||
+        (code >= 97 && code <= 122);
+
+    final codes = value.codeUnits;
+    return isAlphaNumeric(codes.first) &&
+        isAlphaNumeric(codes.last) &&
+        codes.every((code) => isAlphaNumeric(code) || code == 45);
   }
 
   static String? _string(Object? value) {
