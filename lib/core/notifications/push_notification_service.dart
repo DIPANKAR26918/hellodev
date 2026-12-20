@@ -53,7 +53,7 @@ abstract final class PushNotificationService {
 
   static Future<void> _initialize() async {
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
       FirebaseMessaging.onBackgroundMessage(hellodevPushBackgroundHandler);
 
       await _notificationChannel.setMethodCallHandler((call) async {
