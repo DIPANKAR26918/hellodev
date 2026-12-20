@@ -308,7 +308,8 @@ create trigger set_developer_session_updated_at
 
 alter table public.developer_sessions enable row level security;
 revoke all on public.developer_sessions from anon, authenticated;
-grant select, insert, update on public.developer_sessions to authenticated;
+grant select, insert on public.developer_sessions to authenticated;
+grant update (title, description, status, ended_at) on public.developer_sessions to authenticated;
 create policy "Public live sessions and their participants are visible"
   on public.developer_sessions for select to authenticated
   using (

@@ -56,6 +56,17 @@ Developers can link a GitHub identity from Profile → Edit profile → Connect 
 
 This integration only reads public repositories. It does not request the GitHub `repo` scope, access private repositories, store GitHub access tokens, or sync source code. Supabase Authentication → Settings must have Manual Linking enabled for users who are adding GitHub to an existing HelloDev account. The GitHub OAuth app must use the callback URL shown in Supabase Authentication → Providers → GitHub, and the app's existing mobile and web redirect URLs must be allowed in Supabase Authentication → URL Configuration.
 
+
+## Developer Phase B
+
+- **Developer discovery:** search public developer profiles by username, bio, technologies, collaboration roles, verification status and availability. Private profiles and accounts blocked in either direction are excluded from directory results.
+- **Collaboration matching:** public projects can rank potential teammates using the overlap between the project's technology stack / requested roles and each developer's declared skills / roles. The score is an explainable heuristic, not an AI claim.
+- **Developer verification:** users can submit public work evidence for review. A badge is shown only after a trusted reviewer inserts an approved record into `verified_developer_badges`; users cannot grant themselves a badge. Requests are stored separately in `developer_verification_requests`.
+- **Developer portfolio:** developers can curate repository and live-demo links, summaries and technologies on their profile, separate from the social post feed.
+- **Pair programming and live coding:** the Builder Space Sessions tab creates public live rooms with a version-checked shared code document and realtime discussion. Code updates use an optimistic version number so simultaneous edits do not silently overwrite each other.
+
+The coding rooms provide shared text/code and discussion. They do not broadcast camera, microphone or desktop screen video; adding WebRTC streaming requires a separate media provider and its project credentials. Verification approval remains a manual trust-and-safety operation and must not be automated from a user-submitted URL alone.
+
 ## Social data and security
 
 The social migrations introduce follows (including private-account requests), media metadata, likes, comments, saves, reposts, 24-hour stories, story views, blocks, content reports, conversations, group membership, messages and activity notifications.
