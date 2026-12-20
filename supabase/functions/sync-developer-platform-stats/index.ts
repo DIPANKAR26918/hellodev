@@ -147,7 +147,26 @@ async function fetchLeetCode(handle: string): Promise<PlatformSnapshot> {
   return snapshot;
 }
 
+async function waitForCodeforcesApiSlot() {
+  const { data, error } = await admin.rpc(
+    "reserve_developer_platform_api_slot",
+    {
+      p_provider: "codeforces",
+      p_interval_milliseconds: 2200,
+    },
+  );
+  if (error || typeof data !== "string") {
+    throw new Error("Could not reserve a Codeforces API request slot.");
+  }
+  const reservedAt = Date.parse(data);
+  if (!Number.isFinite(reservedAt)) {
+    throw new Error("Codeforces API request slot was invalid.");
+  }
+  await delay(Math.max(0, reservedAt - Date.now()));
+}
+
 async function fetchCodeforces(handle: string): Promise<PlatformSnapshot> {
+  await waitForCodeforcesApiSlot();
   const infoPayload = await getJson(
     "https://codeforces.com/api/user.info?handles=" + encodeURIComponent(handle),
   );
@@ -156,12 +175,12 @@ async function fetchCodeforces(handle: string): Promise<PlatformSnapshot> {
   }
   const user = infoPayload.result[0];
 
-  // Codeforces documents a strict public API throttle of one request per two
-  // seconds. Keep the submissions request separate and respect that interval.
-  await delay(2100);
+  // The database slot reservation serializes concurrent users across edge
+  // instances and leaves a small safety margin over the documented 2-second limit.
+  await waitForCodeforcesApiSlot();
   const submissionPayload = await getJson(
     "https://codeforces.com/api/user.status?handle=" +
-      encodeURIComponent(handle) + "&from=1&count=1000",
+      encodeURIComponent(handle) + "&from=1&count=10000",
   );
   if (submissionPayload?.status !== "OK" || !Array.isArray(submissionPayload.result)) {
     throw new Error(submissionPayload?.comment ?? "Could not load Codeforces submissions.");
@@ -203,6 +222,7 @@ async function fetchCodeforces(handle: string): Promise<PlatformSnapshot> {
       maxRating: number(user.maxRating),
       contribution: number(user.contribution),
       city: user.city ?? null,
+      submissionsSampled: 10000,
     },
   };
   snapshot.platform_points = codeforcesPoints(snapshot);
@@ -237,7 +257,7 @@ async function fetchStackOverflow(handle: string): Promise<PlatformSnapshot> {
     question_count: number(user.question_count),
     contest_count: 0,
     active_days: 0,
-    platform_rank: number(user.user_id) || null,
+    platform_rank: null,
     platform_points: 0,
     raw_stats: {
       displayName: user.display_name ?? "",
