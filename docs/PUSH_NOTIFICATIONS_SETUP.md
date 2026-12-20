@@ -15,7 +15,7 @@ The Flutter client, per-user device-token table, Android notification channel an
    ```powershell
    flutterfire configure --project=<YOUR_FIREBASE_PROJECT_ID> --platforms=android,ios
    ```
-   Keep the generated native configuration files in the local project. Commit the platform configuration files that Firebase CLI generated for the app, but never commit a Firebase service-account private key. The app initializes Firebase from the native Android/iOS configuration.
+   Commit the generated `lib/firebase_options.dart`, `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist` files. The checked-in `lib/firebase_options.dart` is only a harmless CI placeholder; `flutterfire configure` replaces it with your project's real app identifiers. These Firebase client configuration files are not service-account credentials. Never commit the Firebase service-account private key.
 6. In Firebase Console > Project settings > Service accounts, generate a private key JSON for the server function. Store it as a Supabase secret, not in the Flutter app or repository.
 
 ## 2. Configure iOS push
