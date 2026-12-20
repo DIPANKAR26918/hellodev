@@ -222,6 +222,7 @@ as $function$
     where s.user_id = p.id
   ) platform on true
   where p.is_private = false
+    and coalesce(contribution.points, 0) + coalesce(platform.points, 0) > 0
   order by
     coalesce(contribution.points, 0) + coalesce(platform.points, 0) desc,
     p.username asc
