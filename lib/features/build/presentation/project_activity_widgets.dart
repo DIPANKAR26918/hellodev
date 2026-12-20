@@ -70,9 +70,9 @@ class ProjectUpdateCard extends StatelessWidget {
           if (update.repositoryUrl != null || update.demoUrl != null) ...[
             const SizedBox(height: 8),
             if (update.repositoryUrl != null)
-              SelectableText('Repository: ' + update.repositoryUrl!),
+              SelectableText('Repository: ${update.repositoryUrl!}'),
             if (update.demoUrl != null)
-              SelectableText('Demo: ' + update.demoUrl!),
+              SelectableText('Demo: ${update.demoUrl!}'),
           ],
           const SizedBox(height: 9),
           _ProjectActivityAuthor(
@@ -211,7 +211,7 @@ class _ProjectActivityAuthor extends StatelessWidget {
         const SizedBox(width: 7),
         Expanded(
           child: Text(
-            name + '  @' + username,
+            '$name  @$username',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -565,8 +565,4 @@ class _AddProjectResourceSheetState
 }
 
 String _shortDate(DateTime date) =>
-    date.day.toString().padLeft(2, '0') +
-    '/' +
-    date.month.toString().padLeft(2, '0') +
-    '/' +
-    date.year.toString();
+    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
