@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pushMethodChannel: MethodChannel? = null
+    private var pendingNotificationTap: Map<String, String>? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -30,6 +31,10 @@ class MainActivity : FlutterActivity() {
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "showForegroundNotification" -> showForegroundNotification(call, result)
+                    "getPendingNotificationTap" -> {
+                        result.success(pendingNotificationTap)
+                        pendingNotificationTap = null
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -110,17 +115,17 @@ class MainActivity : FlutterActivity() {
     private fun dispatchNotificationTap() {
         val currentIntent = intent ?: return
         val notificationId = currentIntent.getStringExtra(EXTRA_NOTIFICATION_ID) ?: return
-        val data = mapOf(
+        pendingNotificationTap = mapOf(
             "notification_id" to notificationId,
             "event_type" to (currentIntent.getStringExtra(EXTRA_EVENT_TYPE) ?: ""),
             "entity_type" to (currentIntent.getStringExtra(EXTRA_ENTITY_TYPE) ?: ""),
             "entity_id" to (currentIntent.getStringExtra(EXTRA_ENTITY_ID) ?: "")
         )
-        pushMethodChannel?.invokeMethod("notificationTapped", data)
         currentIntent.removeExtra(EXTRA_NOTIFICATION_ID)
         currentIntent.removeExtra(EXTRA_EVENT_TYPE)
         currentIntent.removeExtra(EXTRA_ENTITY_TYPE)
         currentIntent.removeExtra(EXTRA_ENTITY_ID)
+        // Dart retrieves this payload after installing the MethodChannel handler.
     }
 
     companion object {
