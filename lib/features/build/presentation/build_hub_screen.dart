@@ -1167,7 +1167,24 @@ String _statusLabel(String status) => switch (status) {
 };
 
 class CreateProjectSheet extends ConsumerStatefulWidget {
-  const CreateProjectSheet({super.key});
+  const CreateProjectSheet({
+    super.key,
+    this.initialTitle = '',
+    this.initialSummary = '',
+    this.initialDescription = '',
+    this.initialTechStack = const <String>[],
+    this.initialRepositoryUrl = '',
+    this.initialDemoUrl = '',
+    this.onCreated,
+  });
+
+  final String initialTitle;
+  final String initialSummary;
+  final String initialDescription;
+  final List<String> initialTechStack;
+  final String initialRepositoryUrl;
+  final String initialDemoUrl;
+  final ValueChanged<String>? onCreated;
 
   @override
   ConsumerState<CreateProjectSheet> createState() => _CreateProjectSheetState();
@@ -1184,6 +1201,17 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
   final _demo = TextEditingController();
   String _status = 'in_progress';
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _title.text = widget.initialTitle;
+    _summary.text = widget.initialSummary;
+    _description.text = widget.initialDescription;
+    _stack.text = widget.initialTechStack.join(', ');
+    _repo.text = widget.initialRepositoryUrl;
+    _demo.text = widget.initialDemoUrl;
+  }
 
   @override
   void dispose() {
@@ -1224,7 +1252,10 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
       );
       ref.invalidate(builderProjectsProvider);
       ref.invalidate(builderProjectDetailProvider(id));
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop();
+        widget.onCreated?.call(id);
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

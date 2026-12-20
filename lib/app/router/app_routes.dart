@@ -12,6 +12,7 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const safetyCenter = '/safety';
   static const editProfile = '/profile/edit';
+  static const githubIntegration = '/profile/github';
   static const publicProfile = 'user/:profileId';
   static const storyViewer = 'story/:storyId';
   static const notifications = '/notifications';

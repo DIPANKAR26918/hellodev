@@ -15,6 +15,7 @@ import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
 import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/github/presentation/github_integration_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/public_profile_screen.dart';
 import '../../features/social/domain/social_models.dart';
@@ -299,6 +300,11 @@ GoRouter buildAppRouter({
                     path: 'edit',
                     name: 'edit-profile',
                     builder: (context, state) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'github',
+                    name: 'github-integration',
+                    builder: (context, state) => const GitHubIntegrationScreen(),
                   ),
                   GoRoute(
                     path: AppRoutes.publicProfile,
