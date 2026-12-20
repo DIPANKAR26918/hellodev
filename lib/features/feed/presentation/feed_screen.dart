@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../build/presentation/build_hub_screen.dart';
-import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 
@@ -133,7 +132,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               const SliverToBoxAdapter(child: _BuilderHomeBanner()),
-              const SliverToBoxAdapter(child: LiveStudioHomeSection()),
               SliverToBoxAdapter(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -425,10 +423,10 @@ class _BuilderHomeBanner extends ConsumerWidget {
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Start a project'),
                 ),
-                TextButton.icon(
-                  onPressed: () => context.go(AppRoutes.explore),
-                  icon: const Icon(Icons.explore_outlined, size: 17),
-                  label: const Text('Browse projects'),
+                OutlinedButton.icon(
+                  onPressed: () => context.go(AppRoutes.liveStudioPath),
+                  icon: const Icon(Icons.sensors_outlined, size: 17),
+                  label: const Text('Live Studio'),
                 ),
               ],
             ),
