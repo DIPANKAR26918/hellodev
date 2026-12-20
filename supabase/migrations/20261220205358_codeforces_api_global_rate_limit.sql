@@ -25,6 +25,7 @@ declare
   reserved_at timestamptz;
 begin
   if p_provider is distinct from 'codeforces'
+    or p_interval_milliseconds is null
     or p_interval_milliseconds not between 2000 and 10000 then
     raise exception using
       errcode = '22023',
