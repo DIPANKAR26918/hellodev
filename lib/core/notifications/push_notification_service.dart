@@ -60,6 +60,9 @@ abstract final class PushNotificationService {
           final raw = call.arguments;
           if (raw is Map) {
             _openFromData(Map<String, dynamic>.from(raw));
+            await _notificationChannel.invokeMethod<void>(
+              'notificationTapHandled',
+            );
           }
         }
         return null;
