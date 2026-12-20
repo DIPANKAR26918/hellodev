@@ -41,7 +41,7 @@ create table if not exists public.developer_platform_accounts (
   unique (user_id, platform)
 );
 
-create index if not exists developer_platform_accounts_handle_idx
+create unique index if not exists developer_platform_accounts_handle_idx
   on public.developer_platform_accounts(platform, lower(handle));
 
 create table if not exists public.developer_platform_stats (
