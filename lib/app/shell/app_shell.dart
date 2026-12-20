@@ -100,6 +100,11 @@ class AppShell extends StatelessWidget {
                         onPressed: () => context.go(AppRoutes.inbox),
                         icon: const Icon(Icons.send_outlined),
                       ),
+                      IconButton(
+                        tooltip: 'Live Studio',
+                        onPressed: () => context.go(AppRoutes.liveStudioPath),
+                        icon: const Icon(Icons.sensors_outlined),
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(left: 8, right: 24),
                         child: FilledButton.icon(
@@ -118,6 +123,11 @@ class AppShell extends StatelessWidget {
                         tooltip: 'Messages',
                         onPressed: () => context.go(AppRoutes.inbox),
                         icon: const Icon(Icons.send_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Live Studio',
+                        onPressed: () => context.go(AppRoutes.liveStudioPath),
+                        icon: const Icon(Icons.sensors_outlined),
                       ),
                       IconButton(
                         tooltip: 'Create',
