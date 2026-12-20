@@ -1,2 +1,5 @@
 [functions.send-push-notification]
 verify_jwt = false
+
+[functions.sync-developer-platform-stats]
+verify_jwt = true
