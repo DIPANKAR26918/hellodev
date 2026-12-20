@@ -86,28 +86,28 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(TabBar).last,
-        matching: find.text('Help desk'),
+        matching: find.text('Questions'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(TabBar).last,
-        matching: find.text('Missions'),
+        matching: find.text('Challenges'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(TabBar).last,
-        matching: find.text('People'),
+        matching: find.text('Developers'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(TabBar).last,
-        matching: find.text('Ranks'),
+        matching: find.text('Rankings'),
       ),
       findsOneWidget,
     );

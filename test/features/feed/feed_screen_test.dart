@@ -159,7 +159,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Collab call'), findsOneWidget);
-      expect(find.text('Follow'), findsOneWidget);
+      // The first card can remain mounted in the sliver cache while scrolling.
+      expect(find.text('Follow'), findsNWidgets(2));
       expect(
         find.text('Repo · github.com/DIPANKAR26918/hellodev'),
         findsOneWidget,
