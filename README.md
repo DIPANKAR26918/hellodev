@@ -50,6 +50,12 @@ Email/password sign-in, sign-up, password recovery, persistent sessions and the 
 
 Configure a production SMTP provider before broad onboarding. Supabase's built-in email sender is rate-limited.
 
+## GitHub integration
+
+Developers can link a GitHub identity from Profile → Edit profile → Connect GitHub & import repositories. HelloDev reads the linked identity's public username, then loads repositories owned by that username from GitHub's public API. Repository details are used to prefill a Builder Space project form; the developer reviews and publishes the project.
+
+This integration only reads public repositories. It does not request the GitHub `repo` scope, access private repositories, store GitHub access tokens, or sync source code. Supabase Authentication → Settings must have Manual Linking enabled for users who are adding GitHub to an existing HelloDev account. The GitHub OAuth app must use the callback URL shown in Supabase Authentication → Providers → GitHub, and the app's existing mobile and web redirect URLs must be allowed in Supabase Authentication → URL Configuration.
+
 ## Social data and security
 
 The social migrations introduce follows (including private-account requests), media metadata, likes, comments, saves, reposts, 24-hour stories, story views, blocks, content reports, conversations, group membership, messages and activity notifications.

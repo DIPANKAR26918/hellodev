@@ -27,6 +27,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Cache Gradle distributions and resolved artifacts to reduce repeated
+      # Maven Central requests (which can be rate-limited with HTTP 429).
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: false
+          add-job-summary: on-failure
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -51,8 +60,42 @@ jobs:
       - name: Run tests
         run: flutter test --reporter expanded
 
+      # Maven Central occasionally responds with HTTP 429. Retry only that
+      # transient failure, with a real backoff; fail immediately for code errors.
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        shell: bash
+        run: |
+          max_attempts=3
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            log_file="$(mktemp)"
+
+            set +e
+            flutter build apk --debug 2>&1 | tee "$log_file"
+            build_status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$build_status" -eq 0 ]; then
+              rm -f "$log_file"
+              exit 0
+            fi
+
+            if ! grep -Eqi 'status code 429|Too Many Requests' "$log_file"; then
+              rm -f "$log_file"
+              exit "$build_status"
+            fi
+
+            if [ "$attempt" -eq "$max_attempts" ]; then
+              echo "::error::Maven Central continued returning HTTP 429 after $max_attempts attempts."
+              rm -f "$log_file"
+              exit "$build_status"
+            fi
+
+            delay=$((attempt * 30))
+            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${delay}s (attempt $((attempt + 1))/$max_attempts)..."
+            rm -f "$log_file"
+            sleep "$delay"
+          done
 
       - name: Build web release
         run: flutter build web --release

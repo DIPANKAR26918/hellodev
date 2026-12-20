@@ -193,6 +193,12 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
               ),
               validator: validateOptionalHttpsUrl,
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.githubIntegration),
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: const Text('Connect GitHub & import repositories'),
+            ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _websiteController,
