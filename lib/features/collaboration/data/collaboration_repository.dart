@@ -103,6 +103,17 @@ class CollaborationRepository {
     );
   }
 
+  Future<void> leaveSession(String sessionId) async {
+    final userId = currentUserId;
+    if (userId == null) return;
+    await _client
+        .from('developer_session_participants')
+        .delete()
+        .eq('session_id', sessionId)
+        .eq('user_id', userId)
+        .eq('role', 'participant');
+  }
+
   Future<int> updateSharedCode({
     required String sessionId,
     required String code,
