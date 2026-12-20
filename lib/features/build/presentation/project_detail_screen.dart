@@ -128,7 +128,7 @@ class _ProjectDetailBody extends ConsumerWidget {
           ],
           if (project.repositoryUrl != null || project.demoUrl != null) ...[
             const SizedBox(height: 18),
-            _SectionHeading(title: 'Project links'),
+            const _SectionHeading(title: 'Project links'),
             const SizedBox(height: 7),
             if (project.repositoryUrl != null)
               SelectableText('Repository: ${project.repositoryUrl!}'),
