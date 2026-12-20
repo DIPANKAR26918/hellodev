@@ -56,23 +56,24 @@ abstract final class PushNotificationService {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
       FirebaseMessaging.onBackgroundMessage(hellodevPushBackgroundHandler);
 
-      await _notificationChannel.setMethodCallHandler((call) async {
-        if (call.method == 'notificationTapped') {
-          final raw = call.arguments;
-          if (raw is Map) {
-            _openFromData(Map<String, dynamic>.from(raw));
-            await _notificationChannel.invokeMethod<void>(
-              'notificationTapHandled',
-            );
+      if (_platform == 'android') {
+        await _notificationChannel.setMethodCallHandler((call) async {
+          if (call.method == 'notificationTapped') {
+            final raw = call.arguments;
+            if (raw is Map) {
+              _openFromData(Map<String, dynamic>.from(raw));
+              await _notificationChannel.invokeMethod<void>(
+                'notificationTapHandled',
+              );
+            }
           }
+          return null;
+        });
+        final pendingTap = await _notificationChannel
+            .invokeMapMethod<String, dynamic>('getPendingNotificationTap');
+        if (pendingTap != null) {
+          _openFromData(pendingTap);
         }
-        return null;
-      });
-      final pendingTap = await _notificationChannel.invokeMapMethod<String, dynamic>(
-        'getPendingNotificationTap',
-      );
-      if (pendingTap != null) {
-        _openFromData(pendingTap);
       }
 
       final messaging = FirebaseMessaging.instance;
