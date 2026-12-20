@@ -662,8 +662,8 @@ class _RankEmblemPainter extends CustomPainter {
     for (var i = 0; i <= level; i++) {
       final angle = -1.5707963267948966 + (i * 0.33);
       final point = Offset(
-        center.dx + 26 * unit * _cos(angle),
-        center.dy + 26 * unit * _sin(angle),
+        center.dx + 26 * unit * math.cos(angle),
+        center.dy + 26 * unit * math.sin(angle),
       );
       canvas.drawCircle(point, 1.5 * unit, pipPaint);
     }
