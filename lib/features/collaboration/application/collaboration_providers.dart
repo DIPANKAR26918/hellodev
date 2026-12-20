@@ -18,6 +18,21 @@ final developerLiveSessionsProvider =
   return repository.fetchLiveSessions();
 });
 
+final developerSessionParticipantsProvider =
+    StreamProvider.family<List<DeveloperSessionParticipant>, String>((
+      ref,
+      sessionId,
+    ) {
+      final repository = ref.watch(collaborationRepositoryProvider);
+      if (repository == null) {
+        return const Stream<List<DeveloperSessionParticipant>>.empty();
+      }
+      return repository.watchParticipants(sessionId).asyncMap((_) async {
+        final session = await repository.fetchSession(sessionId);
+        return session.participants;
+      });
+    });
+
 final developerSessionProvider =
     FutureProvider.family<DeveloperSession, String>((ref, sessionId) async {
   final repository = ref.watch(collaborationRepositoryProvider);
