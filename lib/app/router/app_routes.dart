@@ -1,6 +1,8 @@
 abstract final class AppRoutes {
   static const feed = '/';
   static const explore = '/explore';
+  static const topicDiscovery = 'topics';
+  static const topicDiscoveryPath = '/explore/topics';
   static const create = '/create';
   static const creatorStudio = 'studio';
   static const creatorDraft = 'draft/:draftId';

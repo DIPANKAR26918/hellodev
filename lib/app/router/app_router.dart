@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_flow_screens.dart';
 import '../../features/auth/presentation/auth_screens.dart';
+import '../../features/build/presentation/build_hub_screen.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
@@ -204,7 +205,14 @@ GoRouter buildAppRouter({
               GoRoute(
                 path: AppRoutes.explore,
                 name: 'explore',
-                builder: (context, state) => const ExploreScreen(),
+                builder: (context, state) => BuildHubScreen(initialTab: state.uri.queryParameters['tab']),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.topicDiscovery,
+                    name: 'topic-discovery',
+                    builder: (context, state) => const ExploreScreen(),
+                  ),
+                ],
               ),
             ],
           ),

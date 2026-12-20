@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Latest'), findsNothing);
     expect(find.byTooltip('Feed order'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-explore')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-create')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-inbox')), findsOneWidget);
@@ -55,13 +55,49 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('navigates to Explore from bottom navigation', (tester) async {
+  testWidgets('opens Builder Space from bottom navigation', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await _openDestination(tester, 'explore');
+    await _openDestination(tester, 'build');
 
-    expect(find.text('Find your people.'), findsOneWidget);
+    expect(find.text('THE BUILDER SPACE'), findsOneWidget);
+    expect(find.text('Build together.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Projects'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Help desk'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Missions'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('People'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Ranks'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
