@@ -43,3 +43,9 @@ android {
 flutter {
     source = "../.."
 }
+
+// Firebase configuration is intentionally optional in CI. Once FlutterFire
+// adds google-services.json locally, the Google Services plugin is applied.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

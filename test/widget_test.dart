@@ -72,28 +72,47 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
+        of: find.byType(TabBar).first,
+        matching: find.text('Live Studio'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).first,
+        matching: find.text('Community'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grow together.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).last,
         matching: find.text('Help desk'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
+        of: find.byType(TabBar).last,
         matching: find.text('Missions'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
+        of: find.byType(TabBar).last,
         matching: find.text('People'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: find.byType(TabBar),
+        of: find.byType(TabBar).last,
         matching: find.text('Ranks'),
       ),
       findsOneWidget,

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/notifications/push_notification_service.dart';
 
 class UsernameAlreadyTakenException implements Exception {
   const UsernameAlreadyTakenException();
@@ -60,7 +61,14 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() async {
+    try {
+      await PushNotificationService.unregisterCurrentDevice();
+    } catch (_) {
+      // A transient push-token cleanup failure must not block sign-out.
+    }
+    await _client.auth.signOut();
+  }
 
   String _redirectUrl({required bool recovery}) {
     if (kIsWeb) {

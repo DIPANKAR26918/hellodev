@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/bootstrap/app_bootstrap.dart';
+import 'core/config/app_config.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'features/social/data/reel_video_cache.dart';
 
 Future<void> main() async {
@@ -24,4 +28,12 @@ Future<void> main() async {
       child: const HelloDevApp(),
     ),
   );
+
+  if (AppConfig.hasSupabaseConfig) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        PushNotificationService.initialize(Supabase.instance.client),
+      );
+    });
+  }
 }

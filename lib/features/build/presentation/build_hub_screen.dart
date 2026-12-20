@@ -40,7 +40,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 6,
+          length: 3,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -83,40 +83,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Find developers',
-                          onPressed: () => context.push(AppRoutes.developerDirectoryPath),
-                          icon: Icon(Icons.person_search_rounded, color: colors.primary),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: 'More builder actions',
-                          icon: Icon(
-                            Icons.more_horiz_rounded,
-                            color: colors.primary,
-                            size: 25,
-                          ),
-                          onSelected: (value) async {
-                            if (value == 'help') {
-                              await showModalBottomSheet<void>(
-                                context: context,
-                                isScrollControlled: true,
-                                showDragHandle: true,
-                                builder: (_) => const CreateHelpRequestSheet(),
-                              );
-                              ref.invalidate(helpRequestsProvider);
-                            }
-                          },
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(
-                              value: 'help',
-                              child: ListTile(
-                                dense: true,
-                                leading: Icon(Icons.handshake_outlined),
-                                title: Text('Ask the community'),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -131,11 +97,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _ReputationSummary(),
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Material(
                 color: colors.surface,
                 child: TabBar(
@@ -150,11 +112,17 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(text: 'Live Studio'),
-                    Tab(text: 'Help desk'),
-                    Tab(text: 'Missions'),
-                    Tab(text: 'People'),
-                    Tab(text: 'Ranks'),
+                    Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.sensors_rounded, size: 16),
+                          SizedBox(width: 6),
+                          Text('Live Studio'),
+                        ],
+                      ),
+                    ),
+                    Tab(text: 'Community'),
                   ],
                 ),
               ),
@@ -163,10 +131,10 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
                     const DeveloperSessionsTab(),
-                    _HelpDeskTab(onRefresh: _refreshAll),
-                    _MissionsTab(onRefresh: _refreshAll),
-                    const _PeopleTab(),
-                    const _LeaderboardTab(),
+                    _CommunityHubTab(
+                      initialSection: widget.initialTab,
+                      onRefresh: _refreshAll,
+                    ),
                   ],
                 ),
               ),
@@ -194,12 +162,118 @@ Future<void> showCreateProjectSheet(
 
 int _initialTabIndex(String? tab) => switch (tab) {
   'live' || 'sessions' => 1,
-  'help' => 2,
-  'missions' => 3,
-  'people' => 4,
-  'ranks' => 5,
+  'help' || 'missions' || 'people' || 'ranks' || 'community' => 2,
   _ => 0,
 };
+
+int _communitySectionIndex(String? tab) => switch (tab) {
+  'missions' => 1,
+  'people' => 2,
+  'ranks' => 3,
+  _ => 0,
+};
+
+class _CommunityHubTab extends StatelessWidget {
+  const _CommunityHubTab({
+    required this.initialSection,
+    required this.onRefresh,
+  });
+
+  final String? initialSection;
+  final Future<void> Function() onRefresh;
+
+  Future<void> _askCommunity(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const CreateHelpRequestSheet(),
+    );
+    await onRefresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DefaultTabController(
+      length: 4,
+      initialIndex: _communitySectionIndex(initialSection),
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: _ReputationSummary(),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 13, 18, 9),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Grow together.',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Get help, take on challenges and meet builders.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                FilledButton.tonalIcon(
+                  onPressed: () => _askCommunity(context),
+                  icon: const Icon(Icons.add_comment_outlined, size: 17),
+                  label: const Text('Ask'),
+                ),
+              ],
+            ),
+          ),
+          Material(
+            color: colors.surface,
+            child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: colors.outlineVariant,
+              labelColor: colors.primary,
+              unselectedLabelColor: colors.onSurfaceVariant,
+              labelStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+              tabs: const [
+                Tab(text: 'Help desk'),
+                Tab(text: 'Missions'),
+                Tab(text: 'People'),
+                Tab(text: 'Ranks'),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _HelpDeskTab(onRefresh: onRefresh),
+                _MissionsTab(onRefresh: onRefresh),
+                const _PeopleTab(),
+                const _LeaderboardTab(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _ReputationSummary extends ConsumerWidget {
   const _ReputationSummary();

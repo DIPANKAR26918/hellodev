@@ -31,60 +31,65 @@ class DeveloperSessionsTab extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(developerLiveSessionsProvider),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(17, 14, 17, 26),
+        padding: const EdgeInsets.fromLTRB(17, 14, 17, 30),
         children: [
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: colors.primaryContainer.withValues(alpha: 0.48),
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.code_rounded, size: 28, color: colors.primary),
-                const SizedBox(width: 11),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Live Studio'),
-                      SizedBox(height: 3),
-                      Text(
-                        'Pair on a problem or host a live coding walkthrough with shared code and discussion.',
+          _LiveStudioHero(
+            onStart: () => showCreateDeveloperSessionSheet(context, ref),
+          ),
+          const SizedBox(height: 23),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Open rooms',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.45,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Jump into a session that is happening now.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              sessions.when(
+                data: (items) => _LiveCountBadge(count: items.length),
+                loading: () => const _LiveCountBadge(count: null),
+                error: (error, stackTrace) => const SizedBox.shrink(),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => showCreateDeveloperSessionSheet(context, ref),
-            icon: const Icon(Icons.video_camera_front_outlined),
-            label: const Text('Start a live room'),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Live rooms',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
           sessions.when(
             loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
+              padding: EdgeInsets.symmetric(vertical: 38),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, stackTrace) => const _SessionEmptyState(
-              title: 'Live rooms could not load',
-              message: 'Check your connection and try again.',
+            error: (error, stackTrace) => const _LiveStudioEmptyState(
+              icon: Icons.wifi_off_rounded,
+              title: 'Live rooms are unavailable',
+              message: 'Check your connection and pull down to try again.',
+              onStart: null,
+              actionLabel: null,
             ),
             data: (items) => items.isEmpty
-                ? const _SessionEmptyState(
-                    title: 'Your room can be the first one.',
-                    message: 'Start a pair-programming room or host a live coding walkthrough.',
+                ? _LiveStudioEmptyState(
+                    icon: Icons.terminal_rounded,
+                    title: 'The first room starts with you.',
+                    message:
+                        'Open a shared coding room, invite a developer and solve something together.',
+                    onStart: () =>
+                        showCreateDeveloperSessionSheet(context, ref),
+                    actionLabel: 'Start the first room',
                   )
                 : Column(
                     children: [
@@ -92,6 +97,220 @@ class DeveloperSessionsTab extends ConsumerWidget {
                         _LiveSessionTile(session: session),
                     ],
                   ),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              'Shared code and room chat stay in sync while the room is live.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveStudioHero extends StatelessWidget {
+  const _LiveStudioHero({required this.onStart});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(21, 20, 21, 21),
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: BorderRadius.circular(23),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.onPrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.terminal_rounded,
+                  color: colors.onPrimary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HELLODEV LIVE STUDIO',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onPrimary.withValues(alpha: 0.78),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF71E5B4),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'A room for real-time building',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: colors.onPrimary.withValues(alpha: 0.92),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Text(
+            'Build live.\nNot alone.',
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w900,
+              height: 1.02,
+              letterSpacing: -0.85,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Pair on a tricky bug, review an idea or walk developers through your code — together in one shared room.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colors.onPrimary.withValues(alpha: 0.86),
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 17),
+          const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _LiveFeatureChip(
+                icon: Icons.code_rounded,
+                label: 'Shared code',
+              ),
+              _LiveFeatureChip(
+                icon: Icons.forum_outlined,
+                label: 'Room chat',
+              ),
+              _LiveFeatureChip(
+                icon: Icons.people_alt_outlined,
+                label: 'Build together',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onStart,
+              icon: const Icon(Icons.rocket_launch_rounded, size: 18),
+              label: const Text('Start a live session'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(49),
+                backgroundColor: colors.surface,
+                foregroundColor: colors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 9),
+          Center(
+            child: Text(
+              'Choose pair programming or a live coding walkthrough.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onPrimary.withValues(alpha: 0.72),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveFeatureChip extends StatelessWidget {
+  const _LiveFeatureChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: onPrimary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: onPrimary.withValues(alpha: 0.15)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: onPrimary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: onPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveCountBadge extends StatelessWidget {
+  const _LiveCountBadge({required this.count});
+
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: colors.errorContainer.withValues(alpha: 0.62),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, size: 7, color: colors.error),
+          const SizedBox(width: 6),
+          Text(
+            count == null ? 'LIVE' : '$count LIVE',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onErrorContainer,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.35,
+            ),
           ),
         ],
       ),
@@ -106,65 +325,132 @@ class _LiveSessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final isPair = session.isPairProgramming;
     return Card(
-      margin: const EdgeInsets.only(bottom: 9),
+      margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 43,
-                height: 43,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  isPair ? Icons.people_alt_outlined : Icons.cast_for_education_outlined,
-                  color: colors.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${isPair ? 'Pair programming' : 'Live coding'} · ${session.programmingLanguage} · ${session.participantCount} joined',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (session.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        session.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          isPair
+                              ? Icons.people_alt_outlined
+                              : Icons.cast_for_education_outlined,
+                          color: colors.primary,
+                          size: 18,
                         ),
-                      ),
-                    ],
-                  ],
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            isPair ? 'PAIR PROGRAMMING' : 'LIVE CODING',
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.55,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const _LiveCountBadge(count: null),
+                ],
+              ),
+              const SizedBox(height: 11),
+              Text(
+                session.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(width: 7),
-              Icon(Icons.arrow_forward_ios_rounded, size: 15, color: colors.onSurfaceVariant),
+              if (session.description.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  session.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 13),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 13,
+                    backgroundColor: colors.primaryContainer,
+                    backgroundImage: session.hostAvatarUrl == null
+                        ? null
+                        : NetworkImage(session.hostAvatarUrl!),
+                    child: session.hostAvatarUrl == null
+                        ? Icon(
+                            Icons.person_rounded,
+                            size: 15,
+                            color: colors.onPrimaryContainer,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      session.hostDisplayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  _SessionMetaChip(
+                    icon: Icons.code_rounded,
+                    label: session.programmingLanguage,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(color: colors.outlineVariant, height: 1),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Icon(
+                    Icons.people_outline_rounded,
+                    size: 17,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${session.participantCount} joined',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () =>
+                        context.push(AppRoutes.codingSessionPath(session.id)),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                    label: const Text('Join room'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -173,23 +459,85 @@ class _LiveSessionTile extends StatelessWidget {
   }
 }
 
-class _SessionEmptyState extends StatelessWidget {
-  const _SessionEmptyState({required this.title, required this.message});
+class _SessionMetaChip extends StatelessWidget {
+  const _SessionMetaChip({required this.icon, required this.label});
 
-  final String title;
-  final String message;
+  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 16),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: colors.onSurfaceVariant),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveStudioEmptyState extends StatelessWidget {
+  const _LiveStudioEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.onStart,
+    required this.actionLabel,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback? onStart;
+  final String? actionLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
       child: Column(
         children: [
-          Icon(Icons.code_off_rounded, size: 34, color: colors.onSurfaceVariant),
-          const SizedBox(height: 11),
-          Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(icon, color: colors.primary, size: 27),
+          ),
+          const SizedBox(height: 13),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
@@ -198,6 +546,14 @@ class _SessionEmptyState extends StatelessWidget {
               height: 1.45,
             ),
           ),
+          if (onStart != null && actionLabel != null) ...[
+            const SizedBox(height: 15),
+            FilledButton.icon(
+              onPressed: onStart,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(actionLabel!),
+            ),
+          ],
         ],
       ),
     );
