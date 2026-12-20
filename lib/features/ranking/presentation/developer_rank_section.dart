@@ -117,6 +117,7 @@ class DeveloperRankSection extends ConsumerWidget {
                           );
                         }
                       } catch (error) {
+                        if (!context.mounted) return;
                         setDialogState(() => saving = false);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
