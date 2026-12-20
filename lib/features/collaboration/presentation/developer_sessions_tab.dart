@@ -666,7 +666,7 @@ class _CreateDeveloperSessionSheetState
               ),
               const SizedBox(height: 9),
               DropdownButtonFormField<String>(
-                value: _topic,
+                initialValue: _topic,
                 decoration: const InputDecoration(labelText: 'Session topic'),
                 items: const [
                   'General',
