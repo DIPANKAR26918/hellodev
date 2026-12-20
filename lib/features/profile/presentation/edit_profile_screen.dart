@@ -8,6 +8,7 @@ import '../../auth/domain/auth_validators.dart';
 import '../../social/application/social_providers.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
+import '../../developers/presentation/developer_verification_sheet.dart';
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
@@ -53,6 +54,10 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   late final _stackController = TextEditingController(
     text: widget.profile.techStack.join(', '),
   );
+  late final _rolesController = TextEditingController(
+    text: widget.profile.collaborationRoles.join(', '),
+  );
+  late String _availabilityStatus = widget.profile.availabilityStatus;
   late bool _isPrivate = widget.profile.isPrivate;
   bool _isSaving = false;
 
@@ -64,6 +69,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
     _githubController.dispose();
     _websiteController.dispose();
     _stackController.dispose();
+    _rolesController.dispose();
     super.dispose();
   }
 
@@ -93,6 +99,14 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
           .take(12)
           .toList(growable: false);
 
+      final collaborationRoles = _rolesController.text
+          .split(',')
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .take(12)
+          .toList(growable: false);
+
       await repository.updateCurrentProfile(
         username: username,
         displayName: _displayNameController.text.trim(),
@@ -104,6 +118,8 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             ? null
             : _websiteController.text.trim(),
         techStack: techStack,
+        collaborationRoles: collaborationRoles,
+        availabilityStatus: _availabilityStatus,
         isPrivate: _isPrivate,
       );
 
@@ -184,6 +200,28 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             ),
             const SizedBox(height: 14),
             TextFormField(
+              controller: _rolesController,
+              decoration: const InputDecoration(
+                labelText: 'Collaboration roles',
+                hintText: 'Frontend, Mobile, Backend',
+                helperText: 'Roles you can contribute. Separate items with commas.',
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _availabilityStatus,
+              decoration: const InputDecoration(labelText: 'Collaboration availability'),
+              items: const [
+                DropdownMenuItem(value: 'open', child: Text('Open to work with teams')),
+                DropdownMenuItem(value: 'selective', child: Text('Selective opportunities')),
+                DropdownMenuItem(value: 'unavailable', child: Text('Not available right now')),
+              ],
+              onChanged: _isSaving
+                  ? null
+                  : (value) => setState(() => _availabilityStatus = value ?? 'open'),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
               controller: _githubController,
               keyboardType: TextInputType.url,
               decoration: const InputDecoration(
@@ -209,6 +247,27 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
                 hintText: 'https://example.com',
               ),
               validator: validateOptionalHttpsUrl,
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: widget.profile.isVerified
+                  ? null
+                  : () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        showDragHandle: true,
+                        builder: (_) => const DeveloperVerificationRequestSheet(),
+                      ),
+              icon: Icon(
+                widget.profile.isVerified
+                    ? Icons.verified_rounded
+                    : Icons.verified_user_outlined,
+              ),
+              label: Text(
+                widget.profile.isVerified
+                    ? 'Verified developer'
+                    : 'Request developer verification',
+              ),
             ),
             const SizedBox(height: 12),
             SwitchListTile.adaptive(

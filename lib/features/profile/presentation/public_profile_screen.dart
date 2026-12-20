@@ -9,6 +9,7 @@ import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
 import '../domain/developer_profile.dart';
+import '../../developers/presentation/developer_portfolio_section.dart';
 
 class PublicProfileScreen extends ConsumerStatefulWidget {
   const PublicProfileScreen({required this.profileId, super.key});
@@ -127,6 +128,23 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
+                    if (profile.isVerified) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_rounded, size: 15, color: colors.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Verified developer',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (profile.isPrivate) ...[
                       const SizedBox(height: 5),
                       Row(
@@ -215,6 +233,13 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                     onTap: () => _openLink(profile.websiteUrl!),
                   ),
               ],
+            ),
+          ],
+          if (canViewContent) ...[
+            const SizedBox(height: 18),
+            DeveloperPortfolioSection(
+              userId: profile.id,
+              isOwner: isOwnProfile,
             ),
           ],
           const SizedBox(height: 20),

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
-import '../../developers/presentation/developer_directory_screen.dart';
 import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
