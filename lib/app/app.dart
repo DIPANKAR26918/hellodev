@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/notifications/push_notification_service.dart';
+
 import 'router/app_router_provider.dart';
 import 'theme/app_theme.dart';
 
@@ -11,6 +13,7 @@ class HelloDevApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    PushNotificationService.attachRouter(router);
 
     return MaterialApp.router(
       title: 'HelloDev',
