@@ -167,10 +167,10 @@ enum DeveloperRankTier {
   double progressFor(int points) {
     if (this == DeveloperRankTier.legend) return 1;
     final span = nextPoints - minimumPoints;
-    return ((points - minimumPoints) / span).clamp(0.0, 1.0);
+    return ((points - minimumPoints) / span).clamp(0.0, 1.0).toDouble();
   }
 
   int remainingFor(int points) => this == DeveloperRankTier.legend
       ? 0
-      : (nextPoints - points).clamp(0, nextPoints);
+      : (nextPoints - points).clamp(0, nextPoints).toInt();
 }
