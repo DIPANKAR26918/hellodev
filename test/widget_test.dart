@@ -48,7 +48,8 @@ void main() {
     expect(find.byTooltip('Feed order'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-create')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-live')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-create')), findsNothing);
     expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-inbox')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-profile')), findsOneWidget);
@@ -67,13 +68,6 @@ void main() {
       find.descendant(
         of: find.byType(TabBar),
         matching: find.text('Projects'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).first,
-        matching: find.text('Live Studio'),
       ),
       findsOneWidget,
     );
@@ -117,6 +111,18 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('opens the dedicated Live Studio destination', (tester) async {
+    await tester.pumpWidget(_app());
+    await _pumpReady(tester);
+
+    await _openDestination(tester, 'live');
+
+    expect(find.text('LIVE STUDIO'), findsOneWidget);
+    expect(find.text('Develop together, live.'), findsOneWidget);
+    expect(find.text('No one is live right now.'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
@@ -276,8 +282,8 @@ void main() {
     expect(AppRoutes.storyViewerPath('story-id'), '/story/story-id');
     expect(AppRoutes.reels, '/reels');
     expect(AppRoutes.notifications, '/notifications');
-    expect(AppRoutes.creatorStudioPath(), '/create/studio');
-    expect(AppRoutes.creatorDraftPath('draft-id'), '/create/draft/draft-id');
+    expect(AppRoutes.creatorStudioPath(), '/live/create/studio');
+    expect(AppRoutes.creatorDraftPath('draft-id'), '/live/create/draft/draft-id');
     expect(
       AppRoutes.conversationPath('conversation-id'),
       '/inbox/conversation/conversation-id',

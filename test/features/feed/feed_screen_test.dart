@@ -143,16 +143,23 @@ void main() {
       await tester.tap(find.text('All'));
       await _pumpReady(tester);
 
+      // SliverList builds only the posts near the viewport. Check the first
+      // card, then scroll to the next card before asserting its content.
       expect(find.text('Day 14: Realtime feed polish'), findsOneWidget);
+      expect(find.text('Build log'), findsOneWidget);
+      expect(find.text('Flutter'), findsOneWidget);
+      expect(find.text('Supabase'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await _pumpReady(tester);
+
       expect(
         find.text('Need a Dart engineer for offline sync'),
         findsOneWidget,
       );
-      expect(find.text('Build log'), findsOneWidget);
       expect(find.text('Collab call'), findsOneWidget);
-      expect(find.text('Follow'), findsNWidgets(2));
-      expect(find.text('Flutter'), findsOneWidget);
-      expect(find.text('Supabase'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
       expect(
         find.text('Repo · github.com/DIPANKAR26918/hellodev'),
         findsOneWidget,
@@ -182,11 +189,9 @@ void main() {
       await tester.tap(find.text('Clear filter'));
       await _pumpReady(tester);
 
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 600));
+      await _pumpReady(tester);
       expect(find.text('Day 14: Realtime feed polish'), findsOneWidget);
-      expect(
-        find.text('Need a Dart engineer for offline sync'),
-        findsOneWidget,
-      );
     },
   );
 
