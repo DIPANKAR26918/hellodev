@@ -248,8 +248,8 @@ as $function$
       exists (
         select 1 from public.verified_developer_badges v where v.user_id = p.id
       ) as is_verified,
-      overlaps.skills,
-      overlaps.roles
+      skill_role_overlap.skills,
+      skill_role_overlap.roles
     from target_project target
     join public.profiles p on p.is_private = false
     cross join lateral (
@@ -264,7 +264,7 @@ as $function$
           intersect
           select lower(value) from unnest(target.seeking_roles) as value
         ), '{}'::text[]) as roles
-    ) overlaps
+    ) skill_role_overlap
     where p.id <> (select auth.uid())
       and p.id <> target.owner_id
       and p.availability_status <> 'unavailable'
@@ -277,7 +277,7 @@ as $function$
         where (b.blocker_id = (select auth.uid()) and b.blocked_id = p.id)
            or (b.blocker_id = p.id and b.blocked_id = (select auth.uid()))
       )
-      and (cardinality(overlaps.skills) > 0 or cardinality(overlaps.roles) > 0)
+      and (cardinality(skill_role_overlap.skills) > 0 or cardinality(skill_role_overlap.roles) > 0)
   )
   select
     c.id,
