@@ -46,86 +46,87 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'THE BUILDER SPACE',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.25,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Build together.',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Find a team, unblock your work and ship something real.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                              height: 1.45,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Find developers',
-                      onPressed: () => context.push(AppRoutes.developerDirectoryPath),
-                      icon: Icon(Icons.person_search_rounded, color: colors.primary),
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: 'Create builder activity',
-                      icon: Icon(Icons.add_circle_outline_rounded,
-                          color: colors.primary, size: 28),
-                      onSelected: (value) async {
-                        if (value == 'project') {
-                          await showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            showDragHandle: true,
-                            builder: (_) => const CreateProjectSheet(),
-                          );
-                          ref.invalidate(builderProjectsProvider);
-                        } else if (value == 'help') {
-                          await showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            showDragHandle: true,
-                            builder: (_) => const CreateHelpRequestSheet(),
-                          );
-                          ref.invalidate(helpRequestsProvider);
-                        }
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: 'project',
-                          child: ListTile(
-                            dense: true,
-                            leading: Icon(Icons.rocket_launch_outlined),
-                            title: Text('Start a project'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'THE BUILDER SPACE',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.25,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                'Build together.',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Find a team, unblock your work and ship something real.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        PopupMenuItem(
-                          value: 'help',
-                          child: ListTile(
-                            dense: true,
-                            leading: Icon(Icons.handshake_outlined),
-                            title: Text('Ask the community'),
+                        IconButton(
+                          tooltip: 'Find developers',
+                          onPressed: () => context.push(AppRoutes.developerDirectoryPath),
+                          icon: Icon(Icons.person_search_rounded, color: colors.primary),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: 'More builder actions',
+                          icon: Icon(
+                            Icons.more_horiz_rounded,
+                            color: colors.primary,
+                            size: 25,
                           ),
+                          onSelected: (value) async {
+                            if (value == 'help') {
+                              await showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                showDragHandle: true,
+                                builder: (_) => const CreateHelpRequestSheet(),
+                              );
+                              ref.invalidate(helpRequestsProvider);
+                            }
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'help',
+                              child: ListTile(
+                                dense: true,
+                                leading: Icon(Icons.handshake_outlined),
+                                title: Text('Ask the community'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: () => showCreateProjectSheet(context, ref),
+                        icon: const Icon(Icons.rocket_launch_outlined, size: 18),
+                        label: const Text('Start a project'),
+                      ),
                     ),
                   ],
                 ),
@@ -149,11 +150,11 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
+                    Tab(text: 'Live Studio'),
                     Tab(text: 'Help desk'),
                     Tab(text: 'Missions'),
                     Tab(text: 'People'),
                     Tab(text: 'Ranks'),
-                    Tab(text: 'Sessions'),
                   ],
                 ),
               ),
@@ -161,11 +162,11 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                 child: TabBarView(
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
+                    const DeveloperSessionsTab(),
                     _HelpDeskTab(onRefresh: _refreshAll),
                     _MissionsTab(onRefresh: _refreshAll),
                     const _PeopleTab(),
                     const _LeaderboardTab(),
-                    const DeveloperSessionsTab(),
                   ],
                 ),
               ),
@@ -177,12 +178,26 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
   }
 }
 
+Future<void> showCreateProjectSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => const CreateProjectSheet(),
+  );
+  ref.invalidate(builderProjectsProvider);
+}
+
 int _initialTabIndex(String? tab) => switch (tab) {
-  'help' => 1,
-  'missions' => 2,
-  'people' => 3,
-  'ranks' => 4,
-  'sessions' => 5,
+  'live' || 'sessions' => 1,
+  'help' => 2,
+  'missions' => 3,
+  'people' => 4,
+  'ranks' => 5,
   _ => 0,
 };
 
@@ -315,12 +330,7 @@ class _ProjectsTab extends ConsumerWidget {
               title: 'The next great build starts here.',
               message: 'Create a project, invite collaborators and turn an idea into something people can use.',
               actionLabel: 'Start a project',
-              onAction: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => const CreateProjectSheet(),
-              ).then((_) => ref.invalidate(builderProjectsProvider)),
+              onAction: () => showCreateProjectSheet(context, ref),
             );
           }
           return ListView.separated(
