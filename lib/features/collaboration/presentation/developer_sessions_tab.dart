@@ -6,6 +6,20 @@ import '../../../app/router/app_routes.dart';
 import '../application/collaboration_providers.dart';
 import '../domain/developer_session.dart';
 
+Future<void> showCreateDeveloperSessionSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => const _CreateDeveloperSessionSheet(),
+  );
+  ref.invalidate(developerLiveSessionsProvider);
+}
+
 class DeveloperSessionsTab extends ConsumerWidget {
   const DeveloperSessionsTab({super.key});
 
@@ -33,7 +47,7 @@ class DeveloperSessionsTab extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Work in the same room.'),
+                      Text('Live Studio'),
                       SizedBox(height: 3),
                       Text(
                         'Pair on a problem or host a live coding walkthrough with shared code and discussion.',
@@ -46,18 +60,13 @@ class DeveloperSessionsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (_) => const _CreateDeveloperSessionSheet(),
-            ).then((_) => ref.invalidate(developerLiveSessionsProvider)),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Start a coding session'),
+            onPressed: () => showCreateDeveloperSessionSheet(context, ref),
+            icon: const Icon(Icons.video_camera_front_outlined),
+            label: const Text('Start a live room'),
           ),
           const SizedBox(height: 18),
           Text(
-            'Live sessions',
+            'Live rooms',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w900,
             ),
@@ -69,13 +78,13 @@ class DeveloperSessionsTab extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (error, stackTrace) => const _SessionEmptyState(
-              title: 'Sessions could not load',
+              title: 'Live rooms could not load',
               message: 'Check your connection and try again.',
             ),
             data: (items) => items.isEmpty
                 ? const _SessionEmptyState(
-                    title: 'No live sessions yet',
-                    message: 'Start a pair-programming room or host the first live coding session.',
+                    title: 'Your room can be the first one.',
+                    message: 'Start a pair-programming room or host a live coding walkthrough.',
                   )
                 : Column(
                     children: [
@@ -257,7 +266,7 @@ class _CreateDeveloperSessionSheetState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Start a live room', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text('Start your Live Studio room', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 14),
               SegmentedButton<String>(
                 segments: const [
@@ -279,7 +288,7 @@ class _CreateDeveloperSessionSheetState
               TextFormField(
                 controller: _title,
                 maxLength: 100,
-                decoration: const InputDecoration(labelText: 'Session title'),
+                decoration: const InputDecoration(labelText: 'Room title'),
                 validator: (value) => (value?.trim().length ?? 0) < 5 ? 'Use at least 5 characters.' : null,
               ),
               const SizedBox(height: 9),
@@ -302,7 +311,7 @@ class _CreateDeveloperSessionSheetState
                 onPressed: _saving ? null : _create,
                 child: _saving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Create room'),
+                    : const Text('Go live'),
               ),
               const SizedBox(height: 7),
               Text(

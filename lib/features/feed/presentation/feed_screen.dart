@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../build/presentation/build_hub_screen.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 
@@ -351,18 +352,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 
-class _BuilderHomeBanner extends StatelessWidget {
+class _BuilderHomeBanner extends ConsumerWidget {
   const _BuilderHomeBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+        padding: const EdgeInsets.fromLTRB(14, 13, 7, 13),
         decoration: BoxDecoration(
           color: colors.primaryContainer.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(15),
@@ -378,7 +379,7 @@ class _BuilderHomeBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
-                Icons.handshake_outlined,
+                Icons.rocket_launch_outlined,
                 color: colors.primary,
                 size: 22,
               ),
@@ -386,10 +387,13 @@ class _BuilderHomeBanner extends StatelessWidget {
             const SizedBox(width: 11),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Build something bigger, together.',
+                    'Build your idea with a team.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.15,
@@ -397,8 +401,9 @@ class _BuilderHomeBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Join projects, solve bugs and take on dev missions.',
+                    'Start a project and invite developers.',
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       height: 1.3,
@@ -407,11 +412,18 @@ class _BuilderHomeBanner extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             IconButton.filledTonal(
-              tooltip: 'Open the builder space',
-              onPressed: () => context.go(AppRoutes.explore),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+              tooltip: 'Start a project',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => showCreateProjectSheet(context, ref),
+              icon: const Icon(Icons.add_rounded, size: 19),
+            ),
+            IconButton(
+              tooltip: 'Live Studio',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => context.go(AppRoutes.liveStudioPath),
+              icon: Icon(Icons.sensors_outlined, color: colors.primary),
             ),
           ],
         ),
