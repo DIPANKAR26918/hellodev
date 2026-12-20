@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ensureNotificationChannel()
         pushMethodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             PUSH_CHANNEL
@@ -53,6 +54,21 @@ class MainActivity : FlutterActivity() {
         mainHandler.post { dispatchNotificationTap() }
     }
 
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val notificationManager =
+            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                "HelloDev activity",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Messages, reactions and developer activity"
+            }
+        )
+    }
+
     private fun showForegroundNotification(call: MethodCall, result: MethodChannel.Result) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -72,17 +88,7 @@ class MainActivity : FlutterActivity() {
         val notificationManager =
             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            notificationManager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    "HelloDev activity",
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "Messages, reactions and developer activity"
-                }
-            )
-        }
+        ensureNotificationChannel()
 
         val tapIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
