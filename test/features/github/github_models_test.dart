@@ -22,6 +22,10 @@ void main() {
         GitHubAccount.usernameFromIdentityData({'login': ' spaces '}),
         isNull,
       );
+      expect(
+        GitHubAccount.usernameFromIdentityData({'user_name': ' valid-user '}),
+        isNull,
+      );
     });
   });
 
