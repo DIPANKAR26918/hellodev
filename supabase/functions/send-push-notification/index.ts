@@ -162,7 +162,6 @@ Deno.serve(async (request) => {
                   notification: {
                     channel_id: "hellodev_activity",
                     icon: "ic_stat_hellodev",
-                    click_action: "FLUTTER_NOTIFICATION_CLICK",
                   },
                 },
                 apns: {
