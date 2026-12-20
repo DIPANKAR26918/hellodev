@@ -40,6 +40,14 @@ class BuildRepository {
       _client.from('project_join_requests').select(
         'id,project_id,requester_id,requested_role,message,status,created_at,requester:profiles!project_join_requests_requester_id_fkey(username,display_name,avatar_url)',
       ).eq('project_id', projectId).eq('status', 'pending').order('created_at', ascending: false),
+      _client.from('project_updates').select(
+        '*,author:profiles!project_updates_author_id_fkey(username,display_name,avatar_url)',
+      ).eq('project_id', projectId).order('created_at', ascending: false),
+      _client.from('project_discussion_posts').select(
+        '*,author:profiles!project_discussion_posts_author_id_fkey(username,display_name,avatar_url)',
+      ).eq('project_id', projectId).order('created_at', ascending: false).limit(40),
+      _client.from('project_resources').select()
+          .eq('project_id', projectId).order('created_at', ascending: false),
       userId == null
           ? Future<Map<String, dynamic>?>.value(null)
           : _client.from('project_join_requests').select('status')
@@ -54,7 +62,13 @@ class BuildRepository {
         ProjectTask.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
       pendingRequests: (values[2] as List).map((item) =>
         ProjectJoinRequest.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
-      myRequestStatus: (values[3] as Map<String, dynamic>?)?['status'] as String?,
+      updates: (values[3] as List).map((item) =>
+        ProjectUpdate.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+      discussion: (values[4] as List).map((item) =>
+        ProjectDiscussionPost.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+      resources: (values[5] as List).map((item) =>
+        ProjectResource.fromMap(Map<String, dynamic>.from(item))).toList(growable: false),
+      myRequestStatus: (values[6] as Map<String, dynamic>?)?['status'] as String?,
     );
   }
 
@@ -130,6 +144,61 @@ class BuildRepository {
     required String status,
   }) async {
     await _client.from('project_tasks').update({'status': status}).eq('id', taskId);
+  }
+
+  Future<void> addProjectUpdate({
+    required String projectId,
+    required String updateType,
+    required String title,
+    required String body,
+    String? repositoryUrl,
+    String? demoUrl,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) throw const AuthException('Sign in to post a build update.');
+    await _client.from('project_updates').insert({
+      'project_id': projectId,
+      'author_id': userId,
+      'update_type': updateType,
+      'title': title.trim(),
+      'body': body.trim(),
+      'repository_url': _nullableUrl(repositoryUrl),
+      'demo_url': _nullableUrl(demoUrl),
+    });
+  }
+
+  Future<void> addProjectDiscussionPost({
+    required String projectId,
+    required String body,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) throw const AuthException('Sign in to join the discussion.');
+    await _client.from('project_discussion_posts').insert({
+      'project_id': projectId,
+      'author_id': userId,
+      'body': body.trim(),
+    });
+  }
+
+  Future<void> addProjectResource({
+    required String projectId,
+    required String resourceType,
+    required String title,
+    required String url,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) throw const AuthException('Sign in to share a resource.');
+    await _client.from('project_resources').insert({
+      'project_id': projectId,
+      'added_by': userId,
+      'resource_type': resourceType,
+      'title': title.trim(),
+      'url': url.trim(),
+    });
+  }
+
+  Future<void> removeProjectResource(String resourceId) async {
+    await _client.from('project_resources').delete().eq('id', resourceId);
   }
 
   Future<List<HelpRequest>> fetchHelpRequests() async {

@@ -32,6 +32,30 @@ void main() {
       expect(project.status, 'in_progress');
     });
 
+    test('parses a project milestone update with its author', () {
+      final update = ProjectUpdate.fromMap({
+        'id': 'update-1',
+        'project_id': 'project-1',
+        'author_id': 'user-1',
+        'update_type': 'milestone',
+        'title': 'First working prototype',
+        'body': 'The first end-to-end flow is now working.',
+        'repository_url': null,
+        'demo_url': 'https://example.com/demo',
+        'created_at': '2026-12-20T10:00:00Z',
+        'author': {
+          'username': 'builder_one',
+          'display_name': 'Builder One',
+          'avatar_url': null,
+        },
+      });
+
+      expect(update.updateType, 'milestone');
+      expect(update.title, 'First working prototype');
+      expect(update.authorUsername, 'builder_one');
+      expect(update.demoUrl, 'https://example.com/demo');
+    });
+
     test('parses a help request with safe author fallbacks', () {
       final request = HelpRequest.fromMap({
         'id': 'help-1',

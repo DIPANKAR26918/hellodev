@@ -171,6 +171,9 @@ class BuilderProjectDetail {
     required this.members,
     required this.tasks,
     required this.pendingRequests,
+    required this.updates,
+    required this.discussion,
+    required this.resources,
     required this.myRequestStatus,
   });
 
@@ -178,10 +181,127 @@ class BuilderProjectDetail {
   final List<ProjectMember> members;
   final List<ProjectTask> tasks;
   final List<ProjectJoinRequest> pendingRequests;
+  final List<ProjectUpdate> updates;
+  final List<ProjectDiscussionPost> discussion;
+  final List<ProjectResource> resources;
   final String? myRequestStatus;
 
   bool isMember(String? userId) =>
       userId != null && members.any((member) => member.userId == userId);
+}
+
+class ProjectUpdate {
+  const ProjectUpdate({
+    required this.id,
+    required this.projectId,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorName,
+    required this.authorAvatarUrl,
+    required this.updateType,
+    required this.title,
+    required this.body,
+    required this.repositoryUrl,
+    required this.demoUrl,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String projectId;
+  final String authorId;
+  final String authorUsername;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final String updateType;
+  final String title;
+  final String body;
+  final String? repositoryUrl;
+  final String? demoUrl;
+  final DateTime createdAt;
+
+  factory ProjectUpdate.fromMap(Map<String, dynamic> row) {
+    final author = _map(row['author']);
+    return ProjectUpdate(
+      id: row['id'] as String,
+      projectId: row['project_id'] as String,
+      authorId: row['author_id'] as String,
+      authorUsername: author['username'] as String? ?? 'developer',
+      authorName: author['display_name'] as String? ?? 'Developer',
+      authorAvatarUrl: author['avatar_url'] as String?,
+      updateType: row['update_type'] as String? ?? 'progress',
+      title: row['title'] as String? ?? '',
+      body: row['body'] as String? ?? '',
+      repositoryUrl: row['repository_url'] as String?,
+      demoUrl: row['demo_url'] as String?,
+      createdAt: _date(row['created_at']),
+    );
+  }
+}
+
+class ProjectDiscussionPost {
+  const ProjectDiscussionPost({
+    required this.id,
+    required this.projectId,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorName,
+    required this.authorAvatarUrl,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String projectId;
+  final String authorId;
+  final String authorUsername;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final String body;
+  final DateTime createdAt;
+
+  factory ProjectDiscussionPost.fromMap(Map<String, dynamic> row) {
+    final author = _map(row['author']);
+    return ProjectDiscussionPost(
+      id: row['id'] as String,
+      projectId: row['project_id'] as String,
+      authorId: row['author_id'] as String,
+      authorUsername: author['username'] as String? ?? 'developer',
+      authorName: author['display_name'] as String? ?? 'Developer',
+      authorAvatarUrl: author['avatar_url'] as String?,
+      body: row['body'] as String? ?? '',
+      createdAt: _date(row['created_at']),
+    );
+  }
+}
+
+class ProjectResource {
+  const ProjectResource({
+    required this.id,
+    required this.projectId,
+    required this.addedBy,
+    required this.resourceType,
+    required this.title,
+    required this.url,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String projectId;
+  final String addedBy;
+  final String resourceType;
+  final String title;
+  final String url;
+  final DateTime createdAt;
+
+  factory ProjectResource.fromMap(Map<String, dynamic> row) => ProjectResource(
+    id: row['id'] as String,
+    projectId: row['project_id'] as String,
+    addedBy: row['added_by'] as String,
+    resourceType: row['resource_type'] as String? ?? 'other',
+    title: row['title'] as String? ?? '',
+    url: row['url'] as String? ?? '',
+    createdAt: _date(row['created_at']),
+  );
 }
 
 class HelpRequest {

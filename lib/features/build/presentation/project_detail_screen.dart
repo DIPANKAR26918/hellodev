@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/build_providers.dart';
 import '../data/build_repository.dart';
 import '../domain/build_models.dart';
+import 'project_activity_widgets.dart';
 
 class ProjectDetailScreen extends ConsumerWidget {
   const ProjectDetailScreen({required this.projectId, super.key});
@@ -135,6 +136,35 @@ class _ProjectDetailBody extends ConsumerWidget {
             if (project.demoUrl != null)
               SelectableText('Live demo: ' + project.demoUrl!),
           ],
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Expanded(child: _SectionHeading(title: 'Shared resources')),
+              if (isMember)
+                TextButton.icon(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    builder: (_) => AddProjectResourceSheet(projectId: project.id),
+                  ).then((_) => ref.invalidate(
+                    builderProjectDetailProvider(project.id),
+                  )),
+                  icon: const Icon(Icons.add_link_rounded, size: 17),
+                  label: const Text('Add link'),
+                ),
+            ],
+          ),
+          if (detail.resources.isEmpty)
+            Text(
+              isMember
+                  ? 'Share design files, API docs or other links your team needs.'
+                  : 'The team has not shared any resources yet.',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            )
+          else
+            for (final resource in detail.resources)
+              ProjectResourceTile(resource: resource),
           const SizedBox(height: 22),
           if (!isMember && !isOwner)
             _JoinProjectAction(
@@ -209,14 +239,65 @@ class _ProjectDetailBody extends ConsumerWidget {
                 canManage: isMember,
                 projectId: project.id,
               ),
-          const SizedBox(height: 14),
-          Text(
-            'Project discussions and direct messages can continue in the project team’s existing HelloDev conversations.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.4,
-            ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              const Expanded(child: _SectionHeading(title: 'Build log')),
+              if (isMember)
+                TextButton.icon(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    builder: (_) => CreateProjectUpdateSheet(projectId: project.id),
+                  ).then((_) => ref.invalidate(
+                    builderProjectDetailProvider(project.id),
+                  )),
+                  icon: const Icon(Icons.add_rounded, size: 17),
+                  label: const Text('Post update'),
+                ),
+            ],
           ),
+          if (detail.updates.isEmpty)
+            Text(
+              isMember
+                  ? 'Record your first progress update or milestone.'
+                  : 'No build updates have been published yet.',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            )
+          else
+            for (final update in detail.updates)
+              ProjectUpdateCard(update: update),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Expanded(child: _SectionHeading(title: 'Team discussion')),
+              if (isMember)
+                TextButton.icon(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    builder: (_) => AddProjectDiscussionSheet(projectId: project.id),
+                  ).then((_) => ref.invalidate(
+                    builderProjectDetailProvider(project.id),
+                  )),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  label: const Text('Add note'),
+                ),
+            ],
+          ),
+          if (detail.discussion.isEmpty)
+            Text(
+              isMember
+                  ? 'Start the conversation about the next step.'
+                  : 'Join the project to take part in the team discussion.',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            )
+          else
+            for (final post in detail.discussion)
+              ProjectDiscussionTile(post: post),
+          const SizedBox(height: 14),
         ],
       ),
     );

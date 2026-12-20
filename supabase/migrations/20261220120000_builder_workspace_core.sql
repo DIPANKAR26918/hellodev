@@ -407,17 +407,22 @@ using (user_id = (select auth.uid()));
 
 create or replace function public.record_builder_contribution()
 returns trigger language plpgsql security definer set search_path = ''
-as $$
+as $
 begin
-  if tg_table_name = 'project_members' and new.role = 'contributor' then
-    insert into public.builder_contribution_events(user_id, event_type, points, source_id)
-    values (new.user_id, 'project_collaboration', 10, new.project_id)
-    on conflict (user_id, event_type, source_id) do nothing;
-  elsif tg_table_name = 'help_responses' and new.is_accepted
-      and (tg_op = 'INSERT' or not old.is_accepted) then
-    insert into public.builder_contribution_events(user_id, event_type, points, source_id)
-    values (new.author_id, 'accepted_solution', 25, new.id)
-    on conflict (user_id, event_type, source_id) do nothing;
+  if tg_table_name = 'project_members' then
+    if new.role = 'contributor' then
+      insert into public.builder_contribution_events(user_id, event_type, points, source_id)
+      values (new.user_id, 'project_collaboration', 10, new.project_id)
+      on conflict (user_id, event_type, source_id) do nothing;
+    end if;
+  elsif tg_table_name = 'help_responses' then
+    if new.is_accepted and (
+      tg_op = 'INSERT' or not coalesce(old.is_accepted, false)
+    ) then
+      insert into public.builder_contribution_events(user_id, event_type, points, source_id)
+      values (new.author_id, 'accepted_solution', 25, new.id)
+      on conflict (user_id, event_type, source_id) do nothing;
+    end if;
   elsif tg_table_name = 'mission_submissions' then
     insert into public.builder_contribution_events(user_id, event_type, points, source_id)
     values (new.user_id, 'mission_submission', 5, new.id)
@@ -425,7 +430,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$;
 revoke all on function public.record_builder_contribution() from public, anon, authenticated;
 create trigger record_project_collaboration after insert on public.project_members
 for each row execute function public.record_builder_contribution();
