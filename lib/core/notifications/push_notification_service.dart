@@ -64,6 +64,12 @@ abstract final class PushNotificationService {
         }
         return null;
       });
+      final pendingTap = await _notificationChannel.invokeMapMethod<String, dynamic>(
+        'getPendingNotificationTap',
+      );
+      if (pendingTap != null) {
+        _openFromData(pendingTap);
+      }
 
       final messaging = FirebaseMessaging.instance;
       await messaging.setForegroundNotificationPresentationOptions(
