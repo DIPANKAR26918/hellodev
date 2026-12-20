@@ -29,7 +29,9 @@ class BuildRepository {
         .select(_projectSelect)
         .eq('id', projectId)
         .maybeSingle();
-    if (row == null) throw StateError('This project is no longer available.');
+    if (row == null) {
+      throw StateError('This project is no longer available.');
+    }
 
     final userId = currentUserId;
     final values = await Future.wait<Object?>([
@@ -84,7 +86,9 @@ class BuildRepository {
     String? demoUrl,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to create a project.');
+    if (userId == null) {
+      throw const AuthException('Sign in to create a project.');
+    }
     final row = await _client.from('builder_projects').insert({
       'owner_id': userId,
       'title': title.trim(),
@@ -105,7 +109,9 @@ class BuildRepository {
     required String requestedRole,
     required String message,
   }) async {
-    if (currentUserId == null) throw const AuthException('Sign in to request access.');
+    if (currentUserId == null) {
+      throw const AuthException('Sign in to request access.');
+    }
     await _client.rpc<void>('request_to_join_builder_project', params: {
       'p_project_id': projectId,
       'p_requested_role': requestedRole.trim(),
@@ -129,7 +135,9 @@ class BuildRepository {
     required String description,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to add a task.');
+    if (userId == null) {
+      throw const AuthException('Sign in to add a task.');
+    }
     final row = await _client.from('project_tasks').insert({
       'project_id': projectId,
       'created_by': userId,
@@ -155,7 +163,9 @@ class BuildRepository {
     String? demoUrl,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to post a build update.');
+    if (userId == null) {
+      throw const AuthException('Sign in to post a build update.');
+    }
     await _client.from('project_updates').insert({
       'project_id': projectId,
       'author_id': userId,
@@ -172,7 +182,9 @@ class BuildRepository {
     required String body,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to join the discussion.');
+    if (userId == null) {
+      throw const AuthException('Sign in to join the discussion.');
+    }
     await _client.from('project_discussion_posts').insert({
       'project_id': projectId,
       'author_id': userId,
@@ -187,7 +199,9 @@ class BuildRepository {
     required String url,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to share a resource.');
+    if (userId == null) {
+      throw const AuthException('Sign in to share a resource.');
+    }
     await _client.from('project_resources').insert({
       'project_id': projectId,
       'added_by': userId,
@@ -217,7 +231,9 @@ class BuildRepository {
     String? repositoryUrl,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to ask for help.');
+    if (userId == null) {
+      throw const AuthException('Sign in to ask for help.');
+    }
     final row = await _client.from('help_requests').insert({
       'author_id': userId,
       'request_type': requestType,
@@ -233,7 +249,9 @@ class BuildRepository {
   Future<HelpRequestDetail> fetchHelpRequestDetail(String requestId) async {
     final row = await _client.from('help_requests').select(_helpSelect)
         .eq('id', requestId).maybeSingle();
-    if (row == null) throw StateError('This request is no longer available.');
+    if (row == null) {
+      throw StateError('This request is no longer available.');
+    }
     final responses = await _client.from('help_responses').select(
       '*,author:profiles!help_responses_author_id_fkey(username,display_name,avatar_url)',
     ).eq('request_id', requestId)
@@ -252,7 +270,9 @@ class BuildRepository {
     String? repositoryUrl,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to share a solution.');
+    if (userId == null) {
+      throw const AuthException('Sign in to share a solution.');
+    }
     await _client.from('help_responses').insert({
       'request_id': requestId,
       'author_id': userId,
@@ -289,7 +309,9 @@ class BuildRepository {
     String? demoUrl,
   }) async {
     final userId = currentUserId;
-    if (userId == null) throw const AuthException('Sign in to submit a mission.');
+    if (userId == null) {
+      throw const AuthException('Sign in to submit a mission.');
+    }
     await _client.from('mission_submissions').insert({
       'mission_id': missionId,
       'user_id': userId,
@@ -301,9 +323,13 @@ class BuildRepository {
 
   Future<BuilderReputation> fetchMyReputation() async {
     final result = await _client.rpc<List<dynamic>>('get_builder_reputation');
-    if (result.isEmpty) return const BuilderReputation.empty();
+    if (result.isEmpty) {
+      return const BuilderReputation.empty();
+    }
     final first = result.first;
-    if (first is! Map) return const BuilderReputation.empty();
+    if (first is! Map) {
+      return const BuilderReputation.empty();
+    }
     return BuilderReputation.fromMap(Map<String, dynamic>.from(first));
   }
 
