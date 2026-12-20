@@ -161,7 +161,7 @@ Deno.serve(async (request) => {
                   priority: "HIGH",
                   notification: {
                     channel_id: "hellodev_activity",
-                    icon: "ic_launcher",
+                    icon: "ic_stat_hellodev",
                     click_action: "FLUTTER_NOTIFICATION_CLICK",
                   },
                 },
