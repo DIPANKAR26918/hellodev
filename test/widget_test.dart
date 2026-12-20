@@ -89,10 +89,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Grow together.'), findsOneWidget);
-    expect(find.text('Help desk'), findsOneWidget);
-    expect(find.text('Missions'), findsOneWidget);
-    expect(find.text('People'), findsOneWidget);
-    expect(find.text('Ranks'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).last,
+        matching: find.text('Help desk'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).last,
+        matching: find.text('Missions'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).last,
+        matching: find.text('People'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar).last,
+        matching: find.text('Ranks'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
