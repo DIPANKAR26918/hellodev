@@ -57,7 +57,7 @@ abstract final class PushNotificationService {
       FirebaseMessaging.onBackgroundMessage(hellodevPushBackgroundHandler);
 
       if (_platform == 'android') {
-        await _notificationChannel.setMethodCallHandler((call) async {
+        _notificationChannel.setMethodCallHandler((call) async {
           if (call.method == 'notificationTapped') {
             final raw = call.arguments;
             if (raw is Map) {
