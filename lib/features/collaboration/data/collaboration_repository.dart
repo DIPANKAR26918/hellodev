@@ -154,10 +154,20 @@ class CollaborationRepository {
         throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
       }
     }
-    await _client
+    final userId = currentUserId;
+    if (userId == null) {
+      throw StateError('Sign in as the session host to manage VS Code sharing.');
+    }
+    final updated = await _client
         .from('developer_sessions')
         .update({'vscode_live_share_url': trimmed.isEmpty ? null : trimmed})
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('Only the session host can manage the VS Code link.');
+    }
   }
 
   Future<void> endSession(String sessionId) async {
