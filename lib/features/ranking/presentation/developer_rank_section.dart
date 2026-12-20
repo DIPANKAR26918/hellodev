@@ -522,18 +522,15 @@ class _RankTierTrail extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final current = DeveloperRankTier.fromPoints(points);
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      runSpacing: 8,
+    return Row(
       children: [
         for (final tier in DeveloperRankTier.values)
-          SizedBox(
-            width: 55,
+          Expanded(
             child: Column(
               children: [
                 _RankEmblem(
                   tier: tier,
-                  size: 36,
+                  size: 34,
                   unlocked: points >= tier.minimumPoints,
                 ),
                 const SizedBox(height: 3),
@@ -548,6 +545,7 @@ class _RankTierTrail extends StatelessWidget {
                   },
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: current == tier
                         ? colors.primary
