@@ -312,16 +312,20 @@ Deno.serve(async (request) => {
     const outcomes = await Promise.all(
       body.accounts.map(async (raw: unknown) => {
         const account = normalizeAccount(raw);
-        const profile = profileUrl(account.platform, account.handle);
+        const normalizedHandle = account.platform === "stackoverflow"
+          ? stackOverflowUserId(account.handle)!
+          : account.handle;
+        // Fetch and validate the public profile before persisting the handle,
+        // so a typo or unavailable profile never leaves a zero-score account.
+        const snapshot = await fetchSnapshot(account.platform, normalizedHandle);
+        const profile = profileUrl(account.platform, normalizedHandle);
         const { data: savedAccount, error: accountError } = await admin
           .from("developer_platform_accounts")
           .upsert(
             {
               user_id: userId,
               platform: account.platform,
-              handle: account.platform === "stackoverflow"
-                ? stackOverflowUserId(account.handle)!
-                : account.handle,
+              handle: normalizedHandle,
               profile_url: profile,
               updated_at: new Date().toISOString(),
             },
@@ -331,7 +335,6 @@ Deno.serve(async (request) => {
           .single();
         if (accountError || !savedAccount) throw accountError ?? new Error("Could not save this account.");
 
-        const snapshot = await fetchSnapshot(account.platform, savedAccount.handle);
         const { error: statsError } = await admin
           .from("developer_platform_stats")
           .upsert(
