@@ -151,6 +151,20 @@ abstract final class PushNotificationService {
     }
   }
 
+  static Future<void> dispose() async {
+    await _authSubscription?.cancel();
+    await _tokenSubscription?.cancel();
+    await _foregroundSubscription?.cancel();
+    await _openedSubscription?.cancel();
+    _authSubscription = null;
+    _tokenSubscription = null;
+    _foregroundSubscription = null;
+    _openedSubscription = null;
+    _initialization = null;
+    _router = null;
+    _pendingLocation = null;
+  }
+
   static Future<void> unregisterCurrentDevice() async {
     final client = _client;
     final userId = client?.auth.currentUser?.id;
