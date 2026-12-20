@@ -14,7 +14,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id)',
+          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('visibility', 'public')
         .eq('status', 'live')
@@ -28,7 +28,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id)',
+          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('id', sessionId)
         .single();
@@ -55,6 +55,7 @@ class CollaborationRepository {
     required String description,
     required String sessionKind,
     required String programmingLanguage,
+    required String topic,
     String? projectId,
   }) async {
     final userId = currentUserId;
@@ -70,6 +71,7 @@ class CollaborationRepository {
           'description': description.trim(),
           'session_kind': sessionKind,
           'programming_language': programmingLanguage.trim(),
+          'topic': topic.trim(),
           'visibility': 'public',
           'status': 'live',
         })
@@ -127,6 +129,28 @@ class CollaborationRepository {
       'sender_id': userId,
       'body': trimmed,
     });
+  }
+
+
+  Future<void> updateVsCodeLiveShareUrl({
+    required String sessionId,
+    required String? url,
+  }) async {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isNotEmpty) {
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed == null ||
+          parsed.scheme != 'https' ||
+          !(parsed.host.endsWith('vsengsaas.visualstudio.com') ||
+            parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
+            parsed.host.endsWith('visualstudio.com'))) {
+        throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
+      }
+    }
+    await _client
+        .from('developer_sessions')
+        .update({'vscode_live_share_url': trimmed.isEmpty ? null : trimmed})
+        .eq('id', sessionId);
   }
 
   Future<void> endSession(String sessionId) async {
