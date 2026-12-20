@@ -8,7 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -52,6 +53,17 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         mainHandler.post { dispatchNotificationTap() }
+    }
+
+    private fun drawableToBitmap(resourceId: Int): Bitmap {
+        val drawable = requireNotNull(getDrawable(resourceId))
+        val width = drawable.intrinsicWidth.coerceAtLeast(1)
+        val height = drawable.intrinsicHeight.coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        return bitmap
     }
 
     private fun ensureNotificationChannel() {
@@ -113,7 +125,7 @@ class MainActivity : FlutterActivity() {
             notificationId,
             builder
                 .setSmallIcon(R.drawable.ic_stat_hellodev)
-                .setLargeIcon(BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher))
+                .setLargeIcon(drawableToBitmap(R.drawable.hellodev_notification_large_icon))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
