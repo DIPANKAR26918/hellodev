@@ -44,7 +44,7 @@ class MissionDetailScreen extends ConsumerWidget {
                     Text(
                       isClosed
                           ? 'Closed'
-                          : 'Due ' + _formatDate(deadline),
+                          : 'Due ${_formatDate(deadline)}',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w700,
@@ -335,7 +335,7 @@ class _SubmissionStatusCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w900),
                 ),
                 Text(
-                  'Status: ' + submission.reviewStatus.replaceAll('_', ' '),
+                  'Status: ${submission.reviewStatus.replaceAll('_', ' ')}',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 12,
@@ -379,7 +379,7 @@ class _SubmissionCard extends StatelessWidget {
                 child: Text(
                   isMine
                       ? 'Your submission'
-                      : submission.displayName + '  @' + submission.username,
+                      : '${submission.displayName}  @${submission.username}',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
@@ -397,11 +397,11 @@ class _SubmissionCard extends StatelessWidget {
           Text(submission.description, style: const TextStyle(height: 1.45)),
           if (submission.repositoryUrl != null) ...[
             const SizedBox(height: 7),
-            SelectableText('Repository: ' + submission.repositoryUrl!),
+            SelectableText('Repository: ${submission.repositoryUrl!}'),
           ],
           if (submission.demoUrl != null) ...[
             const SizedBox(height: 4),
-            SelectableText('Demo: ' + submission.demoUrl!),
+            SelectableText('Demo: ${submission.demoUrl!}'),
           ],
         ],
       ),
@@ -437,8 +437,4 @@ class _DifficultyPill extends StatelessWidget {
 }
 
 String _formatDate(DateTime date) =>
-    date.day.toString().padLeft(2, '0') +
-    '/' +
-    date.month.toString().padLeft(2, '0') +
-    '/' +
-    date.year.toString();
+    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
