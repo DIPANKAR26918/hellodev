@@ -68,7 +68,7 @@ function leetCodePoints(s: PlatformSnapshot) {
 
 function codeforcesPoints(s: PlatformSnapshot) {
   return Math.round(
-    Math.min(1200, Math.max(0, s.rating) * 0.65) +
+    Math.min(1200, Math.max(0, s.max_rating, s.rating) * 0.65) +
     Math.min(800, s.accepted_problems * 0.35) +
     Math.min(150, s.active_days),
   );
