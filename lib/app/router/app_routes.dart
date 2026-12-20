@@ -1,7 +1,7 @@
 abstract final class AppRoutes {
   static const feed = '/';
   static const explore = '/explore';
-  static const liveStudioPath = '/explore?tab=live';
+  static const liveStudioPath = '/live';
   static const topicDiscovery = 'topics';
   static const topicDiscoveryPath = '/explore/topics';
   static const live = '/live';
