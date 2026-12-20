@@ -186,7 +186,7 @@ class _LiveStudioHero extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Build live.\\nNot alone.',
+            'Build live.\nNot alone.',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               color: colors.onPrimary,
               fontWeight: FontWeight.w900,
@@ -365,7 +365,7 @@ class _LiveSessionTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const _LiveCountBadge(count: 1),
+                  const _LiveCountBadge(count: null),
                 ],
               ),
               const SizedBox(height: 11),
@@ -436,7 +436,7 @@ class _LiveSessionTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '\${session.participantCount} joined',
+                    '${session.participantCount} joined',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
