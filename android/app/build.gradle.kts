@@ -1,7 +1,6 @@
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    id("com.google.gms.google-services")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -43,4 +42,10 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Firebase configuration is intentionally optional in CI. Once FlutterFire
+// adds google-services.json locally, the Google Services plugin is applied.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
