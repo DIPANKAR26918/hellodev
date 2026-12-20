@@ -10,10 +10,17 @@ import '../domain/developer_platform.dart';
 class DeveloperRankSection extends ConsumerWidget {
   const DeveloperRankSection({super.key});
 
-  Future<void> _connectProfiles(BuildContext context, WidgetRef ref) async {
-    final leetCode = TextEditingController();
-    final codeforces = TextEditingController();
-    final stackOverflow = TextEditingController();
+  Future<void> _connectProfiles(
+    BuildContext context,
+    WidgetRef ref, {
+    List<DeveloperPlatformAccount> existingAccounts = const [],
+  }) async {
+    final handles = {
+      for (final account in existingAccounts) account.platform: account.handle,
+    };
+    final leetCode = TextEditingController(text: handles['leetcode'] ?? '');
+    final codeforces = TextEditingController(text: handles['codeforces'] ?? '');
+    final stackOverflow = TextEditingController(text: handles['stackoverflow'] ?? '');
     var saving = false;
 
     await showDialog<void>(
@@ -142,6 +149,10 @@ class DeveloperRankSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rank = ref.watch(developerRankSnapshotProvider);
     final accounts = ref.watch(developerPlatformAccountsProvider);
+    final connectedAccounts = accounts.maybeWhen(
+      data: (items) => items,
+      orElse: () => const <DeveloperPlatformAccount>[],
+    );
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
@@ -176,7 +187,11 @@ class DeveloperRankSection extends ConsumerWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => _connectProfiles(context, ref),
+                onPressed: () => _connectProfiles(
+                  context,
+                  ref,
+                  existingAccounts: connectedAccounts,
+                ),
                 child: const Text('Connect profiles'),
               ),
             ],
