@@ -141,9 +141,9 @@ class CollaborationRepository {
       final parsed = Uri.tryParse(trimmed);
       if (parsed == null ||
           parsed.scheme != 'https' ||
-          !(parsed.host.endsWith('vsengsaas.visualstudio.com') ||
-            parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
-            parsed.host.endsWith('visualstudio.com'))) {
+          !(parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
+            parsed.host == 'insiders.liveshare.vsengsaas.visualstudio.com' ||
+            parsed.host.endsWith('.visualstudio.com'))) {
         throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
       }
     }
