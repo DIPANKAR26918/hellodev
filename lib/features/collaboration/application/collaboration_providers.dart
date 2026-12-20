@@ -25,7 +25,7 @@ final developerSessionParticipantsProvider =
     ) {
       final repository = ref.watch(collaborationRepositoryProvider);
       if (repository == null) {
-        return Stream<List<DeveloperSessionParticipant>>.empty();
+        return const Stream<List<DeveloperSessionParticipant>>.empty();
       }
       return repository.watchParticipants(sessionId).asyncMap((_) async {
         final session = await repository.fetchSession(sessionId);
