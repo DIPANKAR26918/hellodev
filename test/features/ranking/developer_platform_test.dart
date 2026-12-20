@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hellodev/features/ranking/domain/developer_platform.dart';
+
+void main() {
+  group('Developer rank tiers', () {
+    test('maps every threshold to the expected rank', () {
+      expect(DeveloperRankTier.fromPoints(0), DeveloperRankTier.rookie);
+      expect(DeveloperRankTier.fromPoints(99), DeveloperRankTier.rookie);
+      expect(DeveloperRankTier.fromPoints(100), DeveloperRankTier.builder);
+      expect(DeveloperRankTier.fromPoints(350), DeveloperRankTier.solver);
+      expect(DeveloperRankTier.fromPoints(800), DeveloperRankTier.engineer);
+      expect(DeveloperRankTier.fromPoints(1600), DeveloperRankTier.architect);
+      expect(DeveloperRankTier.fromPoints(3000), DeveloperRankTier.legend);
+    });
+
+    test('calculates progress and points to the next rank', () {
+      final tier = DeveloperRankTier.fromPoints(175);
+      expect(tier, DeveloperRankTier.builder);
+      expect(tier.progressFor(175), closeTo(0.3, 0.0001));
+      expect(tier.remainingFor(175), 175);
+    });
+
+    test('caps progress at the legend tier', () {
+      expect(DeveloperRankTier.legend.progressFor(4500), 1);
+      expect(DeveloperRankTier.legend.remainingFor(4500), 0);
+    });
+  });
+
+  test('parses an external platform rank snapshot', () {
+    final snapshot = DeveloperRankSnapshot.fromMap({
+      'app_points': 120,
+      'platform_points': 850,
+      'total_points': 970,
+      'accepted_solutions': 14,
+      'questions_asked': 6,
+      'solutions_shared': 10,
+      'projects_joined': 2,
+      'missions_submitted': 1,
+      'posts_published': 5,
+      'live_sessions_hosted': 3,
+    });
+
+    expect(snapshot.totalPoints, 970);
+    expect(snapshot.platformPoints, 850);
+    expect(snapshot.questionsAsked, 6);
+    expect(snapshot.liveSessionsHosted, 3);
+    expect(
+      DeveloperRankTier.fromPoints(snapshot.totalPoints),
+      DeveloperRankTier.engineer,
+    );
+  });
+}
