@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../build/presentation/build_hub_screen.dart';
+import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 
@@ -131,6 +133,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               const SliverToBoxAdapter(child: _BuilderHomeBanner()),
+              const SliverToBoxAdapter(child: LiveStudioHomeSection()),
               SliverToBoxAdapter(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -351,67 +354,83 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 
-class _BuilderHomeBanner extends StatelessWidget {
+class _BuilderHomeBanner extends ConsumerWidget {
   const _BuilderHomeBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
         decoration: BoxDecoration(
           color: colors.primaryContainer.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.handshake_outlined,
-                color: colors.primary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Build something bigger, together.',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.15,
-                    ),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.surface.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Join projects, solve bugs and take on dev missions.',
-                    maxLines: 2,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.3,
-                    ),
+                  child: Icon(
+                    Icons.rocket_launch_outlined,
+                    color: colors.primary,
+                    size: 22,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Have an idea? Start a project.',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Bring developers together and turn your next idea into a real build.',
+                        maxLines: 2,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              tooltip: 'Open the builder space',
-              onPressed: () => context.go(AppRoutes.explore),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => showCreateProjectSheet(context, ref),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Start a project'),
+                ),
+                TextButton.icon(
+                  onPressed: () => context.go(AppRoutes.explore),
+                  icon: const Icon(Icons.explore_outlined, size: 17),
+                  label: const Text('Browse projects'),
+                ),
+              ],
             ),
           ],
         ),
