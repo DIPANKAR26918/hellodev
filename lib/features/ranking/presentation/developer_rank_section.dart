@@ -655,15 +655,121 @@ class _RankEmblemPainter extends CustomPainter {
         ..color = primary,
     );
 
-    final chevron = Path()
-      ..moveTo(center.dx - 10 * unit, center.dy + 1 * unit)
-      ..lineTo(center.dx - 3.5 * unit, center.dy + 8 * unit)
-      ..lineTo(center.dx + 11 * unit, center.dy - 9 * unit)
-      ..lineTo(center.dx + 6 * unit, center.dy - 9 * unit)
-      ..lineTo(center.dx - 3.5 * unit, center.dy + 2 * unit)
-      ..lineTo(center.dx - 7 * unit, center.dy - 2 * unit)
-      ..close();
-    canvas.drawPath(chevron, Paint()..color = primary);
+    final fill = Paint()..color = primary;
+    final stroke = Paint()
+      ..color = primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4 * unit
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Every tier gets its own hand-drawn mark rather than a stock icon.
+    switch (level) {
+      case 0:
+        final star = Path();
+        for (var pointIndex = 0; pointIndex < 10; pointIndex++) {
+          final angle = -math.pi / 2 + pointIndex * math.pi / 5;
+          final radius = (pointIndex.isEven ? 10.5 : 4.8) * unit;
+          final point = Offset(
+            center.dx + math.cos(angle) * radius,
+            center.dy + math.sin(angle) * radius,
+          );
+          if (pointIndex == 0) {
+            star.moveTo(point.dx, point.dy);
+          } else {
+            star.lineTo(point.dx, point.dy);
+          }
+        }
+        star.close();
+        canvas.drawPath(star, fill);
+      case 1:
+        final hammerHead = Path()
+          ..moveTo(center.dx - 7 * unit, center.dy - 7 * unit)
+          ..lineTo(center.dx + 3 * unit, center.dy - 7 * unit)
+          ..lineTo(center.dx + 7 * unit, center.dy - 3 * unit)
+          ..lineTo(center.dx + 3 * unit, center.dy + 1 * unit)
+          ..lineTo(center.dx - 7 * unit, center.dy + 1 * unit)
+          ..close();
+        canvas.drawPath(hammerHead, fill);
+        canvas.drawLine(
+          Offset(center.dx - 1 * unit, center.dy - 1 * unit),
+          Offset(center.dx + 8 * unit, center.dy + 10 * unit),
+          stroke,
+        );
+      case 2:
+        canvas.drawCircle(
+          Offset(center.dx, center.dy - 2 * unit),
+          7.5 * unit,
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(center.dx - 4.5 * unit, center.dy + 5 * unit),
+          Offset(center.dx + 4.5 * unit, center.dy + 5 * unit),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(center.dx - 3.5 * unit, center.dy + 8 * unit),
+          Offset(center.dx + 3.5 * unit, center.dy + 8 * unit),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(center.dx - 1.5 * unit, center.dy - 11 * unit),
+          Offset(center.dx - 1.5 * unit, center.dy - 14 * unit),
+          stroke,
+        );
+      case 3:
+        canvas.drawCircle(center, 8.5 * unit, stroke);
+        canvas.drawCircle(center, 3 * unit, stroke);
+        for (var spoke = 0; spoke < 8; spoke++) {
+          final angle = spoke * math.pi / 4;
+          canvas.drawLine(
+            Offset(
+              center.dx + math.cos(angle) * 10 * unit,
+              center.dy + math.sin(angle) * 10 * unit,
+            ),
+            Offset(
+              center.dx + math.cos(angle) * 14 * unit,
+              center.dy + math.sin(angle) * 14 * unit,
+            ),
+            stroke,
+          );
+        }
+      case 4:
+        final roof = Path()
+          ..moveTo(center.dx - 12 * unit, center.dy - 4 * unit)
+          ..lineTo(center.dx, center.dy - 13 * unit)
+          ..lineTo(center.dx + 12 * unit, center.dy - 4 * unit);
+        canvas.drawPath(roof, stroke);
+        for (var column = -1; column <= 1; column++) {
+          final x = center.dx + column * 7 * unit;
+          canvas.drawLine(
+            Offset(x, center.dy - 3 * unit),
+            Offset(x, center.dy + 10 * unit),
+            stroke,
+          );
+        }
+        canvas.drawLine(
+          Offset(center.dx - 13 * unit, center.dy + 11 * unit),
+          Offset(center.dx + 13 * unit, center.dy + 11 * unit),
+          stroke,
+        );
+      case 5:
+        final crown = Path()
+          ..moveTo(center.dx - 13 * unit, center.dy - 8 * unit)
+          ..lineTo(center.dx - 8 * unit, center.dy + 1 * unit)
+          ..lineTo(center.dx, center.dy - 11 * unit)
+          ..lineTo(center.dx + 8 * unit, center.dy + 1 * unit)
+          ..lineTo(center.dx + 13 * unit, center.dy - 8 * unit)
+          ..lineTo(center.dx + 10 * unit, center.dy + 9 * unit)
+          ..lineTo(center.dx - 10 * unit, center.dy + 9 * unit)
+          ..close();
+        canvas.drawPath(crown, fill);
+        canvas.drawLine(
+          Offset(center.dx - 9 * unit, center.dy + 12 * unit),
+          Offset(center.dx + 9 * unit, center.dy + 12 * unit),
+          stroke,
+        );
+    }
 
     final pipPaint = Paint()..color = surface;
     for (var i = 0; i <= level; i++) {
