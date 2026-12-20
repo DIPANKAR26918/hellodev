@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../application/collaboration_providers.dart';
-import '../data/collaboration_repository.dart';
 import '../domain/developer_session.dart';
 
 class DeveloperSessionsTab extends ConsumerWidget {

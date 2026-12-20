@@ -22,6 +22,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   final _messageController = TextEditingController();
   final _codeFocus = FocusNode();
   Timer? _saveTimer;
+  Stream<List<Map<String, dynamic>>>? _sessionStream;
+  Stream<List<Map<String, dynamic>>>? _messagesStream;
   bool _joining = false;
   bool _joined = false;
   bool _sending = false;
@@ -81,6 +83,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     _saveTimer?.cancel();
     final submittedCode = _codeController.text;
     final expectedVersion = _codeVersion;
+    var savedSuccessfully = false;
     setState(() => _savingCode = true);
     try {
       final version = await repository.updateSharedCode(
@@ -88,6 +91,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         code: submittedCode,
         expectedVersion: expectedVersion,
       );
+      savedSuccessfully = true;
       if (!mounted) return;
       setState(() {
         _codeVersion = version;
@@ -96,13 +100,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _syncLabel = 'Conflict — reload latest code');
+      setState(() => _syncLabel = 'Not synced — review or retry');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             error is PostgrestException
                 ? error.message
-                : 'The shared code changed. Reload the latest version before continuing.',
+                : 'The shared code could not be saved. Check the connection or reload the latest version.',
           ),
           action: SnackBarAction(
             label: 'Reload',
@@ -113,7 +117,10 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     } finally {
       if (mounted) {
         setState(() => _savingCode = false);
-        if (_hasLocalEdits) {
+        // Only auto-save again after a successful commit when the user typed
+        // more text while that commit was in flight. Network errors wait for
+        // an explicit retry instead of creating a rapid retry loop.
+        if (savedSuccessfully && _hasLocalEdits) {
           _saveTimer = Timer(const Duration(milliseconds: 850), _saveCode);
         }
       }
@@ -250,8 +257,10 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Widget _buildRoom(DeveloperSession initialSession) {
     final repository = ref.watch(collaborationRepositoryProvider);
     if (repository == null) return const SizedBox.shrink();
+    final sessionStream = _sessionStream ??= repository.watchSession(widget.sessionId);
+    final messagesStream = _messagesStream ??= repository.watchMessages(widget.sessionId);
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: repository.watchSession(widget.sessionId),
+      stream: sessionStream,
       builder: (context, snapshot) {
         final row = snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
         final session = row == null
@@ -284,6 +293,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
             );
             final discussionPane = _DiscussionPane(
               repository: repository,
+              messages: messagesStream,
               sessionId: widget.sessionId,
               currentUserId: repository.currentUserId,
               controller: _messageController,
@@ -412,6 +422,7 @@ class _CodePane extends StatelessWidget {
 class _DiscussionPane extends StatelessWidget {
   const _DiscussionPane({
     required this.repository,
+    required this.messages,
     required this.sessionId,
     required this.currentUserId,
     required this.controller,
@@ -421,6 +432,7 @@ class _DiscussionPane extends StatelessWidget {
   });
 
   final CollaborationRepository repository;
+  final Stream<List<Map<String, dynamic>>> messages;
   final String sessionId;
   final String? currentUserId;
   final TextEditingController controller;
@@ -451,7 +463,7 @@ class _DiscussionPane extends StatelessWidget {
           Divider(height: 1, color: colors.outlineVariant),
           Expanded(
             child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: repository.watchMessages(sessionId),
+              stream: messages,
               builder: (context, snapshot) {
                 final rows = snapshot.data ?? const <Map<String, dynamic>>[];
                 if (snapshot.hasError) {
