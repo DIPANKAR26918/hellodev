@@ -545,7 +545,7 @@ class _LiveMessage extends StatelessWidget {
             color: colors.onSurfaceVariant,
             height: 1.45,
           )),
-          if (action != null) action!,
+          ?action,
         ],
       ),
     );
