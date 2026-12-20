@@ -36,6 +36,10 @@ class MainActivity : FlutterActivity() {
                         result.success(pendingNotificationTap)
                         pendingNotificationTap = null
                     }
+                    "notificationTapHandled" -> {
+                        pendingNotificationTap = null
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -123,6 +127,7 @@ class MainActivity : FlutterActivity() {
             "entity_type" to (currentIntent.getStringExtra(EXTRA_ENTITY_TYPE) ?: ""),
             "entity_id" to (currentIntent.getStringExtra(EXTRA_ENTITY_ID) ?: "")
         )
+        pushMethodChannel?.invokeMethod("notificationTapped", pendingNotificationTap)
         currentIntent.removeExtra(EXTRA_NOTIFICATION_ID)
         currentIntent.removeExtra(EXTRA_EVENT_TYPE)
         currentIntent.removeExtra(EXTRA_ENTITY_TYPE)
