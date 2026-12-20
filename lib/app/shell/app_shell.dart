@@ -31,9 +31,9 @@ class AppShell extends StatelessWidget {
       selectedIcon: Icons.handyman,
     ),
     _NavigationItem(
-      label: 'Create',
-      icon: CupertinoIcons.plus_app,
-      selectedIcon: CupertinoIcons.plus_app_fill,
+      label: 'Live',
+      icon: CupertinoIcons.dot_radiowaves_left_right,
+      selectedIcon: CupertinoIcons.dot_radiowaves_left_right,
     ),
     _NavigationItem(
       label: 'Reels',
