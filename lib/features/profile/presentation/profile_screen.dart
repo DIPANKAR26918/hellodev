@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../build/presentation/build_hub_screen.dart';
 import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
@@ -236,6 +237,15 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: _ProfileBuildActions(
+                    onCreateProject: () => showCreateProjectSheet(context, ref),
+                    onExploreProjects: () => context.go(AppRoutes.explore),
                   ),
                 ),
               ),
@@ -641,6 +651,91 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileBuildActions extends StatelessWidget {
+  const _ProfileBuildActions({
+    required this.onCreateProject,
+    required this.onExploreProjects,
+  });
+
+  final VoidCallback onCreateProject;
+  final VoidCallback onExploreProjects;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.48),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.rocket_launch_outlined,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Build with the community',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Give your next idea a team, a plan and a place to grow.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FilledButton.icon(
+                onPressed: onCreateProject,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Start a project'),
+              ),
+              TextButton.icon(
+                onPressed: onExploreProjects,
+                icon: const Icon(Icons.explore_outlined, size: 17),
+                label: const Text('Explore projects'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
