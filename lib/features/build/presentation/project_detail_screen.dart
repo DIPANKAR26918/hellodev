@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router/app_routes.dart';
 
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
@@ -124,6 +127,16 @@ class _ProjectDetailBody extends ConsumerWidget {
                     label: Text(role),
                   ),
               ],
+            ),
+          ],
+          if (project.seekingRoles.isNotEmpty || project.techStack.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => context.push(
+                '${AppRoutes.developerDirectoryPath}?projectId=${Uri.encodeComponent(project.id)}',
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: const Text('Find best-fit collaborators'),
             ),
           ],
           if (project.repositoryUrl != null || project.demoUrl != null) ...[

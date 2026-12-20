@@ -31,6 +31,30 @@ class DeveloperSession {
   final int participantCount;
   final DateTime createdAt;
 
+  DeveloperSession copyWith({
+    String? codeContent,
+    int? codeVersion,
+    String? status,
+    int? participantCount,
+  }) {
+    return DeveloperSession(
+      id: id,
+      hostId: hostId,
+      hostUsername: hostUsername,
+      hostDisplayName: hostDisplayName,
+      hostAvatarUrl: hostAvatarUrl,
+      title: title,
+      description: description,
+      sessionKind: sessionKind,
+      programmingLanguage: programmingLanguage,
+      status: status ?? this.status,
+      codeContent: codeContent ?? this.codeContent,
+      codeVersion: codeVersion ?? this.codeVersion,
+      participantCount: participantCount ?? this.participantCount,
+      createdAt: createdAt,
+    );
+  }
+
   bool get isPairProgramming => sessionKind == 'pair_programming';
   bool get isLive => status == 'live';
 
