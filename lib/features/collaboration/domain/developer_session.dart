@@ -14,6 +14,9 @@ class DeveloperSession {
     required this.codeVersion,
     required this.participantCount,
     required this.createdAt,
+    this.topic = 'General',
+    this.vscodeLiveShareUrl,
+    this.participants = const [],
   });
 
   final String id;
@@ -30,12 +33,17 @@ class DeveloperSession {
   final int codeVersion;
   final int participantCount;
   final DateTime createdAt;
+  final String topic;
+  final String? vscodeLiveShareUrl;
+  final List<DeveloperSessionParticipant> participants;
 
   DeveloperSession copyWith({
     String? codeContent,
     int? codeVersion,
     String? status,
     int? participantCount,
+    String? vscodeLiveShareUrl,
+    List<DeveloperSessionParticipant>? participants,
   }) {
     return DeveloperSession(
       id: id,
@@ -52,6 +60,9 @@ class DeveloperSession {
       codeVersion: codeVersion ?? this.codeVersion,
       participantCount: participantCount ?? this.participantCount,
       createdAt: createdAt,
+      topic: topic,
+      vscodeLiveShareUrl: vscodeLiveShareUrl ?? this.vscodeLiveShareUrl,
+      participants: participants ?? this.participants,
     );
   }
 
@@ -84,6 +95,42 @@ class DeveloperSession {
       participantCount: participants.length,
       createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+      topic: row['topic'] as String? ?? 'General',
+      vscodeLiveShareUrl: row['vscode_live_share_url'] as String?,
+      participants: participants.map((item) => DeveloperSessionParticipant.fromMap(
+        Map<String, dynamic>.from(item as Map),
+      )).toList(growable: false),
+    );
+  }
+}
+
+
+class DeveloperSessionParticipant {
+  const DeveloperSessionParticipant({
+    required this.userId,
+    required this.displayName,
+    required this.username,
+    required this.avatarUrl,
+    required this.role,
+  });
+
+  final String userId;
+  final String displayName;
+  final String username;
+  final String? avatarUrl;
+  final String role;
+
+  factory DeveloperSessionParticipant.fromMap(Map<String, dynamic> row) {
+    final rawProfile = row['profile'];
+    final profile = rawProfile is Map
+        ? Map<String, dynamic>.from(rawProfile)
+        : const <String, dynamic>{};
+    return DeveloperSessionParticipant(
+      userId: row['user_id'] as String? ?? '',
+      displayName: profile['display_name'] as String? ?? 'Developer',
+      username: profile['username'] as String? ?? 'developer',
+      avatarUrl: profile['avatar_url'] as String?,
+      role: row['role'] as String? ?? 'participant',
     );
   }
 }
