@@ -491,6 +491,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                   const SizedBox(height: 9),
                   _LiveRoomMediaBar(
                     session: session,
+                    canManageLiveShare:
+                        session.hostId == repository.currentUserId,
                     onOpenVideo: () => _openVideoRoom(session),
                     onShowQr: () => _showVideoRoomQr(session),
                     onEditLiveShare: () => _editLiveShareLink(session),
@@ -624,6 +626,7 @@ class _DeveloperAvatar extends StatelessWidget {
 class _LiveRoomMediaBar extends StatelessWidget {
   const _LiveRoomMediaBar({
     required this.session,
+    required this.canManageLiveShare,
     required this.onOpenVideo,
     required this.onShowQr,
     required this.onEditLiveShare,
@@ -631,6 +634,7 @@ class _LiveRoomMediaBar extends StatelessWidget {
   });
 
   final DeveloperSession session;
+  final bool canManageLiveShare;
   final VoidCallback onOpenVideo;
   final VoidCallback onShowQr;
   final VoidCallback onEditLiveShare;
@@ -706,17 +710,32 @@ class _LiveRoomMediaBar extends StatelessWidget {
                 ),
               ),
               TextButton.icon(
-                onPressed: hasLiveShare ? onOpenLiveShare : onEditLiveShare,
-                icon: const Icon(Icons.terminal_rounded, size: 16),
+                onPressed: hasLiveShare
+                    ? onOpenLiveShare
+                    : canManageLiveShare
+                        ? onEditLiveShare
+                        : null,
+                icon: Icon(
+                  hasLiveShare
+                      ? Icons.terminal_rounded
+                      : canManageLiveShare
+                          ? Icons.add_link_rounded
+                          : Icons.hourglass_empty_rounded,
+                  size: 16,
+                ),
                 label: Text(
-                  hasLiveShare ? 'Open VS Code' : 'Connect VS Code',
+                  hasLiveShare
+                      ? 'Open VS Code'
+                      : canManageLiveShare
+                          ? 'Connect VS Code'
+                          : 'Waiting for host',
                 ),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
               ),
-              if (hasLiveShare)
+              if (hasLiveShare && canManageLiveShare)
                 IconButton(
                   tooltip: 'Edit VS Code link',
                   visualDensity: VisualDensity.compact,
