@@ -111,11 +111,6 @@ class AppShell extends StatelessWidget {
                         onPressed: () => context.go(AppRoutes.liveStudioPath),
                         icon: const Icon(Icons.sensors_outlined),
                       ),
-                      IconButton(
-                        tooltip: 'Create',
-                        onPressed: () => context.go(AppRoutes.create),
-                        icon: const Icon(Icons.add_box_outlined),
-                      ),
                       const SizedBox(width: 12),
                     ],
                   ],
