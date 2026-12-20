@@ -32,6 +32,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Timer? _saveTimer;
   Stream<List<Map<String, dynamic>>>? _sessionStream;
   Stream<List<Map<String, dynamic>>>? _messagesStream;
+  CollaborationRepository? _roomRepository;
+  bool _joinAttempted = false;
   bool _joining = false;
   bool _joined = false;
   bool _sending = false;
@@ -43,11 +45,18 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   @override
   void initState() {
     super.initState();
+    _roomRepository = ref.read(collaborationRepositoryProvider);
     _joinRoom();
   }
 
   @override
   void dispose() {
+    if (_joinAttempted) {
+      final repository = _roomRepository;
+      if (repository != null) {
+        unawaited(repository.leaveSession(widget.sessionId).catchError((_) {}));
+      }
+    }
     _saveTimer?.cancel();
     _codeController.dispose();
     _messageController.dispose();
@@ -56,10 +65,11 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   }
 
   Future<void> _joinRoom() async {
-    final repository = ref.read(collaborationRepositoryProvider);
+    final repository = _roomRepository;
     if (repository == null) return;
     setState(() => _joining = true);
     try {
+      _joinAttempted = true;
       await repository.joinSession(widget.sessionId);
       await ref.read(developerSessionProvider(widget.sessionId).future);
       if (!mounted) return;
