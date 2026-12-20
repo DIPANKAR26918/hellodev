@@ -6,10 +6,12 @@ import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_flow_screens.dart';
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/build/presentation/build_hub_screen.dart';
+import '../../features/collaboration/presentation/coding_room_screen.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
 import '../../features/create/presentation/creator_video_editor_screen.dart';
+import '../../features/developers/presentation/developer_directory_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/github/presentation/github_integration_screen.dart';
@@ -159,6 +161,13 @@ GoRouter buildAppRouter({
         builder: (context, state) => const UpdatePasswordScreen(),
       ),
       GoRoute(
+        path: AppRoutes.codingSession,
+        name: 'coding-session',
+        builder: (context, state) => CodingRoomScreen(
+          sessionId: state.pathParameters['sessionId']!,
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.safetyCenter,
         name: 'safety-center',
         builder: (context, state) => PopScope<Object?>(
@@ -208,6 +217,13 @@ GoRouter buildAppRouter({
                 name: 'explore',
                 builder: (context, state) => BuildHubScreen(initialTab: state.uri.queryParameters['tab']),
                 routes: [
+                  GoRoute(
+                    path: AppRoutes.developerDirectory,
+                    name: 'developer-directory',
+                    builder: (context, state) => DeveloperDirectoryScreen(
+                      projectId: state.uri.queryParameters['projectId'],
+                    ),
+                  ),
                   GoRoute(
                     path: AppRoutes.topicDiscovery,
                     name: 'topic-discovery',

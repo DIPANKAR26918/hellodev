@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../../social/presentation/social_widgets.dart';
@@ -168,6 +169,23 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           ],
                         ],
                       ),
+                      if (profile.isVerified) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.verified_rounded, size: 16, color: colors.primary),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Verified developer',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (profile.bio.trim().isNotEmpty) ...[
                         const SizedBox(height: 9),
                         Text(
@@ -218,6 +236,15 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(2, 12, 2, 0),
+                sliver: SliverToBoxAdapter(
+                  child: DeveloperPortfolioSection(
+                    userId: profile.id,
+                    isOwner: true,
                   ),
                 ),
               ),

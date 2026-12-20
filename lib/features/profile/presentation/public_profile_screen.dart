@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 import '../application/profile_providers.dart';
@@ -127,6 +128,23 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
+                    if (profile.isVerified) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_rounded, size: 15, color: colors.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Verified developer',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (profile.isPrivate) ...[
                       const SizedBox(height: 5),
                       Row(
@@ -215,6 +233,13 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                     onTap: () => _openLink(profile.websiteUrl!),
                   ),
               ],
+            ),
+          ],
+          if (canViewContent) ...[
+            const SizedBox(height: 18),
+            DeveloperPortfolioSection(
+              userId: profile.id,
+              isOwner: isOwnProfile,
             ),
           ],
           const SizedBox(height: 20),

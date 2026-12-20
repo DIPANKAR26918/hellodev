@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../collaboration/presentation/developer_sessions_tab.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
@@ -39,7 +40,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 5,
+          length: 6,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -78,6 +79,11 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Find developers',
+                      onPressed: () => context.push(AppRoutes.developerDirectoryPath),
+                      icon: Icon(Icons.person_search_rounded, color: colors.primary),
                     ),
                     PopupMenuButton<String>(
                       tooltip: 'Create builder activity',
@@ -147,6 +153,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     Tab(text: 'Missions'),
                     Tab(text: 'People'),
                     Tab(text: 'Ranks'),
+                    Tab(text: 'Sessions'),
                   ],
                 ),
               ),
@@ -158,6 +165,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     _MissionsTab(onRefresh: _refreshAll),
                     const _PeopleTab(),
                     const _LeaderboardTab(),
+                    const DeveloperSessionsTab(),
                   ],
                 ),
               ),
@@ -174,6 +182,7 @@ int _initialTabIndex(String? tab) => switch (tab) {
   'missions' => 2,
   'people' => 3,
   'ranks' => 4,
+  'sessions' => 5,
   _ => 0,
 };
 

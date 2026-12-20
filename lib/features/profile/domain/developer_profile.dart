@@ -10,6 +10,9 @@ class DeveloperProfile {
     required this.techStack,
     required this.isPrivate,
     this.followStatus = 'none',
+    this.collaborationRoles = const [],
+    this.availabilityStatus = 'open',
+    this.isVerified = false,
   });
 
   final String id;
@@ -22,6 +25,9 @@ class DeveloperProfile {
   final List<String> techStack;
   final bool isPrivate;
   final String followStatus;
+  final List<String> collaborationRoles;
+  final String availabilityStatus;
+  final bool isVerified;
 
   bool get isFollowing => followStatus == 'accepted';
   bool get hasPendingFollowRequest => followStatus == 'pending';
@@ -40,6 +46,11 @@ class DeveloperProfile {
           .toList(growable: false),
       isPrivate: map['is_private'] as bool? ?? false,
       followStatus: map['follow_status'] as String? ?? 'none',
+      collaborationRoles: (map['collaboration_roles'] as List<dynamic>? ?? const [])
+          .map((item) => item.toString())
+          .toList(growable: false),
+      availabilityStatus: map['availability_status'] as String? ?? 'open',
+      isVerified: map['is_verified'] as bool? ?? false,
     );
   }
 }

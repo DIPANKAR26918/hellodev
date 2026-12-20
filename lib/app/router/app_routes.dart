@@ -13,6 +13,9 @@ abstract final class AppRoutes {
   static const safetyCenter = '/safety';
   static const editProfile = '/profile/edit';
   static const githubIntegration = '/profile/github';
+  static const developerDirectory = 'developers';
+  static const developerDirectoryPath = '/explore/developers';
+  static const codingSession = '/coding-session/:sessionId';
   static const publicProfile = 'user/:profileId';
   static const storyViewer = 'story/:storyId';
   static const notifications = '/notifications';
@@ -21,6 +24,7 @@ abstract final class AppRoutes {
 
   static String storyViewerPath(String storyId) => '/story/$storyId';
   static String publicProfilePath(String profileId) => '/profile/user/$profileId';
+  static String codingSessionPath(String sessionId) => '/coding-session/$sessionId';
   static String conversationPath(String conversationId) =>
       '/inbox/conversation/$conversationId';
   static String creatorStudioPath() => '/create/studio';
