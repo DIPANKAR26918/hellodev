@@ -9,13 +9,14 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/router/app_routes.dart';
+import '../../firebase_options.dart';
 
 const _notificationChannel = MethodChannel('io.hellodev.app/push_notifications');
 
 @pragma('vm:entry-point')
 Future<void> hellodevPushBackgroundHandler(RemoteMessage message) async {
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (error) {
     debugPrint('HelloDev background push initialization failed: $error');
   }
