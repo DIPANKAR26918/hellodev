@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../application/developer_platform_providers.dart';
-import '../data/developer_platform_repository.dart';
 import '../domain/developer_platform.dart';
 
 class DeveloperRankSection extends ConsumerWidget {
@@ -526,8 +527,8 @@ class _RankEmblemPainter extends CustomPainter {
       final angle = (i * 3.141592653589793 / 6) - 1.5707963267948966;
       final radius = (i.isEven ? 31.0 : 26.0) * unit;
       final point = Offset(
-        center.dx + radius * _cos(angle),
-        center.dy + radius * _sin(angle),
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
       );
       if (i == 0) {
         outer.moveTo(point.dx, point.dy);
@@ -608,20 +609,6 @@ class _RankEmblemPainter extends CustomPainter {
         ..close();
       canvas.drawPath(secondRibbon, Paint()..color = primary);
     }
-  }
-
-  double _cos(double value) => value == 0 ? 1 : _trig(value, true);
-  double _sin(double value) => _trig(value, false);
-
-  double _trig(double value, bool cosine) {
-    // Dart's dart:math helpers are supplied through a small deterministic
-    // approximation to keep the emblem painter self-contained.
-    final x = value;
-    final x2 = x * x;
-    if (cosine) {
-      return 1 - x2 / 2 + x2 * x2 / 24 - x2 * x2 * x2 / 720;
-    }
-    return x - x * x2 / 6 + x * x2 * x2 / 120 - x * x2 * x2 * x2 / 5040;
   }
 
   @override
