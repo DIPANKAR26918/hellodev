@@ -212,3 +212,35 @@ class LiveRoomCredentials {
     );
   }
 }
+
+
+class LiveBroadcastCredentials {
+  const LiveBroadcastCredentials({
+    required this.egressId,
+    required this.playbackUrl,
+    required this.broadcastStatus,
+    required this.alreadyRunning,
+  });
+
+  final String egressId;
+  final String playbackUrl;
+  final String broadcastStatus;
+  final bool alreadyRunning;
+
+  factory LiveBroadcastCredentials.fromMap(Map<String, dynamic> map) {
+    final egressId = map['egressId'] as String? ?? '';
+    final playbackUrl = map['playbackUrl'] as String? ?? '';
+    final broadcastStatus = map['broadcastStatus'] as String? ?? 'offline';
+    if (egressId.isEmpty || playbackUrl.isEmpty) {
+      throw const FormatException(
+        'The live broadcast did not return valid playback credentials.',
+      );
+    }
+    return LiveBroadcastCredentials(
+      egressId: egressId,
+      playbackUrl: playbackUrl,
+      broadcastStatus: broadcastStatus,
+      alreadyRunning: map['alreadyRunning'] == true,
+    );
+  }
+}

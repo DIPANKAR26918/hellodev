@@ -133,7 +133,7 @@ class CollaborationRepository {
 
 
   Future<bool> toggleSessionMessageLike(String messageId) async {
-    final result = await _client.rpc(
+    final result = await _client.rpc<Map<String, dynamic>>(
       'toggle_developer_session_message_like',
       params: {'p_message_id': messageId},
     );
@@ -145,7 +145,7 @@ class CollaborationRepository {
     String messageId,
     bool pinned,
   ) async {
-    await _client.rpc(
+    await _client.rpc<dynamic>(
       'set_developer_session_message_pinned',
       params: {
         'p_message_id': messageId,

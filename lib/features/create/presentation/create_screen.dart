@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/media/video_duration_reader.dart';
-
 import '../../../app/router/app_routes.dart';
+import '../../../core/media/video_duration_reader.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/creator_tools_providers.dart';
