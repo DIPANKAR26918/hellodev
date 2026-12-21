@@ -82,7 +82,7 @@ class SocialCaptionCue {
   }
 }
 
-enum SocialPostFormat { post, reel }
+enum SocialPostFormat { post, reel, video }
 
 class SocialMediaItem {
   const SocialMediaItem({
@@ -189,8 +189,23 @@ class SocialPost {
   final List<String> topicSlugs;
   final bool commentsEnabled;
 
-  bool get isVideo =>
-      media.any((item) => item.mediaType == SocialMediaType.video);
+  SocialMediaItem? get primaryVideo {
+    for (final item in media) {
+      if (item.mediaType == SocialMediaType.video) return item;
+    }
+    return null;
+  }
+
+  bool get isVideo => primaryVideo != null;
+
+  bool get isLongVideo =>
+      format == SocialPostFormat.video ||
+      (primaryVideo?.durationSeconds ?? 0) >= 120;
+
+  bool get isShortReel =>
+      format == SocialPostFormat.reel &&
+      isVideo &&
+      (primaryVideo?.durationSeconds ?? 0) < 120;
 }
 
 class SocialStory {
