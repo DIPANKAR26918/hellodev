@@ -173,8 +173,24 @@ create policy "Authors or hosts can delete session messages"
     )
   );
 
--- The job reads its server key from Vault at execution time. No API key is embedded in SQL.
-create extension if not exists pg_cron;
+-- Supabase Cron is already enabled on the linked production project.
+-- Re-running CREATE EXTENSION pg_cron can re-fire Supabase's extension
+-- privilege hook and fail when the existing cron grants have dependants.
+-- Verify the managed extension instead of trying to install it again.
+do $require_existing_cron$
+begin
+  if not exists (
+    select 1
+    from pg_catalog.pg_extension
+    where extname = 'pg_cron'
+  ) or to_regclass('cron.job') is null then
+    raise exception
+      'Supabase Cron (pg_cron) must be enabled before applying the HelloDev daily problem scheduler.';
+  end if;
+end;
+$require_existing_cron$;
+
+-- pg_net is available but not yet installed in the linked production project.
 create extension if not exists pg_net;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
