@@ -48,7 +48,6 @@ class DeveloperRankSection extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox.shrink(),
             ],
           ),
           const SizedBox(height: 15),
@@ -178,20 +177,12 @@ class DeveloperRankSection extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'Connected platforms',
+                'Previously linked public profiles',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: () => _connectProfiles(
-                  context,
-                  ref,
-                  existingAccounts: connectedAccounts,
-                ),
-                child: const Text('Manage'),
-              ),
             ],
           ),
           Text(
