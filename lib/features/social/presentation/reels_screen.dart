@@ -43,6 +43,46 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     super.dispose();
   }
 
+  List<_ReelFeedEntry> _buildFeedEntries(List<SocialPost> posts) {
+    final adUnitId = _nativeReelAdUnitId;
+    if (adUnitId.isEmpty || !_supportsNativeReelAds) {
+      return posts.map(_ReelFeedEntry.content).toList(growable: false);
+    }
+
+    final entries = <_ReelFeedEntry>[];
+    var organicSinceAd = 0;
+    var nextAdAfter = 12;
+    for (final post in posts) {
+      entries.add(_ReelFeedEntry.content(post));
+      organicSinceAd++;
+      if (organicSinceAd >= nextAdAfter) {
+        entries.add(_ReelFeedEntry.ad(entries.where((entry) => entry.isAd).length));
+        organicSinceAd = 0;
+        // Vary spacing modestly so ad breaks do not feel mechanical.
+        nextAdAfter = 12 + (post.id.hashCode.abs() % 4);
+      }
+    }
+    return entries;
+  }
+
+  bool get _supportsNativeReelAds =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  String get _nativeReelAdUnitId {
+    const configured = String.fromEnvironment(
+      'HELLODEV_REEL_NATIVE_AD_UNIT_ID',
+    );
+    if (configured.isNotEmpty) return configured;
+    if (kDebugMode && _supportsNativeReelAds) {
+      return defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ca-app-pub-3940256099942544/3986624511'
+          : 'ca-app-pub-3940256099942544/2247696110';
+    }
+    return '';
+  }
+
   Future<void> _loadMoreReels() async {
     if (_isLoadingMore || !_hasMoreReels) return;
     final repository = ref.read(socialRepositoryProvider);
@@ -71,10 +111,14 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     }
   }
 
-  void _handlePageChanged(int index, List<SocialPost> items) {
+  void _handlePageChanged(int index, List<_ReelFeedEntry> items) {
     setState(() => _activeIndex = index);
-    if (index + 1 < items.length) {
-      unawaited(_prefetchNextReel(items[index + 1]));
+    final nextContent = items.skip(index + 1).firstWhere(
+      (entry) => !entry.isAd,
+      orElse: () => const _ReelFeedEntry.ad(-1),
+    );
+    if (nextContent.post != null) {
+      unawaited(_prefetchNextReel(nextContent.post!));
     }
     if (index >= items.length - 4) {
       unawaited(_loadMoreReels());
@@ -126,7 +170,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           final selectedPost = widget.initialPost;
           final items = <SocialPost>[
             if (selectedPost != null &&
-                selectedPost.format == SocialPostFormat.reel)
+                (selectedPost.format == SocialPostFormat.reel ||
+                    selectedPost.format == SocialPostFormat.video))
               selectedPost,
             ...firstPage.where((post) => post.id != selectedPost?.id),
             ..._additionalReels.where((post) => post.id != selectedPost?.id),
@@ -134,21 +179,26 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           if (items.isEmpty) {
             return _ReelsEmptyState(
               title: 'Your next build could be the first reel.',
-              description: 'Share a short demo or build walkthrough.',
+              description: 'Share a short demo or a longer technical walkthrough.',
               action: () => context.go(AppRoutes.create),
-              actionLabel: 'Create a reel',
+              actionLabel: 'Create a video',
             );
           }
+          final entries = _buildFeedEntries(items);
 
           if (_pageController == null) {
             final targetPostId = widget.initialPostId ?? selectedPost?.id;
             final initialIndex = targetPostId == null
                 ? -1
-                : items.indexWhere((post) => post.id == targetPostId);
+                : entries.indexWhere((entry) => entry.post?.id == targetPostId);
             _activeIndex = initialIndex < 0 ? 0 : initialIndex;
             _pageController = PageController(initialPage: _activeIndex);
-            if (_activeIndex + 1 < items.length) {
-              unawaited(_prefetchNextReel(items[_activeIndex + 1]));
+            final nextContent = entries.skip(_activeIndex + 1).firstWhere(
+              (entry) => !entry.isAd,
+              orElse: () => const _ReelFeedEntry.ad(-1),
+            );
+            if (nextContent.post != null) {
+              unawaited(_prefetchNextReel(nextContent.post!));
             }
           }
 
@@ -159,14 +209,24 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                 controller: _pageController,
                 allowImplicitScrolling: true,
                 scrollDirection: Axis.vertical,
-                itemCount: items.length,
-                onPageChanged: (index) => _handlePageChanged(index, items),
-                itemBuilder: (context, index) => _ReelPage(
-                  key: ValueKey(items[index].id),
-                  post: items[index],
-                  active: index == _activeIndex,
-                  preload: index == _activeIndex + 1,
-                ),
+                itemCount: entries.length,
+                onPageChanged: (index) => _handlePageChanged(index, entries),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  if (entry.isAd) {
+                    return _ReelFeedAdPage(
+                      key: ValueKey('reel-native-ad-${entry.adSlot}'),
+                      adUnitId: _nativeReelAdUnitId,
+                    );
+                  }
+                  final post = entry.post!;
+                  return _ReelPage(
+                    key: ValueKey(post.id),
+                    post: post,
+                    active: index == _activeIndex,
+                    preload: index == _activeIndex + 1,
+                  );
+                },
               ),
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 8,
@@ -235,6 +295,145 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   }
 }
 
+class _ReelFeedEntry {
+  const _ReelFeedEntry.content(this.post)
+      : adSlot = null;
+
+  const _ReelFeedEntry.ad(this.adSlot)
+      : post = null;
+
+  final SocialPost? post;
+  final int? adSlot;
+
+  bool get isAd => post == null;
+}
+
+class _ReelFeedAdPage extends StatefulWidget {
+  const _ReelFeedAdPage({
+    required this.adUnitId,
+    super.key,
+  });
+
+  final String adUnitId;
+
+  @override
+  State<_ReelFeedAdPage> createState() => _ReelFeedAdPageState();
+}
+
+class _ReelFeedAdPageState extends State<_ReelFeedAdPage> {
+  NativeAd? _ad;
+  bool _loaded = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAd();
+  }
+
+  void _loadAd() {
+    final ad = NativeAd(
+      adUnitId: widget.adUnitId,
+      request: const AdRequest(),
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.medium,
+        cornerRadius: 16,
+      ),
+      listener: NativeAdListener(
+        onAdLoaded: (ad) {
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() {
+            _ad = ad as NativeAd;
+            _loaded = true;
+          });
+        },
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+          if (mounted) setState(() => _failed = true);
+        },
+      ),
+    );
+    _ad = ad;
+    ad.load();
+  }
+
+  @override
+  void dispose() {
+    _ad?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF080A10),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 64, 18, 28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.campaign_outlined, color: Colors.white70, size: 16),
+                  SizedBox(width: 6),
+                  Text(
+                    'Sponsored',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .4,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (_loaded && _ad != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 320,
+                    minHeight: 320,
+                    maxWidth: 400,
+                    maxHeight: 400,
+                  ),
+                  child: AdWidget(ad: _ad!),
+                )
+              else if (!_failed)
+                const SizedBox(
+                  height: 320,
+                  child: Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+                )
+              else
+                const SizedBox(
+                  height: 320,
+                  child: Center(
+                    child: Text(
+                      'This sponsored placement is unavailable right now.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
+              const Text(
+                'Your next developer video is one swipe away.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReelPage extends ConsumerStatefulWidget {
   const _ReelPage({
     required this.post,
@@ -262,7 +461,18 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   bool _warmingActiveReel = false;
   bool _timelineVisible = true;
   Timer? _timelineTimer;
+  Timer? _contentProgressTimer;
   int _controllerGeneration = 0;
+  bool _adOverlayVisible = false;
+  bool _imaRequestStarted = false;
+  bool _imaContentCompleteSent = false;
+  AdsLoader? _adsLoader;
+  AdsManager? _adsManager;
+  static const _longVideoMidrollTag = String.fromEnvironment(
+    'HELLODEV_LONG_VIDEO_MIDROLL_VMAP_URL',
+  );
+  final ContentProgressProvider _contentProgressProvider =
+      ContentProgressProvider();
   String? _playbackError;
   bool _muted = true;
   bool _liked = false;
@@ -276,6 +486,125 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   bool _captionsEnabled = true;
 
   bool get _shouldPrepare => widget.active || widget.preload;
+
+  bool get _supportsMidrollAds =>
+      !kIsWeb &&
+      widget.post.isLongVideo &&
+      _longVideoMidrollTag.trim().isNotEmpty &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  late final AdDisplayContainer _adDisplayContainer = AdDisplayContainer(
+    onContainerAdded: _onAdContainerAdded,
+  );
+
+  void _onAdContainerAdded(AdDisplayContainer container) {
+    if (!_supportsMidrollAds || _adsLoader != null || !mounted) return;
+    final loader = AdsLoader(
+      container: container,
+      onAdsLoaded: (data) {
+        if (!mounted) {
+          data.manager.destroy();
+          return;
+        }
+        final manager = data.manager;
+        _adsManager = manager;
+        manager.setAdsManagerDelegate(
+          AdsManagerDelegate(
+            onAdEvent: (event) {
+              switch (event.type) {
+                case AdEventType.loaded:
+                  manager.start();
+                case AdEventType.contentPauseRequested:
+                  _pauseContentForAd();
+                case AdEventType.contentResumeRequested:
+                  unawaited(_resumeContentAfterAd());
+                case AdEventType.allAdsCompleted:
+                  _contentProgressTimer?.cancel();
+                  manager.destroy();
+                  if (identical(_adsManager, manager)) _adsManager = null;
+                case AdEventType.clicked:
+                case AdEventType.complete:
+                case _:
+                  break;
+              }
+            },
+            onAdErrorEvent: (event) {
+              debugPrint('HelloDev mid-roll ad failed: ${event.error.message}');
+              unawaited(_resumeContentAfterAd());
+            },
+          ),
+        );
+        manager.init(
+          settings: AdsRenderingSettings(enablePreloading: true),
+        );
+      },
+      onAdsLoadError: (data) {
+        debugPrint('HelloDev mid-roll request failed: ${data.error.message}');
+        unawaited(_resumeContentAfterAd());
+      },
+    );
+    _adsLoader = loader;
+    unawaited(
+      loader.requestAds(
+        AdsRequest(
+          adTagUrl: _longVideoMidrollTag,
+          contentProgressProvider: _contentProgressProvider,
+        ),
+      ),
+    );
+  }
+
+  void _pauseContentForAd() {
+    _contentProgressTimer?.cancel();
+    _contentProgressTimer = null;
+    _controller?.pause();
+    if (mounted) setState(() => _adOverlayVisible = true);
+  }
+
+  Future<void> _resumeContentAfterAd() async {
+    if (!mounted) return;
+    setState(() => _adOverlayVisible = false);
+    final controller = _controller;
+    if (controller == null || !_ready || !widget.active || _userPaused) return;
+    await controller.play();
+    _startContentProgressUpdates();
+  }
+
+  void _startContentProgressUpdates() {
+    if (!_supportsMidrollAds ||
+        _adsManager == null ||
+        !widget.active ||
+        _adOverlayVisible) {
+      return;
+    }
+    _contentProgressTimer?.cancel();
+    _contentProgressTimer = Timer.periodic(
+      const Duration(milliseconds: 200),
+      (timer) async {
+        final controller = _controller;
+        if (!mounted ||
+            controller == null ||
+            !controller.value.isInitialized ||
+            !controller.value.isPlaying ||
+            _adOverlayVisible) {
+          return;
+        }
+        await _contentProgressProvider.setProgress(
+          progress: controller.value.position,
+          duration: controller.value.duration,
+        );
+      },
+    );
+  }
+
+  void _requestMidrollsWhenVideoIsReady() {
+    if (!_supportsMidrollAds || _imaRequestStarted || !mounted) return;
+    _imaRequestStarted = true;
+    // The IMA SDK does not accept requests until its display container is
+    // attached to the native view hierarchy. The overlay remains mounted.
+    setState(() {});
+  }
 
   SocialMediaItem? get _video {
     for (final media in widget.post.media) {
@@ -355,6 +684,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         _initialize();
       }
     } else {
+      _contentProgressTimer?.cancel();
+      _contentProgressTimer = null;
       _releaseController();
     }
     _syncPlayback();
@@ -425,6 +756,12 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     final playerValue = _controller?.value;
     if (playerValue == null) return;
     final positionMs = playerValue.position.inMilliseconds;
+    if (playerValue.isCompleted &&
+        _supportsMidrollAds &&
+        !_imaContentCompleteSent) {
+      _imaContentCompleteSent = true;
+      _adsLoader?.contentComplete();
+    }
     String? nextCaption;
     for (final cue
         in _captionsEnabled
@@ -508,7 +845,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
           await controller.dispose();
           return;
         }
-        await controller.setLooping(true);
+        await controller.setLooping(!widget.post.isLongVideo);
         await controller.setVolume(_muted ? 0 : 1);
         if (!_isCurrentController(controller, generation)) {
           await controller.dispose();
@@ -522,6 +859,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         });
         _syncPlayback();
         _showTimelineBriefly();
+        _requestMidrollsWhenVideoIsReady();
+        _startContentProgressUpdates();
         return;
       } catch (error) {
         final isCurrent = _isCurrentController(controller, generation);
@@ -570,6 +909,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     _controller = null;
     _controllerGeneration++;
     _timelineTimer?.cancel();
+    _contentProgressTimer?.cancel();
+    _contentProgressTimer = null;
     _warmingActiveReel = false;
     _ready = false;
     _initializing = false;
@@ -592,12 +933,19 @@ class _ReelPageState extends ConsumerState<_ReelPage>
         !_warmingActiveReel;
     final command = shouldPlay ? controller.play() : controller.pause();
     unawaited(command.catchError((Object _) {}));
+    if (shouldPlay) {
+      _startContentProgressUpdates();
+    } else {
+      _contentProgressTimer?.cancel();
+      _contentProgressTimer = null;
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timelineTimer?.cancel();
+    _contentProgressTimer?.cancel();
     final controller = _controller;
     _controller = null;
     _controllerGeneration++;
@@ -744,6 +1092,57 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                     ),
                   )
                 : const SizedBox.shrink(),
+          ),
+        if (_supportsMidrollAds && _ready)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_adOverlayVisible,
+              child: Opacity(
+                opacity: _adOverlayVisible ? 1 : 0,
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: _adDisplayContainer,
+                ),
+              ),
+            ),
+          ),
+        if (widget.post.isLongVideo)
+          Positioned(
+            left: 14,
+            top: MediaQuery.paddingOf(context).top + 62,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.58),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                'LONG VIDEO',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  letterSpacing: .7,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+        if (_adOverlayVisible)
+          const Positioned(
+            left: 0,
+            right: 0,
+            top: 12,
+            child: SafeArea(
+              child: Center(
+                child: Text(
+                  'Sponsored',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           ),
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -981,6 +1380,10 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     final wasPlaying = controller.value.isPlaying;
     _userPaused = wasPlaying;
     _timelineTimer?.cancel();
+    if (wasPlaying) {
+      _contentProgressTimer?.cancel();
+      _contentProgressTimer = null;
+    }
     _timelineVisible = true;
     _syncPlayback();
     if (mounted) setState(() {});
