@@ -77,7 +77,10 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     final room = _room;
     if (room != null) {
       room.removeListener(_onRoomChanged);
-      unawaited(room.disconnect());
+      unawaited(() async {
+        await room.disconnect();
+        await room.dispose();
+      }());
     }
     final repository = _repository;
     if (repository != null) {
@@ -102,6 +105,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _connectionError = null;
     });
 
+    Room? pendingRoom;
+    EventsListener<RoomEvent>? pendingEvents;
     try {
       final session = await ref.read(
         developerSessionProvider(widget.sessionId).future,
@@ -120,6 +125,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           dynacast: true,
         ),
       );
+      pendingRoom = room;
       final events = room.createListener()
         ..on<RoomDisconnectedEvent>((event) {
           if (!mounted) return;
@@ -135,10 +141,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           if (mounted) setState(() {});
         });
 
+      pendingEvents = events;
       await room.connect(credentials.serverUrl, credentials.token);
 
       _room = room;
       _roomEvents = events;
+      pendingRoom = null;
+      pendingEvents = null;
       room.addListener(_onRoomChanged);
       _activeSession = session;
       _sessionStartedAt = session.createdAt;
@@ -181,6 +190,12 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         });
       });
     } catch (error) {
+      await pendingEvents?.dispose();
+      final failedRoom = pendingRoom;
+      if (failedRoom != null) {
+        await failedRoom.disconnect();
+        await failedRoom.dispose();
+      }
       if (!mounted) return;
       setState(() {
         _joining = false;
