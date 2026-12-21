@@ -62,6 +62,6 @@ void main() {
     await _pumpReady(tester);
 
     expect(find.text('Your next build could be the first reel.'), findsOneWidget);
-    expect(find.text('Create a reel'), findsOneWidget);
+    expect(find.text('Create a video'), findsOneWidget);
   });
 }
