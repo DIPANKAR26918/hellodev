@@ -178,8 +178,6 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         setState(() {
           final started = _sessionStartedAt;
           if (started != null) _sessionElapsed = now.difference(started);
-          final sharingStarted = _screenShareStartedAt;
-          // The share timer is calculated on demand from the active interval.
         });
       });
     } catch (error) {
@@ -749,7 +747,7 @@ class _LiveVideoStage extends StatelessWidget {
 
   List<_LiveVideoTile> _videoTiles() {
     final participants = <Participant>[
-      if (room.localParticipant case final local?) local,
+      if (room.localParticipant != null) room.localParticipant!,
       ...room.remoteParticipants.values,
     ];
     final tracks = <_LiveVideoTile>[];
@@ -993,8 +991,7 @@ class _HostBroadcastControls extends StatelessWidget {
                 formatDuration(screenShareDuration),
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w900,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                    ),
               ),
           ],
         ),
