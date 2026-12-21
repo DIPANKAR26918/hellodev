@@ -171,3 +171,33 @@ class DeveloperSessionMessage {
     );
   }
 }
+
+
+class LiveRoomCredentials {
+  const LiveRoomCredentials({
+    required this.serverUrl,
+    required this.token,
+    required this.identity,
+    required this.isHost,
+  });
+
+  final String serverUrl;
+  final String token;
+  final String identity;
+  final bool isHost;
+
+  factory LiveRoomCredentials.fromMap(Map<String, dynamic> map) {
+    final serverUrl = map['serverUrl'] as String? ?? '';
+    final token = map['token'] as String? ?? '';
+    final identity = map['identity'] as String? ?? '';
+    if (serverUrl.isEmpty || token.isEmpty || identity.isEmpty) {
+      throw const FormatException('The live room did not return valid connection credentials.');
+    }
+    return LiveRoomCredentials(
+      serverUrl: serverUrl,
+      token: token,
+      identity: identity,
+      isHost: map['isHost'] == true,
+    );
+  }
+}
