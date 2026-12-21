@@ -1383,7 +1383,7 @@ class _RoomChatState extends State<_RoomChat> {
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
-                              "Pinned · \${pinnedMessage['body'] ?? ''}",
+                              "Pinned · ${pinnedMessage['body'] ?? ''}",
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -1462,7 +1462,7 @@ class _RoomChatState extends State<_RoomChat> {
                                         ),
                                         if (createdAt != null)
                                           Text(
-                                            '\${createdAt.hour.toString().padLeft(2, '0')}:\${createdAt.minute.toString().padLeft(2, '0')}',
+                                            '${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}',
                                             style: theme.textTheme.labelSmall?.copyWith(
                                               color: colors.onSurfaceVariant,
                                             ),

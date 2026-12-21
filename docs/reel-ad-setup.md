@@ -6,9 +6,9 @@ Ads are confined to the Reels surface. The feed inserts a native ad after 12–1
 
 Set the native ad unit at build time:
 
-\`\`\`powershell
+```powershell
 flutter build apk --release --dart-define=HELLODEV_REEL_NATIVE_AD_UNIT_ID=ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx
-\`\`\`
+```
 
 Use Google's test unit IDs only during development. Create production placements in the AdMob account that owns the app. The feed has a debug test fallback; release builds do not show a fake production unit.
 
@@ -18,9 +18,9 @@ Videos shorter than 120 seconds are stored as reels. Videos of 120 seconds or lo
 
 Configure a VMAP ad tag with mid-roll cue points from the ad provider:
 
-\`\`\`powershell
+```powershell
 flutter build apk --release --dart-define=HELLODEV_LONG_VIDEO_MIDROLL_VMAP_URL=https://your-ad-provider.example/vmap-tag
-\`\`\`
+```
 
 Use a VMAP tag that spaces breaks conservatively (for example, first break no earlier than 3 minutes and subsequent breaks at least 6 minutes apart). The IMA SDK uses those cue points; HelloDev pauses the content while the ad plays and resumes it afterwards. Without a configured tag, no long-video mid-rolls are requested.
 

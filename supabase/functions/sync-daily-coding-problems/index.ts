@@ -66,7 +66,7 @@ Deno.serve(async (request) => {
       },
     );
     if (!response.ok) {
-      throw new Error(\`Codeforces API returned HTTP \${response.status}.\`);
+      throw new Error(`Codeforces API returned HTTP ${response.status}.`);
     }
 
     const payload = await response.json();
@@ -82,7 +82,7 @@ Deno.serve(async (request) => {
     for (const statistic of statistics) {
       if (statistic.contestId == null || !statistic.index) continue;
       solvedByProblem.set(
-        \`\${statistic.contestId}-\${statistic.index}\`,
+        `${statistic.contestId}-${statistic.index}`,
         Math.max(0, Number(statistic.solvedCount ?? 0)),
       );
     }
@@ -105,12 +105,12 @@ Deno.serve(async (request) => {
     const maxSolved = Math.max(
       1,
       ...candidates.map((problem) =>
-        solvedByProblem.get(\`\${problem.contestId}-\${problem.index}\`) ?? 0
+        solvedByProblem.get(`${problem.contestId}-${problem.index}`) ?? 0
       ),
     );
 
     const scored = candidates.map((problem) => {
-      const key = \`\${problem.contestId}-\${problem.index}\`;
+      const key = `${problem.contestId}-${problem.index}`;
       const solvedCount = solvedByProblem.get(key) ?? 0;
       const recency = 1 - Math.min(
         1,
@@ -151,10 +151,10 @@ Deno.serve(async (request) => {
     const problemDate = new Date().toISOString().slice(0, 10);
     const rows = selected.map(({ problem, solvedCount, score }, sourceOrder) => ({
       source: "codeforces",
-      source_problem_id: \`\${problem.contestId}-\${problem.index}\`,
+      source_problem_id: `${problem.contestId}-${problem.index}`,
       problem_date: problemDate,
       name: problem.name!.trim().slice(0, 240),
-      source_url: \`https://codeforces.com/contest/\${problem.contestId}/problem/\${encodeURIComponent(problem.index!)}\`,
+      source_url: `https://codeforces.com/contest/${problem.contestId}/problem/${encodeURIComponent(problem.index!)}`,
       rating: problem.rating ?? null,
       tags: (problem.tags ?? []).slice(0, 30),
       solved_count: solvedCount,

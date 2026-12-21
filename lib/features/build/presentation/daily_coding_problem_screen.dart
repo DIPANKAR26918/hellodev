@@ -191,8 +191,8 @@ class _DailyProblemCard extends StatelessWidget {
               children: [
                 _ProblemMetaChip(label: problem.difficultyLabel),
                 if (problem.rating != null)
-                  _ProblemMetaChip(label: 'Rating \${problem.rating}'),
-                _ProblemMetaChip(label: '\${problem.solvedCount} accepted'),
+                  _ProblemMetaChip(label: 'Rating ${problem.rating}'),
+                _ProblemMetaChip(label: '${problem.solvedCount} accepted'),
               ],
             ),
             if (problem.tags.isNotEmpty) ...[
@@ -235,7 +235,7 @@ class _DailyProblemCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              "Today's pick from \${problem.sourceLabel}. Official statement and verdict remain with the source.",
+              "Today's pick from ${problem.sourceLabel}. Official statement and verdict remain with the source.",
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.35,
@@ -384,7 +384,7 @@ class _DailyProblemWorkspaceScreenState
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
             Text(
-              "TODAY'S HOT PROBLEM FROM \${problem.sourceLabel.toUpperCase()}",
+              "TODAY'S HOT PROBLEM FROM ${problem.sourceLabel.toUpperCase()}",
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colors.primary,
                 letterSpacing: 0.65,
@@ -406,7 +406,7 @@ class _DailyProblemWorkspaceScreenState
               children: [
                 _ProblemMetaChip(label: problem.difficultyLabel),
                 if (problem.rating != null)
-                  _ProblemMetaChip(label: 'Rating \${problem.rating}'),
+                  _ProblemMetaChip(label: 'Rating ${problem.rating}'),
                 ...problem.tags.take(5).map((tag) => _ProblemMetaChip(label: tag)),
               ],
             ),

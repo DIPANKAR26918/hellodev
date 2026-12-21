@@ -4,7 +4,7 @@ HelloDev's daily problem feed is server-synchronised. It does not depend on a us
 
 ## First source: Codeforces
 
-The Edge Function calls the official \`problemset.problems\` API once per run. It uses contest recency, public solved-count statistics, rating and tag diversity to select a small daily set. It stores only the problem name, contest/index, rating, tags, solved count and canonical source URL. It does not copy problem statements, editorials or test data.
+The Edge Function calls the official `problemset.problems` API once per run. It uses contest recency, public solved-count statistics, rating and tag diversity to select a small daily set. It stores only the problem name, contest/index, rating, tags, solved count and canonical source URL. It does not copy problem statements, editorials or test data.
 
 The app's editor saves a private draft in HelloDev. The original problem statement, code submission, compilation and official verdict remain on Codeforces. HelloDev does not claim to run a competitive-programming judge.
 
@@ -12,28 +12,28 @@ LeetCode is not included in this automatic crawler: its Terms of Service prohibi
 
 ## Deploy after merging the PR
 
-\`\`\`powershell
+```powershell
 supabase db push --project-ref uokgzvzlzzcgvlpfogki
 supabase functions deploy sync-daily-coding-problems --project-ref uokgzvzlzzcgvlpfogki
-\`\`\`
+```
 
-The Edge Function verifies the server-only key and uses Supabase's \`SUPABASE_SERVICE_ROLE_KEY\`. Neither key is shipped in Flutter.
+The Edge Function verifies the server-only key and uses Supabase's `SUPABASE_SERVICE_ROLE_KEY`. Neither key is shipped in Flutter.
 
 ## One-time Vault setup
 
-The migration installs \`pg_net\` and schedules the sync daily at 00:05 UTC (05:35 India time). Store the project's **legacy service_role JWT key** in Vault once:
+The migration installs `pg_net` and schedules the sync daily at 00:05 UTC (05:35 India time). Store the project's **legacy service_role JWT key** in Vault once:
 
-\`\`\`sql
+```sql
 select vault.create_secret(
   '<your legacy service_role key>',
   'hellodev_daily_problem_sync_key',
   'HelloDev daily coding problem scheduler'
 );
-\`\`\`
+```
 
-Find it in Supabase Dashboard → Project Settings → API Keys → Legacy API Keys → \`service_role\`. Do not paste it into GitHub, Flutter, an issue, or a chat. If you rotate the key, update the Vault secret with the same name.
+Find it in Supabase Dashboard → Project Settings → API Keys → Legacy API Keys → `service_role`. Do not paste it into GitHub, Flutter, an issue, or a chat. If you rotate the key, update the Vault secret with the same name.
 
-The cron job sends the key in the \`apikey\` header and a second server-only verification header. If the Vault entry is missing, the job skips safely rather than making an unauthenticated request.
+The cron job sends the key in the `apikey` header and a second server-only verification header. If the Vault entry is missing, the job skips safely rather than making an unauthenticated request.
 
 ## Commercial attribution
 
