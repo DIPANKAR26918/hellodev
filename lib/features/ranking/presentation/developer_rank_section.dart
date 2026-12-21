@@ -237,19 +237,19 @@ class DeveloperRankSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          _CodingWebsiteRow(
+          const _CodingWebsiteRow(
             label: 'LeetCode',
             description: 'Practice data structures and algorithms',
             mark: 'LC',
             url: 'https://leetcode.com/',
           ),
-          _CodingWebsiteRow(
+          const _CodingWebsiteRow(
             label: 'Codeforces',
             description: 'Competitive programming and contests',
             mark: 'CF',
             url: 'https://codeforces.com/',
           ),
-          _CodingWebsiteRow(
+          const _CodingWebsiteRow(
             label: 'Stack Overflow',
             description: 'Ask questions and share technical answers',
             mark: 'SO',
