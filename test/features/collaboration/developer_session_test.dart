@@ -62,7 +62,7 @@ void main() {
     expect(changed.title, session.title);
     expect(changed.hostId, session.hostId);
   });
-  test('parses Live Studio topics, Live Share links and developer identities', () {
+  test('parses Live Studio topics and developer identities', () {
     final session = DeveloperSession.fromMap({
       'id': 'session-2',
       'host_id': 'host-1',
@@ -76,8 +76,6 @@ void main() {
       'session_kind': 'pair_programming',
       'programming_language': 'Dart',
       'topic': 'Mobile development',
-      'vscode_live_share_url':
-          'https://prod.liveshare.vsengsaas.visualstudio.com/join/example',
       'status': 'live',
       'code_content': '',
       'code_version': 0,
@@ -105,14 +103,11 @@ void main() {
     });
 
     expect(session.topic, 'Mobile development');
-    expect(session.vscodeLiveShareUrl, contains('visualstudio.com'));
     expect(session.participantCount, 2);
     expect(session.participants.last.displayName, 'Guest Dev');
     expect(session.participants.last.avatarUrl, 'https://example.com/guest.png');
 
-    final cleared = session.copyWith(clearVsCodeLiveShareUrl: true);
-    expect(cleared.vscodeLiveShareUrl, isNull);
-    expect(cleared.topic, session.topic);
+    expect(session.topic, 'Mobile development');
   });
 
 }
