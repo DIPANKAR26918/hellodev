@@ -19,13 +19,25 @@ type CodeforcesProblemStatistic = {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-function safeEquals(left: string, right: string): boolean {
-  if (left.length !== right.length) return false;
-  let mismatch = 0;
-  for (let index = 0; index < left.length; index++) {
-    mismatch |= left.charCodeAt(index) ^ right.charCodeAt(index);
+// Supabase's Edge Gateway validates the JWT signature when verify_jwt=true.
+// After that platform check, inspect the verified JWT role so only the
+// server-side service_role can trigger this scheduled sync.
+function hasServiceRoleBearer(request: Request): boolean {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const match = /^Bearer\s+([A-Za-z0-9._~-]+)$/i.exec(authorization);
+  if (!match) return false;
+
+  const segments = match[1].split(".");
+  if (segments.length !== 3) return false;
+
+  try {
+    const base64 = segments[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const claims = JSON.parse(atob(padded));
+    return claims?.role === "service_role" && claims?.iss === "supabase";
+  } catch {
+    return false;
   }
-  return mismatch === 0;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -43,9 +55,10 @@ Deno.serve(async (request) => {
     return json({ error: "The server-side Supabase service key is not configured." }, 503);
   }
 
-  const suppliedKey = request.headers.get("x-hellodev-sync-key") ?? "";
-  if (!safeEquals(suppliedKey, serviceRoleKey)) {
-    return json({ error: "Not authorised to run the daily sync." }, 401);
+  // The gateway has already verified this JWT's signature. Restrict the
+  // endpoint to the service_role JWT; never trust an unsigned role claim alone.
+  if (!hasServiceRoleBearer(request)) {
+    return json({ error: "A verified service_role bearer token is required." }, 403);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
