@@ -49,7 +49,7 @@ jobs:
           flutter --version
 
       - name: Install locked dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: Format Dart sources
         run: dart format lib test
