@@ -14,6 +14,19 @@ alter table public.creator_drafts
   add constraint creator_drafts_format_allowed
   check (post_format in ('post', 'reel', 'video'));
 
+alter table public.creator_drafts
+  drop constraint if exists creator_drafts_video_media_check;
+alter table public.creator_drafts
+  add constraint creator_drafts_video_media_check
+  check (
+    post_format = 'post'
+    or (
+      jsonb_typeof(media) = 'array'
+      and jsonb_array_length(media) = 1
+      and media->0->>'media_type' = 'video'
+    )
+  );
+
 -- LiveKit publishes a room-composite HLS stream for mobile viewers. Web viewers
 -- keep the low-latency WebRTC path so desktop screen sharing stays responsive.
 alter table public.developer_sessions
