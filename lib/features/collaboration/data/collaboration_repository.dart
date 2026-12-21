@@ -172,6 +172,38 @@ class CollaborationRepository {
     );
   }
 
+  Future<LiveBroadcastCredentials> startLiveBroadcast({
+    required String sessionId,
+  }) async {
+    final response = await _client.functions.invoke(
+      'start-live-broadcast',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not start the live broadcast.');
+    }
+    if (response.data is! Map) {
+      throw const FormatException('The broadcast service returned an invalid response.');
+    }
+    return LiveBroadcastCredentials.fromMap(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  Future<void> stopLiveBroadcast({required String sessionId}) async {
+    final response = await _client.functions.invoke(
+      'stop-live-broadcast',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not stop the live broadcast.');
+    }
+  }
+
   Future<void> endSession(String sessionId) async {
     await _client
         .from('developer_sessions')
