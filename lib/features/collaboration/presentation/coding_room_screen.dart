@@ -27,6 +27,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   CollaborationRepository? _repository;
   Room? _room;
   EventsListener<RoomEvent>? _roomEvents;
+  StreamSubscription<List<Map<String, dynamic>>>? _sessionSubscription;
   Timer? _saveTimer;
   Timer? _clockTimer;
 
@@ -40,6 +41,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   bool _screenSharing = false;
   bool _screenPaused = false;
   bool _ending = false;
+  bool _sessionEnded = false;
 
   int _codeVersion = 0;
   String _syncLabel = 'Synced';
@@ -60,6 +62,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _repository?.currentUserId != null &&
       _repository?.currentUserId == _activeSession?.hostId;
 
+  bool get _canEditCode {
+    final session = _activeSession;
+    return session != null &&
+        session.isLive &&
+        (_isHost || session.isPairProgramming);
+  }
+
   DeveloperSession? _activeSession;
 
   @override
@@ -73,6 +82,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   void dispose() {
     _saveTimer?.cancel();
     _clockTimer?.cancel();
+    unawaited(_sessionSubscription?.cancel() ?? Future<void>.value());
     _roomEvents?.dispose();
     final room = _room;
     if (room != null) {
@@ -128,7 +138,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       pendingRoom = room;
       final events = room.createListener()
         ..on<RoomDisconnectedEvent>((event) {
-          if (!mounted) return;
+          if (!mounted || _sessionEnded) return;
           setState(() {
             _joined = false;
             _connectionError = 'The live connection was interrupted. Rejoin the room.';
@@ -149,6 +159,12 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       pendingRoom = null;
       pendingEvents = null;
       room.addListener(_onRoomChanged);
+      _sessionSubscription = repository.watchSession(widget.sessionId).listen(
+        _onSessionRows,
+        onError: (Object error, StackTrace stackTrace) {
+          // Keep the call alive during a transient realtime outage.
+        },
+      );
       _activeSession = session;
       _sessionStartedAt = session.createdAt;
       _sessionElapsed = DateTime.now().difference(session.createdAt);
@@ -222,6 +238,45 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     return message.isEmpty
         ? 'Could not join this live room. Check your connection and try again.'
         : message;
+  }
+
+  void _onSessionRows(List<Map<String, dynamic>> rows) {
+    if (!mounted || rows.isEmpty) return;
+    final row = rows.first;
+    if (row['status'] == 'ended') {
+      if (_sessionEnded) return;
+      _sessionEnded = true;
+      _saveTimer?.cancel();
+      _clockTimer?.cancel();
+      setState(() {
+        _joined = false;
+        _joining = false;
+        _connectionError = 'The host has ended this live session.';
+      });
+      final room = _room;
+      if (room != null) {
+        room.removeListener(_onRoomChanged);
+        unawaited(room.disconnect());
+      }
+      return;
+    }
+
+    final remoteCode = row['code_content'] as String? ?? '';
+    final remoteVersion = (row['code_version'] as num?)?.toInt() ?? _codeVersion;
+    if (!_hasLocalEdits && !_codeFocus.hasFocus) {
+      if (remoteCode != _codeController.text) {
+        _codeController.value = TextEditingValue(
+          text: remoteCode,
+          selection: TextSelection.collapsed(offset: remoteCode.length),
+        );
+      }
+      if (remoteVersion != _codeVersion) {
+        setState(() {
+          _codeVersion = remoteVersion;
+          _syncLabel = 'Synced';
+        });
+      }
+    }
   }
 
   void _onRoomChanged() {
@@ -350,7 +405,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   }
 
   void _scheduleCodeSave() {
-    if (!_isHost || _activeSession?.isLive != true) return;
+    if (!_canEditCode) return;
     _hasLocalEdits = true;
     setState(() => _syncLabel = 'Syncing…');
     _saveTimer?.cancel();
@@ -472,6 +527,9 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       await _room?.localParticipant?.setCameraEnabled(false);
       await _room?.localParticipant?.setMicrophoneEnabled(false);
       await repository.endSession(widget.sessionId);
+      _sessionEnded = true;
+      _clockTimer?.cancel();
+      await _room?.disconnect();
       ref.invalidate(developerSessionProvider(widget.sessionId));
       if (mounted) {
         _showMessage('Your live session has ended.');
@@ -540,6 +598,14 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         ),
         data: (session) {
           _activeSession ??= session;
+          if (_sessionEnded) {
+            return _RoomMessage(
+              title: 'This stream has ended',
+              message: 'The host has closed this Live Studio room.',
+              actionLabel: 'Back to Live Studio',
+              onAction: () => Navigator.of(context).maybePop(),
+            );
+          }
           if (!_joined) {
             return _RoomMessage(
               title: _joining ? 'Joining the live room…' : 'Could not join the stream',
@@ -711,7 +777,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                               session: session,
                               controller: _codeController,
                               focusNode: _codeFocus,
-                              isHost: isHost,
+                              canEdit: _canEditCode,
                               syncLabel: _syncLabel,
                               onChanged: (_) => _scheduleCodeSave(),
                               onSyncNow: _saveCode,
@@ -1292,7 +1358,7 @@ class _SharedCodeWorkspace extends StatelessWidget {
     required this.session,
     required this.controller,
     required this.focusNode,
-    required this.isHost,
+    required this.canEdit,
     required this.syncLabel,
     required this.onChanged,
     required this.onSyncNow,
@@ -1301,7 +1367,7 @@ class _SharedCodeWorkspace extends StatelessWidget {
   final DeveloperSession session;
   final TextEditingController controller;
   final FocusNode focusNode;
-  final bool isHost;
+  final bool canEdit;
   final String syncLabel;
   final ValueChanged<String> onChanged;
   final VoidCallback onSyncNow;
@@ -1339,7 +1405,7 @@ class _SharedCodeWorkspace extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isHost)
+              if (canEdit)
                 TextButton(
                   onPressed: onSyncNow,
                   child: const Text('Sync now'),
@@ -1351,7 +1417,7 @@ class _SharedCodeWorkspace extends StatelessWidget {
           child: TextField(
             controller: controller,
             focusNode: focusNode,
-            enabled: isHost && session.isLive,
+            enabled: canEdit && session.isLive,
             expands: true,
             minLines: null,
             maxLines: null,
@@ -1364,7 +1430,7 @@ class _SharedCodeWorkspace extends StatelessWidget {
               height: 1.45,
             ),
             decoration: InputDecoration(
-              hintText: isHost
+              hintText: canEdit
                   ? '// Share a code snippet or keep the working notes here…'
                   : 'The host has not shared code yet.',
               alignLabelWithHint: true,
