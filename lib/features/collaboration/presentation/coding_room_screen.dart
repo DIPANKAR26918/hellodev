@@ -329,21 +329,21 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   }
 
   Future<void> _toggleCamera() async {
-    final room = _room;
-    if (room?.localParticipant == null || !_isHost) return;
+    final participant = _room?.localParticipant;
+    if (participant == null || !_isHost) return;
     try {
-      await room.localParticipant!.setCameraEnabled(!_cameraEnabled);
+      await participant.setCameraEnabled(!_cameraEnabled);
       if (mounted) setState(() => _cameraEnabled = !_cameraEnabled);
-    } catch (error) {
+    } catch (_) {
       _showMessage('Could not change camera state. Check browser or device permission.');
     }
   }
 
   Future<void> _toggleMicrophone() async {
-    final room = _room;
-    if (room?.localParticipant == null || !_isHost) return;
+    final participant = _room?.localParticipant;
+    if (participant == null || !_isHost) return;
     try {
-      await room.localParticipant!.setMicrophoneEnabled(!_microphoneEnabled);
+      await participant.setMicrophoneEnabled(!_microphoneEnabled);
       if (mounted) setState(() => _microphoneEnabled = !_microphoneEnabled);
     } catch (_) {
       _showMessage('Could not change microphone state. Check browser or device permission.');
@@ -351,12 +351,12 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   }
 
   Future<void> _toggleScreenShare() async {
-    final room = _room;
-    if (room?.localParticipant == null || !_isHost || !_isDesktopWeb) return;
+    final participant = _room?.localParticipant;
+    if (participant == null || !_isHost || !_isDesktopWeb) return;
 
     if (_screenSharing) {
       try {
-        await room.localParticipant!.setScreenShareEnabled(false);
+        await participant.setScreenShareEnabled(false);
         _finishScreenShareInterval();
         if (mounted) {
           setState(() {
@@ -373,7 +373,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     try {
       // The browser's native picker asks the user to choose a monitor,
       // application window or tab. HelloDev never reads the screen silently.
-      await room.localParticipant!.setScreenShareEnabled(true);
+      await participant.setScreenShareEnabled(true);
       if (mounted) {
         setState(() {
           _screenSharing = true;
@@ -381,7 +381,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           _screenShareStartedAt = DateTime.now();
         });
       }
-    } catch (error) {
+    } catch (_) {
       _showMessage(
         'Screen sharing was not started. Choose a screen in the browser permission window and allow capture.',
       );
@@ -389,10 +389,10 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   }
 
   Future<void> _stopScreenShare() async {
-    final room = _room;
-    if (room?.localParticipant == null || !_screenSharing) return;
+    final participant = _room?.localParticipant;
+    if (participant == null || !_screenSharing) return;
     try {
-      await room.localParticipant!.setScreenShareEnabled(false);
+      await participant.setScreenShareEnabled(false);
     } catch (_) {
       // Continue clearing the local state; the browser may already have stopped it.
     }
@@ -856,7 +856,6 @@ class _LiveVideoStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final tracks = _videoTiles();
     final screenTracks = tracks.where((track) => track.isScreen).toList();
