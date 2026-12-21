@@ -152,10 +152,10 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'help' || 'questions' => 1,
+  'help' || 'questions' || 'community' => 1,
   'missions' || 'problems' => 2,
   'people' => 3,
-  'ranks' || 'community' => 4,
+  'ranks' => 4,
   _ => 0,
 };
 
