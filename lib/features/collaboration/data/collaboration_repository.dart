@@ -42,6 +42,13 @@ class CollaborationRepository {
         .eq('id', sessionId);
   }
 
+  Stream<List<Map<String, dynamic>>> watchParticipants(String sessionId) {
+    return _client
+        .from('developer_session_participants')
+        .stream(primaryKey: ['session_id', 'user_id'])
+        .eq('session_id', sessionId);
+  }
+
   Stream<List<DeveloperSessionParticipant>> watchSessionParticipants(
     String sessionId,
   ) {
