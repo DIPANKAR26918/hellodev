@@ -53,8 +53,26 @@ Deno.serve(async (request) => {
   });
 
   try {
-    // Codeforces permits at most one API call every two seconds.
-    // problemset.problems returns both problem metadata and public solved counts.
+    // Share the database-backed global rate limiter with profile-stat syncs.
+    const { data: reservedAtValue, error: slotError } = await admin.rpc(
+      "reserve_developer_platform_api_slot",
+      {
+        p_provider: "codeforces",
+        p_interval_milliseconds: 2200,
+      },
+    );
+    if (slotError) {
+      throw new Error("Could not reserve a Codeforces API request slot.");
+    }
+    const reservedAt = Date.parse(String(reservedAtValue));
+    if (!Number.isFinite(reservedAt)) {
+      throw new Error("The Codeforces API request slot was invalid.");
+    }
+    await new Promise<void>((resolve) =>
+      setTimeout(resolve, Math.max(0, reservedAt - Date.now()))
+    );
+
+    // One response contains the full public problem metadata and solved counts.
     const response = await fetch(
       "https://codeforces.com/api/problemset.problems?lang=en",
       {

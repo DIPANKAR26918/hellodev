@@ -54,7 +54,8 @@ class CollaborationRepository {
         .from('developer_session_messages')
         .stream(primaryKey: ['id'])
         .eq('session_id', sessionId)
-        .order('created_at');
+        .order('created_at', ascending: false)
+        .limit(200);
   }
 
   Future<String> createSession({

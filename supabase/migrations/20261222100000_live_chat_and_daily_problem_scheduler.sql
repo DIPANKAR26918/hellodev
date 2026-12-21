@@ -149,6 +149,7 @@ create policy "Authors or hosts can delete session messages"
   );
 
 -- The job reads its server key from Vault at execution time. No API key is embedded in SQL.
+create extension if not exists pg_cron;
 create extension if not exists pg_net;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;

@@ -1401,7 +1401,7 @@ class _RoomChatState extends State<_RoomChat> {
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
-                        final message = messages[messages.length - 1 - index];
+                        final message = messages[index];
                         final messageId = message['id'] as String? ?? '';
                         final body = message['body'] as String? ?? '';
                         final senderId = message['sender_id'] as String? ?? '';
