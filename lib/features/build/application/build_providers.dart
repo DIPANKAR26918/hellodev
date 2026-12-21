@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../data/build_repository.dart';
 import '../domain/build_models.dart';
+import '../domain/daily_coding_problem.dart';
 
 final buildRepositoryProvider = Provider<BuildRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
@@ -64,3 +65,10 @@ final builderLeaderboardProvider =
       if (repository == null) return const [];
       return repository.fetchLeaderboard();
     });
+
+final dailyCodingProblemsProvider =
+    FutureProvider<List<DailyCodingProblem>>((ref) async {
+  final repository = ref.watch(buildRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchDailyCodingProblems();
+});

@@ -29,6 +29,7 @@ class SocialRepository {
     String? authorId,
     String? format,
     bool popular = false,
+    bool includeLongVideos = false,
     int limit = 30,
     int offset = 0,
   }) async {
@@ -46,7 +47,7 @@ class SocialRepository {
     if (limit <= 0 || offset < 0) {
       throw ArgumentError('Feed limit must be positive and offset non-negative.');
     }
-    final queryLimit = format == 'reel'
+    final queryLimit = format == 'reel' || includeLongVideos
         ? limit
         : (limit * 3 > 100 ? 100 : limit * 3);
     const selectColumns =
@@ -63,7 +64,19 @@ class SocialRepository {
     final authors = followingOnly ? followedIds : const <String>[];
     final List<Map<String, dynamic>> rows;
 
-    if (authorId != null && format != null) {
+    if (includeLongVideos) {
+      // The Reels surface intentionally mixes short vertical reels and
+      // long-form videos; each post keeps its own declared format.
+      rows = await _client
+          .from('posts')
+          .select(selectColumns)
+          .inFilter('post_format', ['reel', 'video'])
+          .neq('author_id', userId)
+          .order(popular ? 'likes_count' : 'created_at', ascending: false)
+          .order('created_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + queryLimit - 1);
+    } else if (authorId != null && format != null) {
       rows = await _client
           .from('posts')
           .select(selectColumns)
@@ -279,9 +292,11 @@ class SocialRepository {
           authorUsername: author['username'] as String? ?? 'developer',
           authorDisplayName: author['display_name'] as String? ?? 'Developer',
           authorAvatarUrl: author['avatar_url'] as String?,
-          format: row['post_format'] == 'reel'
-              ? SocialPostFormat.reel
-              : SocialPostFormat.post,
+          format: switch (row['post_format']) {
+            'reel' => SocialPostFormat.reel,
+            'video' => SocialPostFormat.video,
+            _ => SocialPostFormat.post,
+          },
           postType: row['post_type'] as String? ?? 'project_showcase',
           title: row['title'] as String?,
           caption: row['body'] as String? ?? '',
@@ -522,6 +537,7 @@ class SocialRepository {
     return fetchPosts(
       format: 'reel',
       popular: popular,
+      includeLongVideos: true,
       limit: limit,
       offset: offset,
     );
@@ -705,12 +721,13 @@ class SocialRepository {
         const <List<SocialCaptionCue>>[],
     String visibility = 'public',
     XFile? coverFile,
+    List<double?> mediaDurationsSeconds = const <double?>[],
   }) async {
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in before publishing.');
     }
-    if (format != 'post' && format != 'reel') {
+    if (format != 'post' && format != 'reel' && format != 'video') {
       throw ArgumentError.value(format, 'format');
     }
     if (caption.trim().isEmpty) {
@@ -723,7 +740,8 @@ class SocialRepository {
         topicSlugs.toSet().length != topicSlugs.length) {
       throw ArgumentError('Choose up to five unique topics.');
     }
-    if (coverFile != null && (format != 'reel' || _isVideo(coverFile))) {
+    if (coverFile != null &&
+        ((format != 'reel' && format != 'video') || _isVideo(coverFile))) {
       throw ArgumentError(
         'A custom cover is only supported for Reels and must be an image.',
       );
@@ -736,9 +754,9 @@ class SocialRepository {
         'A post can contain at most $maxPostMedia media items.',
       );
     }
-    if (format == 'reel' &&
+    if ((format == 'reel' || format == 'video') &&
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
-      throw ArgumentError('A reel must contain one video.');
+      throw ArgumentError('A Reel or long video must contain one video file.');
     }
     _validateCaptionTracks(
       format: format,
@@ -753,7 +771,7 @@ class SocialRepository {
       for (var i = 0; i < mediaFiles.length; i++) {
         final path = await _uploadMedia(
           mediaFiles[i],
-          folder: format == 'reel' ? 'reels' : 'posts',
+          folder: format == 'post' ? 'posts' : 'reels',
           onProgress: (fileProgress) {
             final total = mediaFiles.isEmpty ? 1 : mediaFiles.length;
             onProgress((i + fileProgress) / total);
@@ -808,6 +826,9 @@ class SocialRepository {
                 'caption_tracks': i < captionTracks.length
                     ? captionTracks[i].map((cue) => cue.toJson()).toList()
                     : <Map<String, Object>>[],
+                'duration_seconds': i < mediaDurationsSeconds.length
+                    ? mediaDurationsSeconds[i]
+                    : null,
                 'sort_order': i,
               },
           ]);
@@ -1234,18 +1255,19 @@ class SocialRepository {
     String visibility = 'public',
     XFile? coverFile,
     DateTime? scheduledAt,
+    List<double?> mediaDurationsSeconds = const <double?>[],
     required void Function(double progress) onProgress,
   }) async {
     final userId = _userId;
     if (userId == null) {
       throw const AuthException('Sign in before saving a draft.');
     }
-    if (format != 'post' && format != 'reel') {
+    if (format != 'post' && format != 'reel' && format != 'video') {
       throw ArgumentError.value(format, 'format');
     }
-    if (format == 'reel' &&
+    if ((format == 'reel' || format == 'video') &&
         (mediaFiles.length != 1 || !_isVideo(mediaFiles.first))) {
-      throw ArgumentError('A Reel must contain exactly one video.');
+      throw ArgumentError('A Reel or long video must contain exactly one video.');
     }
     _validateCaptionTracks(
       format: format,
@@ -1258,8 +1280,9 @@ class SocialRepository {
     if (scheduledAt != null && caption.trim().isEmpty) {
       throw ArgumentError('Add a caption before scheduling this post.');
     }
-    if (coverFile != null && mediaFiles.isEmpty) {
-      throw ArgumentError('Choose the Reel video before adding a cover.');
+    if (coverFile != null &&
+        (mediaFiles.isEmpty || (format != 'reel' && format != 'video'))) {
+      throw ArgumentError('Choose a video before adding a cover.');
     }
     if (mediaFiles.length > maxPostMedia ||
         topicSlugs.length > 5 ||
@@ -1270,7 +1293,7 @@ class SocialRepository {
       throw ArgumentError.value(visibility, 'visibility');
     }
     if (coverFile != null && _isVideo(coverFile)) {
-      throw ArgumentError('A Reel cover must be an image.');
+      throw ArgumentError('A video cover must be an image.');
     }
 
     final storedPaths = <String>[];
@@ -1296,6 +1319,9 @@ class SocialRepository {
           'caption_tracks': index < captionTracks.length
               ? captionTracks[index].map((cue) => cue.toJson()).toList()
               : <Map<String, Object>>[],
+          'duration_seconds': index < mediaDurationsSeconds.length
+              ? mediaDurationsSeconds[index]
+              : null,
         });
       }
 
@@ -1566,7 +1592,8 @@ class SocialRepository {
     for (var index = 0; index < captionTracks.length; index++) {
       final cues = captionTracks[index];
       if (cues.isEmpty) continue;
-      if (format != 'reel' || !_isVideo(mediaFiles[index])) {
+      if ((format != 'reel' && format != 'video') ||
+          !_isVideo(mediaFiles[index])) {
         throw ArgumentError('Timed subtitles are only supported on Reels.');
       }
       if (cues.length > 250) {

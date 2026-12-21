@@ -26,6 +26,20 @@ void main() {
     });
   });
 
+  test('parses contribution events for the rewards history', () {
+    final event = DeveloperContributionEvent.fromMap({
+      'id': 'event-1',
+      'event_type': 'accepted_solution',
+      'points': 25,
+      'created_at': '2026-12-21T10:00:00Z',
+    });
+
+    expect(event.title, 'Your solution was accepted');
+    expect(event.description, contains('accepted solution'));
+    expect(event.points, 25);
+    expect(event.createdAt.year, 2026);
+  });
+
   test('parses an external platform rank snapshot', () {
     final snapshot = DeveloperRankSnapshot.fromMap({
       'app_points': 120,

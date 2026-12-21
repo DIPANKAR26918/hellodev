@@ -56,61 +56,28 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('opens Builder Space from bottom navigation', (tester) async {
+  testWidgets('Builder Space exposes every core destination at the top level', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
     await _openDestination(tester, 'build');
 
-    expect(find.text('THE BUILDER SPACE'), findsOneWidget);
-    expect(find.text('Build together.'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('Projects'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).first,
-        matching: find.text('Community'),
-      ),
-      findsOneWidget,
-    );
+    final tabs = find.byType(TabBar).first;
+    for (final label in ['Projects', 'Questions', 'Challenges', 'Developers', 'Rankings']) {
+      expect(find.descendant(of: tabs, matching: find.text(label)), findsOneWidget);
+    }
+    expect(find.text('Community'), findsNothing);
+    expect(find.text('Grow together.'), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
 
-    await tester.tap(find.text('Community'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Challenges'));
+    await _pumpReady(tester);
+    expect(find.text('No active missions right now.'), findsOneWidget);
 
-    expect(find.text('Grow together.'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).last,
-        matching: find.text('Questions'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).last,
-        matching: find.text('Challenges'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).last,
-        matching: find.text('Developers'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TabBar).last,
-        matching: find.text('Rankings'),
-      ),
-      findsOneWidget,
-    );
+    await tester.tap(find.text('Rankings'));
+    await _pumpReady(tester);
+    expect(find.text('Your contribution journey starts here.'), findsOneWidget);
+    expect(find.text('contribution points'), findsOneWidget);
   });
 
   testWidgets('opens the dedicated Live Studio destination', (tester) async {

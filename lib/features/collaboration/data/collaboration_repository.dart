@@ -49,12 +49,37 @@ class CollaborationRepository {
         .eq('session_id', sessionId);
   }
 
+  Stream<List<DeveloperSessionParticipant>> watchSessionParticipants(
+    String sessionId,
+  ) {
+    return _client
+        .from('developer_session_participants')
+        .stream(primaryKey: ['session_id', 'user_id'])
+        .eq('session_id', sessionId)
+        .asyncMap((_) async {
+          final rows = await _client
+              .from('developer_session_participants')
+              .select(
+                'user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
+              )
+              .eq('session_id', sessionId);
+          return rows
+              .map(
+                (row) => DeveloperSessionParticipant.fromMap(
+                  Map<String, dynamic>.from(row),
+                ),
+              )
+              .toList(growable: false);
+        });
+  }
+
   Stream<List<Map<String, dynamic>>> watchMessages(String sessionId) {
     return _client
         .from('developer_session_messages')
         .stream(primaryKey: ['id'])
         .eq('session_id', sessionId)
-        .order('created_at');
+        .order('created_at', ascending: false)
+        .limit(200);
   }
 
   Future<String> createSession({
@@ -130,6 +155,43 @@ class CollaborationRepository {
     return version;
   }
 
+
+  Future<Set<String>> fetchMySessionMessageLikes(String sessionId) async {
+    final messageIds = await _client.rpc<List<dynamic>>(
+      'get_my_developer_session_message_likes',
+      params: {'p_session_id': sessionId},
+    );
+    return messageIds.map((id) => id.toString()).toSet();
+  }
+
+  Future<bool> toggleSessionMessageLike(String messageId) async {
+    final result = await _client.rpc<Map<String, dynamic>>(
+      'toggle_developer_session_message_like',
+      params: {'p_message_id': messageId},
+    );
+    return result['liked'] == true;
+  }
+
+  Future<void> setSessionMessagePinned(
+    String messageId,
+    bool pinned,
+  ) async {
+    await _client.rpc<dynamic>(
+      'set_developer_session_message_pinned',
+      params: {
+        'p_message_id': messageId,
+        'p_is_pinned': pinned,
+      },
+    );
+  }
+
+  Future<void> deleteSessionMessage(String messageId) async {
+    await _client
+        .from('developer_session_messages')
+        .delete()
+        .eq('id', messageId);
+  }
+
   Future<void> sendMessage({
     required String sessionId,
     required String body,
@@ -150,34 +212,57 @@ class CollaborationRepository {
   }
 
 
-  Future<void> updateVsCodeLiveShareUrl({
+  Future<LiveRoomCredentials> createLiveRoomCredentials({
     required String sessionId,
-    required String? url,
   }) async {
-    final trimmed = url?.trim() ?? '';
-    if (trimmed.isNotEmpty) {
-      final parsed = Uri.tryParse(trimmed);
-      if (parsed == null ||
-          parsed.scheme != 'https' ||
-          !(parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
-            parsed.host == 'insiders.liveshare.vsengsaas.visualstudio.com' ||
-            parsed.host.endsWith('.visualstudio.com'))) {
-        throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
-      }
+    final response = await _client.functions.invoke(
+      'livekit-room-token',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(
+        message ?? 'Live Studio could not connect. Check the LiveKit server setup.',
+      );
     }
-    final userId = currentUserId;
-    if (userId == null) {
-      throw StateError('Sign in as the session host to manage VS Code sharing.');
+    if (response.data is! Map) {
+      throw const FormatException('The live room returned an invalid response.');
     }
-    final updated = await _client
-        .from('developer_sessions')
-        .update({'vscode_live_share_url': trimmed.isEmpty ? null : trimmed})
-        .eq('id', sessionId)
-        .eq('host_id', userId)
-        .select('id')
-        .maybeSingle();
-    if (updated == null) {
-      throw StateError('Only the session host can manage the VS Code link.');
+    return LiveRoomCredentials.fromMap(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  Future<LiveBroadcastCredentials> startLiveBroadcast({
+    required String sessionId,
+  }) async {
+    final response = await _client.functions.invoke(
+      'start-live-broadcast',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not start the live broadcast.');
+    }
+    if (response.data is! Map) {
+      throw const FormatException('The broadcast service returned an invalid response.');
+    }
+    return LiveBroadcastCredentials.fromMap(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  Future<void> stopLiveBroadcast({required String sessionId}) async {
+    final response = await _client.functions.invoke(
+      'stop-live-broadcast',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not stop the live broadcast.');
     }
   }
 

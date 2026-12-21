@@ -21,3 +21,10 @@ final developerPlatformAccountsProvider =
   final repository = ref.watch(developerPlatformRepositoryProvider);
   return repository?.fetchMyAccounts() ?? const [];
 });
+
+
+final developerContributionEventsProvider =
+    FutureProvider<List<DeveloperContributionEvent>>((ref) async {
+  final repository = ref.watch(developerPlatformRepositoryProvider);
+  return repository?.fetchMyContributionEvents() ?? const [];
+});

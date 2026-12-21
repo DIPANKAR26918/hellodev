@@ -16,6 +16,8 @@ class DeveloperSession {
     required this.createdAt,
     this.topic = 'General',
     this.vscodeLiveShareUrl,
+    this.broadcastStatus = 'offline',
+    this.playbackUrl,
     this.participants = const [],
   });
 
@@ -35,6 +37,8 @@ class DeveloperSession {
   final DateTime createdAt;
   final String topic;
   final String? vscodeLiveShareUrl;
+  final String broadcastStatus;
+  final String? playbackUrl;
   final List<DeveloperSessionParticipant> participants;
 
   DeveloperSession copyWith({
@@ -44,6 +48,9 @@ class DeveloperSession {
     int? participantCount,
     String? vscodeLiveShareUrl,
     bool clearVsCodeLiveShareUrl = false,
+    String? broadcastStatus,
+    String? playbackUrl,
+    bool clearPlaybackUrl = false,
     List<DeveloperSessionParticipant>? participants,
   }) {
     return DeveloperSession(
@@ -65,6 +72,8 @@ class DeveloperSession {
       vscodeLiveShareUrl: clearVsCodeLiveShareUrl
           ? null
           : vscodeLiveShareUrl ?? this.vscodeLiveShareUrl,
+      broadcastStatus: broadcastStatus ?? this.broadcastStatus,
+      playbackUrl: clearPlaybackUrl ? null : playbackUrl ?? this.playbackUrl,
       participants: participants ?? this.participants,
     );
   }
@@ -100,6 +109,8 @@ class DeveloperSession {
           DateTime.fromMillisecondsSinceEpoch(0),
       topic: row['topic'] as String? ?? 'General',
       vscodeLiveShareUrl: row['vscode_live_share_url'] as String?,
+      broadcastStatus: row['broadcast_status'] as String? ?? 'offline',
+      playbackUrl: row['playback_url'] as String?,
       participants: participants.map((item) => DeveloperSessionParticipant.fromMap(
         Map<String, dynamic>.from(item as Map),
       )).toList(growable: false),
@@ -168,6 +179,68 @@ class DeveloperSessionMessage {
       body: row['body'] as String? ?? '',
       createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
+}
+
+
+class LiveRoomCredentials {
+  const LiveRoomCredentials({
+    required this.serverUrl,
+    required this.token,
+    required this.identity,
+    required this.isHost,
+  });
+
+  final String serverUrl;
+  final String token;
+  final String identity;
+  final bool isHost;
+
+  factory LiveRoomCredentials.fromMap(Map<String, dynamic> map) {
+    final serverUrl = map['serverUrl'] as String? ?? '';
+    final token = map['token'] as String? ?? '';
+    final identity = map['identity'] as String? ?? '';
+    if (serverUrl.isEmpty || token.isEmpty || identity.isEmpty) {
+      throw const FormatException('The live room did not return valid connection credentials.');
+    }
+    return LiveRoomCredentials(
+      serverUrl: serverUrl,
+      token: token,
+      identity: identity,
+      isHost: map['isHost'] == true,
+    );
+  }
+}
+
+
+class LiveBroadcastCredentials {
+  const LiveBroadcastCredentials({
+    required this.egressId,
+    required this.playbackUrl,
+    required this.broadcastStatus,
+    required this.alreadyRunning,
+  });
+
+  final String egressId;
+  final String playbackUrl;
+  final String broadcastStatus;
+  final bool alreadyRunning;
+
+  factory LiveBroadcastCredentials.fromMap(Map<String, dynamic> map) {
+    final egressId = map['egressId'] as String? ?? '';
+    final playbackUrl = map['playbackUrl'] as String? ?? '';
+    final broadcastStatus = map['broadcastStatus'] as String? ?? 'offline';
+    if (egressId.isEmpty || playbackUrl.isEmpty) {
+      throw const FormatException(
+        'The live broadcast did not return valid playback credentials.',
+      );
+    }
+    return LiveBroadcastCredentials(
+      egressId: egressId,
+      playbackUrl: playbackUrl,
+      broadcastStatus: broadcastStatus,
+      alreadyRunning: map['alreadyRunning'] == true,
     );
   }
 }

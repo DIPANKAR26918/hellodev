@@ -62,7 +62,7 @@ void main() {
     expect(changed.title, session.title);
     expect(changed.hostId, session.hostId);
   });
-  test('parses Live Studio topics, Live Share links and developer identities', () {
+  test('parses Live Studio topics and developer identities', () {
     final session = DeveloperSession.fromMap({
       'id': 'session-2',
       'host_id': 'host-1',
@@ -76,8 +76,6 @@ void main() {
       'session_kind': 'pair_programming',
       'programming_language': 'Dart',
       'topic': 'Mobile development',
-      'vscode_live_share_url':
-          'https://prod.liveshare.vsengsaas.visualstudio.com/join/example',
       'status': 'live',
       'code_content': '',
       'code_version': 0,
@@ -105,14 +103,61 @@ void main() {
     });
 
     expect(session.topic, 'Mobile development');
-    expect(session.vscodeLiveShareUrl, contains('visualstudio.com'));
     expect(session.participantCount, 2);
     expect(session.participants.last.displayName, 'Guest Dev');
     expect(session.participants.last.avatarUrl, 'https://example.com/guest.png');
 
-    final cleared = session.copyWith(clearVsCodeLiveShareUrl: true);
-    expect(cleared.vscodeLiveShareUrl, isNull);
-    expect(cleared.topic, session.topic);
+    expect(session.topic, 'Mobile development');
   });
 
+
+
+  test('parses secure LiveKit room credentials', () {
+    final credentials = LiveRoomCredentials.fromMap({
+      'serverUrl': 'wss://hello.livekit.cloud',
+      'token': 'signed-room-token',
+      'identity': 'user-device',
+      'isHost': true,
+    });
+
+    expect(credentials.serverUrl, 'wss://hello.livekit.cloud');
+    expect(credentials.token, 'signed-room-token');
+    expect(credentials.identity, 'user-device');
+    expect(credentials.isHost, isTrue);
+  });
+
+  test('rejects incomplete LiveKit room credentials', () {
+    expect(
+      () => LiveRoomCredentials.fromMap({
+        'serverUrl': 'wss://hello.livekit.cloud',
+        'token': '',
+        'identity': 'user-device',
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test('parses public live broadcast credentials', () {
+    final credentials = LiveBroadcastCredentials.fromMap({
+      'egressId': 'egress-123',
+      'playbackUrl': 'https://example.com/live/index.m3u8',
+      'broadcastStatus': 'live',
+      'alreadyRunning': true,
+    });
+
+    expect(credentials.egressId, 'egress-123');
+    expect(credentials.playbackUrl, 'https://example.com/live/index.m3u8');
+    expect(credentials.broadcastStatus, 'live');
+    expect(credentials.alreadyRunning, isTrue);
+  });
+
+  test('rejects incomplete live broadcast credentials', () {
+    expect(
+      () => LiveBroadcastCredentials.fromMap({
+        'egressId': '',
+        'playbackUrl': '',
+      }),
+      throwsFormatException,
+    );
+  });
 }

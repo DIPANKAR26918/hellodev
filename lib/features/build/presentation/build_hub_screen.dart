@@ -7,6 +7,7 @@ import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
+import 'daily_coding_problem_screen.dart';
 import 'help_request_detail_screen.dart';
 import 'mission_detail_screen.dart';
 import 'project_detail_screen.dart';
@@ -27,6 +28,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
     ref.invalidate(devMissionsProvider);
     ref.invalidate(builderReputationProvider);
     ref.invalidate(builderLeaderboardProvider);
+    ref.invalidate(dailyCodingProblemsProvider);
   }
 
   @override
@@ -39,7 +41,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 2,
+          length: 5,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -106,12 +108,15 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   labelColor: colors.primary,
                   unselectedLabelColor: colors.onSurfaceVariant,
                   labelStyle: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(text: 'Community'),
+                    Tab(text: 'Questions'),
+                    Tab(text: 'Challenges'),
+                    Tab(text: 'Developers'),
+                    Tab(text: 'Rankings'),
                   ],
                 ),
               ),
@@ -119,10 +124,10 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                 child: TabBarView(
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
-                    _CommunityHubTab(
-                      initialSection: widget.initialTab,
-                      onRefresh: _refreshAll,
-                    ),
+                    _HelpDeskTab(onRefresh: _refreshAll),
+                    _MissionsTab(onRefresh: _refreshAll),
+                    const _PeopleTab(),
+                    const _LeaderboardTab(),
                   ],
                 ),
               ),
@@ -149,215 +154,12 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'help' || 'questions' || 'missions' || 'problems' ||
-  'people' || 'ranks' || 'community' => 1,
+  'help' || 'questions' || 'community' => 1,
+  'missions' || 'problems' => 2,
+  'people' => 3,
+  'ranks' => 4,
   _ => 0,
 };
-
-int _communitySectionIndex(String? tab) => switch (tab) {
-  'missions' => 1,
-  'people' => 2,
-  'ranks' => 3,
-  _ => 0,
-};
-
-class _CommunityHubTab extends StatelessWidget {
-  const _CommunityHubTab({
-    required this.initialSection,
-    required this.onRefresh,
-  });
-
-  final String? initialSection;
-  final Future<void> Function() onRefresh;
-
-  Future<void> _askCommunity(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => const CreateHelpRequestSheet(),
-    );
-    await onRefresh();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DefaultTabController(
-      length: 4,
-      initialIndex: _communitySectionIndex(initialSection),
-      child: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: _ReputationSummary(),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 13, 18, 9),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Grow together.',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Get help, take on challenges and meet builders.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.tonalIcon(
-                  onPressed: () => _askCommunity(context),
-                  icon: const Icon(Icons.add_comment_outlined, size: 17),
-                  label: const Text('Ask'),
-                ),
-              ],
-            ),
-          ),
-          Material(
-            color: colors.surface,
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              dividerColor: colors.outlineVariant,
-              labelColor: colors.primary,
-              unselectedLabelColor: colors.onSurfaceVariant,
-              labelStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-              ),
-              tabs: const [
-                Tab(text: 'Questions'),
-                Tab(text: 'Challenges'),
-                Tab(text: 'Developers'),
-                Tab(text: 'Rankings'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _HelpDeskTab(onRefresh: onRefresh),
-                _MissionsTab(onRefresh: onRefresh),
-                const _PeopleTab(),
-                const _LeaderboardTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReputationSummary extends ConsumerWidget {
-  const _ReputationSummary();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    final reputation = ref.watch(builderReputationProvider);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-      child: reputation.when(
-        loading: () => const SizedBox(
-          height: 30,
-          child: Center(
-            child: LinearProgressIndicator(minHeight: 2),
-          ),
-        ),
-        error: (error, stackTrace) => Text(
-          'Your contributions will appear here.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        data: (value) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 20,
-              runSpacing: 11,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      value.points.toString(),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      'contribution points',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                _MiniStat(value: value.acceptedSolutions, label: 'Solutions'),
-                _MiniStat(value: value.projectsJoined, label: 'Builds joined'),
-                _MiniStat(value: value.missionsSubmitted, label: 'Missions'),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Divider(height: 1, color: colors.outlineVariant),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.value, required this.label});
-
-  final int value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          value.toString(),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: colors.onSurfaceVariant,
-            fontSize: 9.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class _ProjectsTab extends ConsumerWidget {
   const _ProjectsTab({required this.onRefresh});
@@ -526,41 +328,92 @@ class _HelpDeskTab extends ConsumerWidget {
 
   final Future<void> Function() onRefresh;
 
+  Future<void> _ask(BuildContext context, WidgetRef ref) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => const CreateHelpRequestSheet(),
+    );
+    ref.invalidate(helpRequestsProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final requests = ref.watch(helpRequestsProvider);
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: requests.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => _TabError(
-          message: 'Could not load community requests.',
-          onRetry: () => ref.invalidate(helpRequestsProvider),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Questions & help',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      'Debug together. Share a useful answer.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => _ask(context, ref),
+                icon: const Icon(Icons.add_comment_outlined, size: 17),
+                label: const Text('Ask'),
+              ),
+            ],
+          ),
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return _EmptyTab(
-              icon: Icons.bug_report_outlined,
-              title: 'Every developer gets stuck sometimes.',
-              message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
-              actionLabel: 'Ask the community',
-              onAction: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => const CreateHelpRequestSheet(),
-              ).then((_) => ref.invalidate(helpRequestsProvider)),
-            );
-          }
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _HelpCard(request: items[index]),
-          );
-        },
-      ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: requests.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _TabError(
+                message: 'Could not load community requests.',
+                onRetry: () => ref.invalidate(helpRequestsProvider),
+              ),
+              data: (items) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  children: [
+                    const DailyCodingProblemsSection(),
+                    const SizedBox(height: 18),
+                    if (items.isEmpty)
+                      const _EmptyTab(
+                        icon: Icons.bug_report_outlined,
+                        title: 'Every developer gets stuck sometimes.',
+                        message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
+                      )
+                    else
+                      ...items.map(
+                        (request) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _HelpCard(request: request),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -972,77 +825,208 @@ class _LeaderboardTab extends ConsumerWidget {
     final leaderboard = ref.watch(builderLeaderboardProvider);
     final colors = Theme.of(context).colorScheme;
 
-    return leaderboard.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stackTrace) => _TabError(
-        message: 'Could not load contribution rankings.',
-        onRetry: () => ref.invalidate(builderLeaderboardProvider),
-      ),
-      data: (items) {
-        if (items.isEmpty) {
-          return const _EmptyTab(
-            icon: Icons.military_tech_outlined,
-            title: 'Reputation is earned here.',
-            message: 'Accepted solutions, real project collaboration and mission submissions will build the community leaderboard.',
-          );
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          itemCount: items.length,
-          separatorBuilder: (_, index) =>
-              Divider(height: 1, color: colors.outlineVariant),
-          itemBuilder: (context, index) {
-            final person = items[index];
-            return ListTile(
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              leading: SizedBox(
-                width: 48,
-                child: Row(
-                  children: [
-                    Text(
-                      '#${index + 1}',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w900,
+    return Column(
+      children: [
+        const _BuilderRewardsSummary(),
+        Expanded(
+          child: leaderboard.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stackTrace) => _TabError(
+              message: 'Could not load contribution rankings.',
+              onRetry: () => ref.invalidate(builderLeaderboardProvider),
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return const _EmptyTab(
+                  icon: Icons.military_tech_outlined,
+                  title: 'Your contribution journey starts here.',
+                  message: 'Accepted solutions, real project collaboration and mission submissions build your reputation. Your ranking will appear as the community grows.',
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                itemCount: items.length,
+                separatorBuilder: (_, index) =>
+                    Divider(height: 1, color: colors.outlineVariant),
+                itemBuilder: (context, index) {
+                  final person = items[index];
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: SizedBox(
+                      width: 48,
+                      child: Row(
+                        children: [
+                          Text(
+                            '#${index + 1}',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          _SmallAvatar(
+                            name: person.displayName,
+                            imageUrl: person.avatarUrl,
+                            size: 31,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    _SmallAvatar(
-                      name: person.displayName,
-                      imageUrl: person.avatarUrl,
-                      size: 31,
+                    title: Text(
+                      person.displayName,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                  ],
+                    subtitle: Text(
+                      '@${person.username} · ${person.acceptedSolutions} accepted solutions',
+                    ),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          person.points.toString(),
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
+                        Text(
+                          'points',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: () => context.go(
+                      AppRoutes.publicProfilePath(person.userId),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BuilderRewardsSummary extends ConsumerWidget {
+  const _BuilderRewardsSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reputation = ref.watch(builderReputationProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+      child: reputation.when(
+        loading: () => const LinearProgressIndicator(minHeight: 2),
+        error: (error, stackTrace) => Row(
+          children: [
+            const Expanded(child: Text('Your contribution score is unavailable.')),
+            IconButton(
+              tooltip: 'Retry contribution score',
+              onPressed: () => ref.invalidate(builderReputationProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        data: (value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value.points.toString(),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
                 ),
-              ),
-              title: Text(
-                person.displayName,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Text(
-                '@${person.username} · ${person.acceptedSolutions} accepted solutions',
-              ),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    person.points.toString(),
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17,
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    'contribution points',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text('points',
-                      style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10)),
-                ],
-              ),
-              onTap: () => context.go(AppRoutes.publicProfilePath(person.userId)),
-            );
-          },
-        );
-      },
+                ),
+              ],
+            ),
+            const SizedBox(height: 11),
+            Row(
+              children: [
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.acceptedSolutions,
+                    label: 'Accepted solutions',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.projectsJoined,
+                    label: 'Projects joined',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.missionsSubmitted,
+                    label: 'Missions',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: colors.outlineVariant),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BuilderRewardMetric extends StatelessWidget {
+  const _BuilderRewardMetric({
+    required this.value,
+    required this.label,
+  });
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value.toString(),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

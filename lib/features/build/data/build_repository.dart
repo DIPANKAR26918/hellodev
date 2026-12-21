@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/build_models.dart';
+import '../domain/daily_coding_problem.dart';
 
 class BuildRepository {
   BuildRepository(this._client);
@@ -339,6 +340,71 @@ class BuildRepository {
     });
     return result.map((item) =>
       BuilderContributor.fromMap(Map<String, dynamic>.from(item as Map))).toList(growable: false);
+  }
+
+  Future<List<DailyCodingProblem>> fetchDailyCodingProblems({
+    DateTime? date,
+  }) async {
+    final day = (date ?? DateTime.now().toUtc()).toUtc();
+    final dayKey =
+        '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    final rows = await _client
+        .from('daily_coding_problems')
+        .select(
+          'id,source,source_problem_id,problem_date,name,source_url,rating,tags,solved_count,featured_score',
+        )
+        .eq('problem_date', dayKey)
+        .eq('is_active', true)
+        .order('featured_score', ascending: false)
+        .order('source_order')
+        .limit(20);
+    return rows
+        .map(DailyCodingProblem.fromMap)
+        .toList(growable: false);
+  }
+
+  Future<String?> fetchDailyProblemDraft(String problemId) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final row = await _client
+        .from('daily_problem_drafts')
+        .select('source_code')
+        .eq('problem_id', problemId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row?['source_code'] as String?;
+  }
+
+  Future<void> saveDailyProblemDraft({
+    required String problemId,
+    required String language,
+    required String sourceCode,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const AuthException('Sign in to save your coding draft.');
+    }
+    if (sourceCode.length > 200000) {
+      throw ArgumentError('Your draft is too large to save.');
+    }
+    await _client.from('daily_problem_drafts').upsert({
+      'problem_id': problemId,
+      'user_id': userId,
+      'language': language.trim(),
+      'source_code': sourceCode,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'problem_id,user_id');
+  }
+
+  Future<void> recordDailyProblemSourceClick(String problemId) async {
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const AuthException('Sign in before opening a coding problem.');
+    }
+    await _client.from('daily_problem_source_clicks').insert({
+      'problem_id': problemId,
+      'user_id': userId,
+    });
   }
 
   String? _nullableUrl(String? value) {
