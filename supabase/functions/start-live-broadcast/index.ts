@@ -106,7 +106,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "The live broadcast is already starting. Try again in a moment." }, 409);
     }
 
-    const { error: markStartingError } = await admin
+    const { data: startingRows, error: markStartingError } = await admin
       .from("developer_sessions")
       .update({
         broadcast_status: "starting",
@@ -115,10 +115,15 @@ Deno.serve(async (request: Request) => {
       })
       .eq("id", sessionId)
       .eq("host_id", authData.user.id)
-      .eq("status", "live");
+      .eq("status", "live")
+      .eq("broadcast_status", session.broadcast_status)
+      .select("id");
     if (markStartingError) {
       console.error("Could not mark broadcast as starting:", markStartingError.message);
       return json({ error: "Could not prepare the live broadcast." }, 500);
+    }
+    if (!startingRows || startingRows.length === 0) {
+      return json({ error: "The broadcast is already starting on another device." }, 409);
     }
 
     const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
