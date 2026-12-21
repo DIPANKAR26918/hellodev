@@ -24,7 +24,7 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 // server-side service_role can trigger this scheduled sync.
 function hasServiceRoleBearer(request: Request): boolean {
   const authorization = request.headers.get("Authorization") ?? "";
-  const match = /^Bearer\\s+([A-Za-z0-9._~-]+)$/i.exec(authorization);
+  const match = /^Bearer\s+([A-Za-z0-9._~-]+)$/i.exec(authorization);
   if (!match) return false;
 
   const segments = match[1].split(".");
