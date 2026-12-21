@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/media/video_duration_reader.dart';
+
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
@@ -14,6 +16,63 @@ class CreateScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<CreateScreen> createState() => _CreateScreenState();
+}
+
+class _VideoFormatNotice extends StatelessWidget {
+  const _VideoFormatNotice({
+    required this.durationSeconds,
+    required this.loading,
+  });
+
+  final double? durationSeconds;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    if (loading) return const LinearProgressIndicator(minHeight: 2);
+    final duration = durationSeconds;
+    if (duration == null) return const SizedBox.shrink();
+    final seconds = duration.round();
+    final minutes = seconds ~/ 60;
+    final remainder = seconds % 60;
+    final isLong = duration >= 120;
+    final label = isLong ? 'Long-form video' : 'Short Reel';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isLong ? Icons.video_library_outlined : Icons.video_collection_outlined,
+            color: colors.primary,
+            size: 20,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              '$label · ${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Text(
+            isLong ? '2 min+' : 'Under 2 min',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 enum _CreateMode { post, reel, story }
@@ -29,6 +88,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   List<SocialCaptionCue> _captionTracks = const [];
   List<String> _selectedTopics = const [];
   XFile? _coverFile;
+  double? _videoDurationSeconds;
+  bool _readingVideoDuration = false;
   String _visibility = 'public';
 
   _CreateMode _mode = _CreateMode.post;
@@ -100,6 +161,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                           _transcripts = const [];
                           _captionTracks = const [];
                           _coverFile = null;
+                          _videoDurationSeconds = null;
+                          _readingVideoDuration = false;
                           _selectedTopics = const [];
                         });
                       },
@@ -108,9 +171,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               _MediaPickerPanel(
                 mode: _mode,
                 media: _media,
-                onPick: _publishing ? null : _pickMedia,
+                onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
                 onRemove: _publishing ? null : _removeMedia,
               ),
+              if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _VideoFormatNotice(
+                  durationSeconds: _videoDurationSeconds,
+                  loading: _readingVideoDuration,
+                ),
+              ],
               if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
                 const SizedBox(height: 16),
                 Text(
@@ -347,7 +417,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               Text(
                 _mode == _CreateMode.story
                     ? 'Stories expire after 24 hours.'
-                    : 'Your media remains in private storage. Only the selected audience can view the published post.',
+                    : _mode == _CreateMode.reel
+                        ? 'Videos under 2 minutes appear as Reels. Videos of 2 minutes or longer appear as long-form videos in this same section.'
+                        : 'Your media remains in private storage. Only the selected audience can view the published post.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.onSurfaceVariant,
@@ -377,11 +449,24 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           final file = await _picker.pickVideo(source: ImageSource.gallery);
           if (!mounted || file == null) return;
           setState(() {
+            _readingVideoDuration = true;
+            _videoDurationSeconds = null;
+          });
+          final duration = await readVideoDurationSeconds(file);
+          if (!mounted) return;
+          if (duration == null || duration <= 0) {
+            setState(() => _readingVideoDuration = false);
+            _showMessage('Could not read this video duration. Choose another video format and try again.');
+            return;
+          }
+          setState(() {
             _media = [file];
             _altTexts = [''];
             _transcripts = [''];
             _captionTracks = const [];
             _coverFile = null;
+            _videoDurationSeconds = duration;
+            _readingVideoDuration = false;
           });
           break;
         case _CreateMode.story:
@@ -414,9 +499,19 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       ),
     );
     if (!mounted || result == null) return;
+    setState(() => _readingVideoDuration = true);
+    final duration = await readVideoDurationSeconds(result.videoFile);
+    if (!mounted) return;
+    if (duration == null || duration <= 0) {
+      setState(() => _readingVideoDuration = false);
+      _showMessage('Could not read the edited video duration.');
+      return;
+    }
     setState(() {
       _media = [result.videoFile];
       _captionTracks = result.captionTracks;
+      _videoDurationSeconds = duration;
+      _readingVideoDuration = false;
     });
   }
 
@@ -431,7 +526,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _media = [..._media]..removeAt(index);
       _altTexts = [..._altTexts]..removeAt(index);
       _transcripts = [..._transcripts]..removeAt(index);
-      if (_media.isEmpty) _captionTracks = const [];
+      if (_media.isEmpty) {
+        _captionTracks = const [];
+        _videoDurationSeconds = null;
+      }
     });
   }
 
@@ -480,10 +578,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ref.invalidate(storiesProvider);
         ref.invalidate(homeLandingProvider);
       } else {
+        final postFormat = _mode == _CreateMode.reel
+            ? ((_videoDurationSeconds ?? 0) >= 120 ? 'video' : 'reel')
+            : 'post';
         await repository.publishPost(
           caption: _captionController.text,
           mediaFiles: _media,
-          format: _mode == _CreateMode.reel ? 'reel' : 'post',
+          format: postFormat,
+          mediaDurationsSeconds: _mode == _CreateMode.reel
+              ? [_videoDurationSeconds]
+              : const <double?>[],
           title: _titleController.text,
           topicSlugs: _selectedTopics,
           altTexts: _altTexts,
@@ -591,10 +695,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       _progress = 0;
     });
     try {
+      final postFormat = _mode == _CreateMode.reel
+          ? ((_videoDurationSeconds ?? 0) >= 120 ? 'video' : 'reel')
+          : 'post';
       await repository.createCreatorDraft(
         caption: _captionController.text,
         mediaFiles: _media,
-        format: _mode == _CreateMode.reel ? 'reel' : 'post',
+        format: postFormat,
+        mediaDurationsSeconds: _mode == _CreateMode.reel
+            ? [_videoDurationSeconds]
+            : const <double?>[],
         title: _titleController.text,
         topicSlugs: _selectedTopics,
         altTexts: _altTexts,
