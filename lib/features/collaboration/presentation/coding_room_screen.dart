@@ -151,13 +151,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       // entire monitor before publishing anything.
       if (credentials.isHost && !_isDesktopWeb) {
         try {
-          await room.localParticipant.setCameraEnabled(true);
+          await room.localParticipant!.setCameraEnabled(true);
           _cameraEnabled = true;
         } catch (error) {
           _connectionError = 'Camera is unavailable. You can still continue.';
         }
         try {
-          await room.localParticipant.setMicrophoneEnabled(true);
+          await room.localParticipant!.setMicrophoneEnabled(true);
           _microphoneEnabled = true;
         } catch (_) {
           // A camera-only stream remains valid when microphone permission is denied.
@@ -213,12 +213,14 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
   void _onRoomChanged() {
     if (!mounted) return;
-    final room = _room;
-    if (room == null) return;
+    final participant = _room?.localParticipant;
+    if (participant == null) return;
+    final publications = participant.trackPublications.values;
 
-    final sharing = room.localParticipant.videoTracks.values.any(
+    final sharing = publications.any(
       (publication) =>
-          publication.isScreenShare && publication.track != null,
+          publication.source == TrackSource.screenShareVideo &&
+          publication.track != null,
     );
 
     setState(() {
@@ -228,14 +230,17 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         _screenPaused = false;
       }
       _screenSharing = sharing;
-      _cameraEnabled = room.localParticipant.videoTracks.values.any(
+      _cameraEnabled = publications.any(
         (publication) =>
-            !publication.isScreenShare &&
+            publication.source == TrackSource.camera &&
             publication.track != null &&
             !publication.muted,
       );
-      _microphoneEnabled = room.localParticipant.audioTracks.values.any(
-        (publication) => publication.track != null && !publication.muted,
+      _microphoneEnabled = publications.any(
+        (publication) =>
+            publication.source == TrackSource.microphone &&
+            publication.track != null &&
+            !publication.muted,
       );
     });
   }
@@ -256,9 +261,9 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
   Future<void> _toggleCamera() async {
     final room = _room;
-    if (room == null || !_isHost) return;
+    if (room?.localParticipant == null || !_isHost) return;
     try {
-      await room.localParticipant.setCameraEnabled(!_cameraEnabled);
+      await room.localParticipant!.setCameraEnabled(!_cameraEnabled);
       if (mounted) setState(() => _cameraEnabled = !_cameraEnabled);
     } catch (error) {
       _showMessage('Could not change camera state. Check browser or device permission.');
@@ -267,9 +272,9 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
   Future<void> _toggleMicrophone() async {
     final room = _room;
-    if (room == null || !_isHost) return;
+    if (room?.localParticipant == null || !_isHost) return;
     try {
-      await room.localParticipant.setMicrophoneEnabled(!_microphoneEnabled);
+      await room.localParticipant!.setMicrophoneEnabled(!_microphoneEnabled);
       if (mounted) setState(() => _microphoneEnabled = !_microphoneEnabled);
     } catch (_) {
       _showMessage('Could not change microphone state. Check browser or device permission.');
@@ -278,11 +283,11 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
   Future<void> _toggleScreenShare() async {
     final room = _room;
-    if (room == null || !_isHost || !_isDesktopWeb) return;
+    if (room?.localParticipant == null || !_isHost || !_isDesktopWeb) return;
 
     if (_screenSharing) {
       try {
-        await room.localParticipant.setScreenShareEnabled(false);
+        await room.localParticipant!.setScreenShareEnabled(false);
         _finishScreenShareInterval();
         if (mounted) {
           setState(() {
@@ -299,7 +304,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     try {
       // The browser's native picker asks the user to choose a monitor,
       // application window or tab. HelloDev never reads the screen silently.
-      await room.localParticipant.setScreenShareEnabled(true);
+      await room.localParticipant!.setScreenShareEnabled(true);
       if (mounted) {
         setState(() {
           _screenSharing = true;
@@ -316,9 +321,9 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
   Future<void> _stopScreenShare() async {
     final room = _room;
-    if (room == null || !_screenSharing) return;
+    if (room?.localParticipant == null || !_screenSharing) return;
     try {
-      await room.localParticipant.setScreenShareEnabled(false);
+      await room.localParticipant!.setScreenShareEnabled(false);
     } catch (_) {
       // Continue clearing the local state; the browser may already have stopped it.
     }
@@ -451,8 +456,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     setState(() => _ending = true);
     try {
       await _stopScreenShare();
-      await _room?.localParticipant.setCameraEnabled(false);
-      await _room?.localParticipant.setMicrophoneEnabled(false);
+      await _room?.localParticipant?.setCameraEnabled(false);
+      await _room?.localParticipant?.setMicrophoneEnabled(false);
       await repository.endSession(widget.sessionId);
       ref.invalidate(developerSessionProvider(widget.sessionId));
       if (mounted) {
@@ -744,20 +749,20 @@ class _LiveVideoStage extends StatelessWidget {
 
   List<_LiveVideoTile> _videoTiles() {
     final participants = <Participant>[
-      room.localParticipant,
+      if (room.localParticipant case final local?) local,
       ...room.remoteParticipants.values,
     ];
     final tracks = <_LiveVideoTile>[];
     for (final participant in participants) {
-      for (final publication in participant.videoTracks.values) {
+      for (final publication in participant.trackPublications.values) {
         final track = publication.track;
         if (track is VideoTrack && !publication.muted) {
           tracks.add(
             _LiveVideoTile(
               track: track,
-              isScreen: publication.isScreenShare,
+              isScreen: publication.source == TrackSource.screenShareVideo,
               isLocal: participant is LocalParticipant,
-              identity: participant.name ?? participant.identity,
+              identity: participant.name,
             ),
           );
         }
