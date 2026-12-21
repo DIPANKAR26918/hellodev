@@ -183,9 +183,19 @@ begin
     select 1
     from pg_catalog.pg_extension
     where extname = 'pg_cron'
-  ) or to_regclass('cron.job') is null then
+  ) then
     raise exception
-      'Supabase Cron (pg_cron) must be enabled before applying the HelloDev daily problem scheduler.';
+      'Supabase Cron (pg_cron) is not installed. Enable it from the Supabase Dashboard before applying the HelloDev daily problem scheduler.';
+  end if;
+
+  if to_regclass('cron.job') is null then
+    raise exception
+      'Supabase Cron is installed, but cron.job is missing. Verify the managed Cron installation before applying the HelloDev daily problem scheduler.';
+  end if;
+
+  if to_regprocedure('cron.schedule(text,text,text)') is null then
+    raise exception
+      'Supabase Cron is installed, but cron.schedule(text,text,text) is unavailable. Verify the pg_cron version before applying the HelloDev daily problem scheduler.';
   end if;
 end;
 $require_existing_cron$;
