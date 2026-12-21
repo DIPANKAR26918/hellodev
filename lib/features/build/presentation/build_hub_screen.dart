@@ -326,41 +326,85 @@ class _HelpDeskTab extends ConsumerWidget {
 
   final Future<void> Function() onRefresh;
 
+  Future<void> _ask(BuildContext context, WidgetRef ref) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => const CreateHelpRequestSheet(),
+    );
+    ref.invalidate(helpRequestsProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final requests = ref.watch(helpRequestsProvider);
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: requests.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => _TabError(
-          message: 'Could not load community requests.',
-          onRetry: () => ref.invalidate(helpRequestsProvider),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 7),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Questions & help',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      'Debug together. Share a useful answer.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => _ask(context, ref),
+                icon: const Icon(Icons.add_comment_outlined, size: 17),
+                label: const Text('Ask'),
+              ),
+            ],
+          ),
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return _EmptyTab(
-              icon: Icons.bug_report_outlined,
-              title: 'Every developer gets stuck sometimes.',
-              message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
-              actionLabel: 'Ask the community',
-              onAction: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => const CreateHelpRequestSheet(),
-              ).then((_) => ref.invalidate(helpRequestsProvider)),
-            );
-          }
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _HelpCard(request: items[index]),
-          );
-        },
-      ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: requests.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _TabError(
+                message: 'Could not load community requests.',
+                onRetry: () => ref.invalidate(helpRequestsProvider),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const _EmptyTab(
+                    icon: Icons.bug_report_outlined,
+                    title: 'Every developer gets stuck sometimes.',
+                    message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
+                  );
+                }
+                return ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  itemCount: items.length,
+                  separatorBuilder: (_, index) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _HelpCard(request: items[index]),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
