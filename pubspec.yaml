@@ -27,6 +27,7 @@ dependencies:
   qr_flutter: ^4.1.0
   video_trimmer: ^6.0.0
   tusc: ^4.0.0
+  livekit_client: ^2.15.0
 
 dev_dependencies:
   flutter_test:
