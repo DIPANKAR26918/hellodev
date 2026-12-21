@@ -56,4 +56,15 @@ class DeveloperPlatformRepository {
       throw StateError((response.data as Map)['error'].toString());
     }
   }
+  Future<List<DeveloperContributionEvent>> fetchMyContributionEvents() async {
+    final rows = await _client
+        .from('builder_contribution_events')
+        .select('id,event_type,points,created_at')
+        .order('created_at', ascending: false)
+        .limit(8);
+    return rows
+        .map(DeveloperContributionEvent.fromMap)
+        .toList(growable: false);
+  }
+
 }
