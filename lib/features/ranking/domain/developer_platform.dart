@@ -174,3 +174,41 @@ enum DeveloperRankTier {
       ? 0
       : (nextPoints - points).clamp(0, nextPoints).toInt();
 }
+
+
+class DeveloperContributionEvent {
+  const DeveloperContributionEvent({
+    required this.id,
+    required this.eventType,
+    required this.points,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String eventType;
+  final int points;
+  final DateTime createdAt;
+
+  String get title => switch (eventType) {
+    'accepted_solution' => 'Your solution was accepted',
+    'project_collaboration' => 'Joined a project team',
+    'mission_submission' => 'Submitted a developer challenge',
+    _ => 'Developer contribution',
+  };
+
+  String get description => switch (eventType) {
+    'accepted_solution' => 'A developer marked your answer as the accepted solution.',
+    'project_collaboration' => 'You joined a builder project as a contributor.',
+    'mission_submission' => 'You submitted work for a community mission.',
+    _ => 'You earned contribution points on HelloDev.',
+  };
+
+  factory DeveloperContributionEvent.fromMap(Map<String, dynamic> row) =>
+      DeveloperContributionEvent(
+        id: row['id'] as String,
+        eventType: row['event_type'] as String? ?? '',
+        points: (row['points'] as num?)?.toInt() ?? 0,
+        createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '')?.toLocal() ??
+            DateTime.fromMillisecondsSinceEpoch(0),
+      );
+}
