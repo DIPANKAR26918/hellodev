@@ -32,6 +32,7 @@ class CreatorDraftMedia {
     this.altText = '',
     this.transcript = '',
     this.captionTracks = const <SocialCaptionCue>[],
+    this.durationSeconds,
     this.sortOrder = 0,
     this.url,
     this.thumbnailUrl,
@@ -43,6 +44,7 @@ class CreatorDraftMedia {
   final String altText;
   final String transcript;
   final List<SocialCaptionCue> captionTracks;
+  final double? durationSeconds;
   final int sortOrder;
   final String? url;
   final String? thumbnailUrl;
@@ -55,6 +57,7 @@ class CreatorDraftMedia {
         altText: map['alt_text'] as String? ?? '',
         transcript: map['transcript'] as String? ?? '',
         captionTracks: SocialCaptionCue.parseList(map['caption_tracks']),
+        durationSeconds: (map['duration_seconds'] as num?)?.toDouble(),
         sortOrder: map['sort_order'] as int? ?? 0,
         url: map['url'] as String?,
         thumbnailUrl: map['thumbnail_url'] as String?,
@@ -67,6 +70,7 @@ class CreatorDraftMedia {
     'alt_text': altText.trim(),
     'transcript': transcript.trim(),
     'caption_tracks': captionTracks.map((cue) => cue.toJson()).toList(),
+    'duration_seconds': durationSeconds,
     'sort_order': sortOrder,
   };
 }
