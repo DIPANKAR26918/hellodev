@@ -39,7 +39,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 2,
+          length: 5,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -106,12 +106,15 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   labelColor: colors.primary,
                   unselectedLabelColor: colors.onSurfaceVariant,
                   labelStyle: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(text: 'Community'),
+                    Tab(text: 'Questions'),
+                    Tab(text: 'Challenges'),
+                    Tab(text: 'Developers'),
+                    Tab(text: 'Rankings'),
                   ],
                 ),
               ),
@@ -119,10 +122,10 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                 child: TabBarView(
                   children: [
                     _ProjectsTab(onRefresh: _refreshAll),
-                    _CommunityHubTab(
-                      initialSection: widget.initialTab,
-                      onRefresh: _refreshAll,
-                    ),
+                    _HelpDeskTab(onRefresh: _refreshAll),
+                    _MissionsTab(onRefresh: _refreshAll),
+                    const _PeopleTab(),
+                    const _LeaderboardTab(),
                   ],
                 ),
               ),
@@ -149,215 +152,12 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'help' || 'questions' || 'missions' || 'problems' ||
-  'people' || 'ranks' || 'community' => 1,
+  'help' || 'questions' => 1,
+  'missions' || 'problems' => 2,
+  'people' => 3,
+  'ranks' || 'community' => 4,
   _ => 0,
 };
-
-int _communitySectionIndex(String? tab) => switch (tab) {
-  'missions' => 1,
-  'people' => 2,
-  'ranks' => 3,
-  _ => 0,
-};
-
-class _CommunityHubTab extends StatelessWidget {
-  const _CommunityHubTab({
-    required this.initialSection,
-    required this.onRefresh,
-  });
-
-  final String? initialSection;
-  final Future<void> Function() onRefresh;
-
-  Future<void> _askCommunity(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => const CreateHelpRequestSheet(),
-    );
-    await onRefresh();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DefaultTabController(
-      length: 4,
-      initialIndex: _communitySectionIndex(initialSection),
-      child: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: _ReputationSummary(),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 13, 18, 9),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Grow together.',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Get help, take on challenges and meet builders.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.tonalIcon(
-                  onPressed: () => _askCommunity(context),
-                  icon: const Icon(Icons.add_comment_outlined, size: 17),
-                  label: const Text('Ask'),
-                ),
-              ],
-            ),
-          ),
-          Material(
-            color: colors.surface,
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              dividerColor: colors.outlineVariant,
-              labelColor: colors.primary,
-              unselectedLabelColor: colors.onSurfaceVariant,
-              labelStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-              ),
-              tabs: const [
-                Tab(text: 'Questions'),
-                Tab(text: 'Challenges'),
-                Tab(text: 'Developers'),
-                Tab(text: 'Rankings'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _HelpDeskTab(onRefresh: onRefresh),
-                _MissionsTab(onRefresh: onRefresh),
-                const _PeopleTab(),
-                const _LeaderboardTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReputationSummary extends ConsumerWidget {
-  const _ReputationSummary();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    final reputation = ref.watch(builderReputationProvider);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-      child: reputation.when(
-        loading: () => const SizedBox(
-          height: 30,
-          child: Center(
-            child: LinearProgressIndicator(minHeight: 2),
-          ),
-        ),
-        error: (error, stackTrace) => Text(
-          'Your contributions will appear here.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        data: (value) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 20,
-              runSpacing: 11,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      value.points.toString(),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      'contribution points',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                _MiniStat(value: value.acceptedSolutions, label: 'Solutions'),
-                _MiniStat(value: value.projectsJoined, label: 'Builds joined'),
-                _MiniStat(value: value.missionsSubmitted, label: 'Missions'),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Divider(height: 1, color: colors.outlineVariant),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.value, required this.label});
-
-  final int value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          value.toString(),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: colors.onSurfaceVariant,
-            fontSize: 9.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class _ProjectsTab extends ConsumerWidget {
   const _ProjectsTab({required this.onRefresh});
