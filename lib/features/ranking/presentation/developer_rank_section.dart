@@ -10,150 +10,11 @@ import '../domain/developer_platform.dart';
 class DeveloperRankSection extends ConsumerWidget {
   const DeveloperRankSection({super.key});
 
-  Future<void> _connectProfiles(
-    BuildContext context,
-    WidgetRef ref, {
-    List<DeveloperPlatformAccount> existingAccounts = const [],
-  }) async {
-    final handles = {
-      for (final account in existingAccounts) account.platform: account.handle,
-    };
-    final leetCode = TextEditingController(text: handles['leetcode'] ?? '');
-    final codeforces = TextEditingController(text: handles['codeforces'] ?? '');
-    final stackOverflow = TextEditingController(text: handles['stackoverflow'] ?? '');
-    var saving = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Connect coding profiles'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Add public profile handles. HelloDev reads public progress and uses it alongside your contributions here.',
-                ),
-                const SizedBox(height: 15),
-                TextField(
-                  controller: leetCode,
-                  decoration: const InputDecoration(
-                    labelText: 'LeetCode username',
-                    prefixText: 'leetcode.com/u/',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: codeforces,
-                  decoration: const InputDecoration(
-                    labelText: 'Codeforces handle',
-                    prefixText: 'codeforces.com/profile/',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: stackOverflow,
-                  decoration: const InputDecoration(
-                    labelText: 'Stack Overflow user ID or profile URL',
-                    hintText: '12345678 or full profile URL',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Only public profile statistics are fetched. Profile ownership is not verified yet, so connect accounts that belong to you.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final handles = <String, String>{
-                        if (leetCode.text.trim().isNotEmpty)
-                          'leetcode': leetCode.text.trim(),
-                        if (codeforces.text.trim().isNotEmpty)
-                          'codeforces': codeforces.text.trim(),
-                        if (stackOverflow.text.trim().isNotEmpty)
-                          'stackoverflow': stackOverflow.text.trim(),
-                      };
-                      if (handles.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Enter at least one public profile.'),
-                          ),
-                        );
-                        return;
-                      }
-                      setDialogState(() => saving = true);
-                      try {
-                        final repository = ref.read(
-                          developerPlatformRepositoryProvider,
-                        );
-                        if (repository == null) {
-                          throw StateError('HelloDev is not connected.');
-                        }
-                        await repository.syncAccounts(handles);
-                        ref.invalidate(developerPlatformAccountsProvider);
-                        ref.invalidate(developerRankSnapshotProvider);
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                        }
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Coding profiles synced successfully.'),
-                            ),
-                          );
-                        }
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        setDialogState(() => saving = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              error.toString().replaceFirst('Exception: ', ''),
-                            ),
-                          ),
-                        );
-                      }
-                    },
-              child: saving
-                  ? const SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Sync profiles'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    leetCode.dispose();
-    codeforces.dispose();
-    stackOverflow.dispose();
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rank = ref.watch(developerRankSnapshotProvider);
     final accounts = ref.watch(developerPlatformAccountsProvider);
-    final connectedAccounts = accounts.maybeWhen(
-      data: (items) => items,
-      orElse: () => const <DeveloperPlatformAccount>[],
-    );
+    final contributionEvents = ref.watch(developerContributionEventsProvider);
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
@@ -187,14 +48,7 @@ class DeveloperRankSection extends ConsumerWidget {
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: () => _connectProfiles(
-                  context,
-                  ref,
-                  existingAccounts: connectedAccounts,
-                ),
-                child: const Text('Connect profiles'),
-              ),
+              const SizedBox.shrink(),
             ],
           ),
           const SizedBox(height: 15),
@@ -359,7 +213,7 @@ class DeveloperRankSection extends ConsumerWidget {
             data: (items) {
               if (items.isEmpty) {
                 return Text(
-                  'Connect LeetCode, Codeforces or Stack Overflow to add your public progress to your developer profile.',
+                  'No profile statistics have been linked yet.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.4,
@@ -370,6 +224,106 @@ class DeveloperRankSection extends ConsumerWidget {
                 children: [
                   for (final account in items)
                     _PlatformAccountRow(account: account),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: colors.outlineVariant),
+          const SizedBox(height: 12),
+          Text(
+            'Coding websites',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Open each site directly. Sign in on that site when it asks; HelloDev never asks you to paste a profile URL here.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 4),
+          _CodingWebsiteRow(
+            label: 'LeetCode',
+            description: 'Practice data structures and algorithms',
+            mark: 'LC',
+            url: 'https://leetcode.com/',
+          ),
+          _CodingWebsiteRow(
+            label: 'Codeforces',
+            description: 'Competitive programming and contests',
+            mark: 'CF',
+            url: 'https://codeforces.com/',
+          ),
+          _CodingWebsiteRow(
+            label: 'Stack Overflow',
+            description: 'Ask questions and share technical answers',
+            mark: 'SO',
+            url: 'https://stackoverflow.com/',
+          ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: colors.outlineVariant),
+          const SizedBox(height: 12),
+          Text(
+            'Ways to earn HelloDev XP',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 9),
+          const _RewardActionRow(
+            icon: Icons.verified_outlined,
+            title: 'Get an answer accepted',
+            points: 25,
+          ),
+          const _RewardActionRow(
+            icon: Icons.groups_2_outlined,
+            title: 'Join a project as a contributor',
+            points: 10,
+          ),
+          const _RewardActionRow(
+            icon: Icons.flag_outlined,
+            title: 'Submit a community mission',
+            points: 5,
+          ),
+          const SizedBox(height: 15),
+          Divider(height: 1, color: colors.outlineVariant),
+          const SizedBox(height: 12),
+          Text(
+            'Recent contribution history',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 5),
+          contributionEvents.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+            error: (error, stackTrace) => _RankLoadError(
+              onRetry: () => ref.invalidate(developerContributionEventsProvider),
+            ),
+            data: (events) {
+              if (events.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    'Your first accepted solution, project contribution or mission submission will appear here.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  for (final event in events)
+                    _ContributionEventRow(event: event),
                 ],
               );
             },
@@ -826,4 +780,159 @@ class _RankLoadError extends StatelessWidget {
       label: const Text('Could not load ranking. Retry'),
     ),
   );
+}
+
+
+class _CodingWebsiteRow extends StatelessWidget {
+  const _CodingWebsiteRow({
+    required this.label,
+    required this.description,
+    required this.mark,
+    required this.url,
+  });
+
+  final String label;
+  final String description;
+  final String mark;
+  final String url;
+
+  Future<void> _open(BuildContext context) async {
+    final launched = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open $label.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          _PlatformGlyph(platform: mark == 'LC'
+              ? 'leetcode'
+              : mark == 'CF'
+                  ? 'codeforces'
+                  : 'stackoverflow'),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                )),
+                Text(description, style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                )),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => _open(context),
+            icon: const Icon(Icons.open_in_new_rounded, size: 15),
+            label: const Text('Open'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RewardActionRow extends StatelessWidget {
+  const _RewardActionRow({
+    required this.icon,
+    required this.title,
+    required this.points,
+  });
+
+  final IconData icon;
+  final String title;
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.primary, size: 19),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.bodySmall)),
+          Text(
+            '+$points XP',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ContributionEventRow extends StatelessWidget {
+  const _ContributionEventRow({required this.event});
+
+  final DeveloperContributionEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final icon = switch (event.eventType) {
+      'accepted_solution' => Icons.verified_rounded,
+      'project_collaboration' => Icons.groups_2_rounded,
+      'mission_submission' => Icons.flag_rounded,
+      _ => Icons.stars_rounded,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.primary, size: 19),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(event.title, style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                )),
+                Text(
+                  event.description,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.3,
+                  ),
+                ),
+                Text(
+                  '${event.createdAt.day.toString().padLeft(2, '0')}/${event.createdAt.month.toString().padLeft(2, '0')}/${event.createdAt.year}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '+${event.points} XP',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
