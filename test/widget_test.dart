@@ -76,7 +76,8 @@ void main() {
 
     await tester.tap(find.text('Rankings'));
     await _pumpReady(tester);
-    expect(find.text('Reputation is earned here.'), findsOneWidget);
+    expect(find.text('Your contribution journey starts here.'), findsOneWidget);
+    expect(find.text('contribution points'), findsOneWidget);
   });
 
   testWidgets('opens the dedicated Live Studio destination', (tester) async {
