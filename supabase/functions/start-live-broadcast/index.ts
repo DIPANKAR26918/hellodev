@@ -80,7 +80,7 @@ Deno.serve(async (request: Request) => {
     });
     const { data: session, error: sessionError } = await admin
       .from("developer_sessions")
-      .select("id,host_id,status,broadcast_status,live_egress_id,playback_url")
+      .select("id,host_id,status,broadcast_status,live_egress_id,playback_url,visibility")
       .eq("id", sessionId)
       .maybeSingle();
 
@@ -93,6 +93,11 @@ Deno.serve(async (request: Request) => {
     }
     if (session.host_id !== authData.user.id) {
       return json({ error: "Only the session host can start the broadcast." }, 403);
+    }
+    if (session.visibility !== "public") {
+      return json({
+        error: "Private sessions stay on the private LiveKit connection and cannot publish a public HLS URL.",
+      }, 403);
     }
     if (session.broadcast_status === "live" && session.live_egress_id && session.playback_url) {
       return json({

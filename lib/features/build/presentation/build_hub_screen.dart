@@ -10,6 +10,7 @@ import '../domain/build_models.dart';
 import 'help_request_detail_screen.dart';
 import 'mission_detail_screen.dart';
 import 'project_detail_screen.dart';
+import 'daily_coding_problem_screen.dart';
 
 class BuildHubScreen extends ConsumerStatefulWidget {
   const BuildHubScreen({this.initialTab, super.key});
@@ -27,6 +28,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
     ref.invalidate(devMissionsProvider);
     ref.invalidate(builderReputationProvider);
     ref.invalidate(builderLeaderboardProvider);
+    ref.invalidate(dailyCodingProblemsProvider);
   }
 
   @override
@@ -386,19 +388,26 @@ class _HelpDeskTab extends ConsumerWidget {
                 onRetry: () => ref.invalidate(helpRequestsProvider),
               ),
               data: (items) {
-                if (items.isEmpty) {
-                  return const _EmptyTab(
-                    icon: Icons.bug_report_outlined,
-                    title: 'Every developer gets stuck sometimes.',
-                    message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
-                  );
-                }
-                return ListView.separated(
+                return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                  itemCount: items.length,
-                  separatorBuilder: (_, index) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _HelpCard(request: items[index]),
+                  children: [
+                    const DailyCodingProblemsSection(),
+                    const SizedBox(height: 18),
+                    if (items.isEmpty)
+                      const _EmptyTab(
+                        icon: Icons.bug_report_outlined,
+                        title: 'Every developer gets stuck sometimes.',
+                        message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
+                      )
+                    else
+                      ...items.map(
+                        (request) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _HelpCard(request: request),
+                        ),
+                      ),
+                  ],
                 );
               },
             ),

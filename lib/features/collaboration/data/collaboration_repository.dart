@@ -130,6 +130,36 @@ class CollaborationRepository {
     return version;
   }
 
+
+  Future<bool> toggleSessionMessageLike(String messageId) async {
+    final result = await _client.rpc(
+      'toggle_developer_session_message_like',
+      params: {'p_message_id': messageId},
+    );
+    if (result is Map) return result['liked'] == true;
+    throw StateError('The live reaction response was invalid.');
+  }
+
+  Future<void> setSessionMessagePinned(
+    String messageId,
+    bool pinned,
+  ) async {
+    await _client.rpc(
+      'set_developer_session_message_pinned',
+      params: {
+        'p_message_id': messageId,
+        'p_is_pinned': pinned,
+      },
+    );
+  }
+
+  Future<void> deleteSessionMessage(String messageId) async {
+    await _client
+        .from('developer_session_messages')
+        .delete()
+        .eq('id', messageId);
+  }
+
   Future<void> sendMessage({
     required String sessionId,
     required String body,

@@ -28,6 +28,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Room? _room;
   EventsListener<RoomEvent>? _roomEvents;
   StreamSubscription<List<Map<String, dynamic>>>? _sessionSubscription;
+  StreamSubscription<List<Map<String, dynamic>>>? _participantsSubscription;
   Stream<List<Map<String, dynamic>>>? _messagesStream;
   Timer? _saveTimer;
   Timer? _clockTimer;
@@ -51,6 +52,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   DateTime? _screenShareStartedAt;
   Duration _screenShareAccumulated = Duration.zero;
   Duration _sessionElapsed = Duration.zero;
+  int _viewerCount = 0;
 
   bool get _isDesktopWeb {
     if (!kIsWeb) return false;
@@ -84,6 +86,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     _saveTimer?.cancel();
     _clockTimer?.cancel();
     unawaited(_sessionSubscription?.cancel() ?? Future<void>.value());
+    unawaited(_participantsSubscription?.cancel() ?? Future<void>.value());
     _roomEvents?.dispose();
     final room = _room;
     if (room != null) {
@@ -164,6 +167,17 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         _onSessionRows,
         onError: (Object error, StackTrace stackTrace) {
           // Keep the call alive during a transient realtime outage.
+        },
+      );
+      _viewerCount = session.participantCount;
+      _participantsSubscription = repository
+          .watchParticipants(widget.sessionId)
+          .listen(
+        (participants) {
+          if (mounted) setState(() => _viewerCount = participants.length);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          // Keep the last known audience count during a Realtime reconnect.
         },
       );
       _activeSession = session;
@@ -699,6 +713,17 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                     ),
                   ),
                   _LivePill(),
+                  const SizedBox(width: 8),
+                  Icon(Icons.visibility_outlined,
+                      size: 16, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${(_viewerCount - 1).clamp(0, 999999)} watching',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     _formatDuration(_sessionElapsed),
@@ -772,7 +797,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                               controller: _messageController,
                               sending: _sending,
                               ended: !session.isLive,
+                              currentUserId: repository.currentUserId ?? '',
+                              hostId: session.hostId,
+                              participants: session.participants,
                               onSend: _sendMessage,
+                              onToggleLike: repository.toggleSessionMessageLike,
+                              onPin: repository.setSessionMessagePinned,
+                              onDelete: repository.deleteSessionMessage,
                             ),
                             _SharedCodeWorkspace(
                               session: session.copyWith(
@@ -1194,20 +1225,96 @@ class _LivePill extends StatelessWidget {
   );
 }
 
-class _RoomChat extends StatelessWidget {
+class _RoomChat extends StatefulWidget {
   const _RoomChat({
     required this.stream,
     required this.controller,
     required this.sending,
     required this.ended,
+    required this.currentUserId,
+    required this.hostId,
+    required this.participants,
     required this.onSend,
+    required this.onToggleLike,
+    required this.onPin,
+    required this.onDelete,
   });
 
   final Stream<List<Map<String, dynamic>>> stream;
   final TextEditingController controller;
   final bool sending;
   final bool ended;
+  final String currentUserId;
+  final String hostId;
+  final List<DeveloperSessionParticipant> participants;
   final VoidCallback onSend;
+  final Future<bool> Function(String messageId) onToggleLike;
+  final Future<void> Function(String messageId, bool pinned) onPin;
+  final Future<void> Function(String messageId) onDelete;
+
+  @override
+  State<_RoomChat> createState() => _RoomChatState();
+}
+
+class _RoomChatState extends State<_RoomChat> {
+  final Set<String> _likedMessageIds = <String>{};
+  final Set<String> _busyMessageIds = <String>{};
+
+  Future<void> _toggleLike(String messageId) async {
+    if (!_busyMessageIds.add(messageId)) return;
+    setState(() {});
+    try {
+      final liked = await widget.onToggleLike(messageId);
+      if (!mounted) return;
+      setState(() {
+        if (liked) {
+          _likedMessageIds.add(messageId);
+        } else {
+          _likedMessageIds.remove(messageId);
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update this reaction.')),
+        );
+      }
+    } finally {
+      _busyMessageIds.remove(messageId);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _togglePin(String messageId, bool pinned) async {
+    try {
+      await widget.onPin(messageId, !pinned);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update the pinned message.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _delete(String messageId) async {
+    try {
+      await widget.onDelete(messageId);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This message could not be removed.')),
+        );
+      }
+    }
+  }
+
+  DeveloperSessionParticipant? _participant(String userId) {
+    for (final participant in widget.participants) {
+      if (participant.userId == userId) return participant;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1217,12 +1324,13 @@ class _RoomChat extends StatelessWidget {
       children: [
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: stream,
+            stream: widget.stream,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return Center(
                   child: Text(
-                    'Chat could not be loaded.',
+                    'Live chat could not be loaded. Reconnect to try again.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 );
@@ -1232,13 +1340,14 @@ class _RoomChat extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 );
               }
+
               final messages = snapshot.data!;
               if (messages.isEmpty) {
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Text(
-                      'No messages yet. Share a question or a useful observation with the room.',
+                      'The room is live. Be the first to ask a question or share an observation.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -1247,72 +1356,214 @@ class _RoomChat extends StatelessWidget {
                   ),
                 );
               }
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(4, 9, 4, 12),
-                itemCount: messages.length,
-                itemBuilder: (context, index) {
-                  final message = messages[index];
-                  final body = message['body'] as String? ?? '';
-                  final senderId = message['sender_id'] as String? ?? '';
-                  final createdAt = DateTime.tryParse(
-                    message['created_at']?.toString() ?? '',
-                  )?.toLocal();
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          radius: 14,
-                          backgroundColor: colors.primaryContainer,
-                          child: Icon(
-                            Icons.code_rounded,
-                            size: 15,
-                            color: colors.primary,
+
+              Map<String, dynamic>? pinnedMessage;
+              for (final message in messages) {
+                if (message['is_pinned'] == true) {
+                  pinnedMessage = message;
+                  break;
+                }
+              }
+
+              return Column(
+                children: [
+                  if (pinnedMessage != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(3, 8, 3, 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.push_pin_rounded, size: 16, color: colors.primary),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              "Pinned · \${pinnedMessage['body'] ?? ''}",
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: ListView.builder(
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+                      itemCount: messages.length,
+                      itemBuilder: (context, index) {
+                        final message = messages[messages.length - 1 - index];
+                        final messageId = message['id'] as String? ?? '';
+                        final body = message['body'] as String? ?? '';
+                        final senderId = message['sender_id'] as String? ?? '';
+                        final participant = _participant(senderId);
+                        final senderName = participant?.displayName ?? 'Developer';
+                        final senderUsername = participant?.username ?? '';
+                        final avatarUrl = participant?.avatarUrl;
+                        final createdAt = DateTime.tryParse(
+                          message['created_at']?.toString() ?? '',
+                        )?.toLocal();
+                        final isPinned = message['is_pinned'] == true;
+                        final likeCount = (message['like_count'] as num?)?.toInt() ?? 0;
+                        final canDelete = senderId == widget.currentUserId ||
+                            widget.currentUserId == widget.hostId;
+
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      senderId.length > 8
-                                          ? 'Developer ${senderId.substring(0, 8)}'
-                                          : 'Developer',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                  if (createdAt != null)
-                                    Text(
-                                      '${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}',
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
+                              CircleAvatar(
+                                radius: 15,
+                                backgroundImage: avatarUrl == null
+                                    ? null
+                                    : NetworkImage(avatarUrl),
+                                backgroundColor: colors.primaryContainer,
+                                child: avatarUrl == null
+                                    ? Text(
+                                        senderName.isEmpty
+                                            ? 'D'
+                                            : senderName.characters.first.toUpperCase(),
+                                        style: TextStyle(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                        ),
+                                      )
+                                    : null,
                               ),
-                              const SizedBox(height: 2),
-                              Text(body, style: theme.textTheme.bodySmall),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            senderUsername.isEmpty
+                                                ? senderName
+                                                : '$senderName  @$senderUsername',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.labelSmall?.copyWith(
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                        if (createdAt != null)
+                                          Text(
+                                            '\${createdAt.hour.toString().padLeft(2, '0')}:\${createdAt.minute.toString().padLeft(2, '0')}',
+                                            style: theme.textTheme.labelSmall?.copyWith(
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        if (canDelete || widget.currentUserId == widget.hostId)
+                                          PopupMenuButton<String>(
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            iconSize: 17,
+                                            tooltip: 'Message actions',
+                                            onSelected: (action) {
+                                              if (action == 'pin' || action == 'unpin') {
+                                                _togglePin(messageId, isPinned);
+                                              } else if (action == 'delete') {
+                                                _delete(messageId);
+                                              }
+                                            },
+                                            itemBuilder: (context) => [
+                                              if (widget.currentUserId == widget.hostId)
+                                                PopupMenuItem(
+                                                  value: isPinned ? 'unpin' : 'pin',
+                                                  child: Text(isPinned ? 'Unpin message' : 'Pin message'),
+                                                ),
+                                              if (canDelete)
+                                                const PopupMenuItem(
+                                                  value: 'delete',
+                                                  child: Text('Remove message'),
+                                                ),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(body, style: theme.textTheme.bodySmall),
+                                    const SizedBox(height: 2),
+                                    Row(
+                                      children: [
+                                        InkWell(
+                                          onTap: messageId.isEmpty ||
+                                                  _busyMessageIds.contains(messageId)
+                                              ? null
+                                              : () => _toggleLike(messageId),
+                                          borderRadius: BorderRadius.circular(16),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 3,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  _likedMessageIds.contains(messageId)
+                                                      ? Icons.favorite_rounded
+                                                      : Icons.favorite_border_rounded,
+                                                  size: 15,
+                                                  color: _likedMessageIds.contains(messageId)
+                                                      ? colors.error
+                                                      : colors.onSurfaceVariant,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  '$likeCount',
+                                                  style: theme.textTheme.labelSmall?.copyWith(
+                                                    color: colors.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        if (isPinned) ...[
+                                          const SizedBox(width: 8),
+                                          Icon(Icons.push_pin_rounded,
+                                              size: 12, color: colors.primary),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            'Pinned',
+                                            style: theme.textTheme.labelSmall?.copyWith(
+                                              color: colors.primary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                ],
               );
             },
           ),
         ),
-        if (!ended)
+        if (!widget.ended)
           SafeArea(
             top: false,
             child: Padding(
@@ -1321,11 +1572,11 @@ class _RoomChat extends StatelessWidget {
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: controller,
+                      controller: widget.controller,
                       minLines: 1,
                       maxLines: 3,
                       textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => onSend(),
+                      onSubmitted: (_) => widget.onSend(),
                       decoration: const InputDecoration(
                         hintText: 'Message the room',
                         contentPadding: EdgeInsets.symmetric(
@@ -1338,8 +1589,8 @@ class _RoomChat extends StatelessWidget {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     tooltip: 'Send message',
-                    onPressed: sending ? null : onSend,
-                    icon: sending
+                    onPressed: widget.sending ? null : widget.onSend,
+                    icon: widget.sending
                         ? const SizedBox(
                             width: 17,
                             height: 17,
