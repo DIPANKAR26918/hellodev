@@ -150,35 +150,26 @@ class CollaborationRepository {
   }
 
 
-  Future<void> updateVsCodeLiveShareUrl({
+  Future<LiveRoomCredentials> createLiveRoomCredentials({
     required String sessionId,
-    required String? url,
   }) async {
-    final trimmed = url?.trim() ?? '';
-    if (trimmed.isNotEmpty) {
-      final parsed = Uri.tryParse(trimmed);
-      if (parsed == null ||
-          parsed.scheme != 'https' ||
-          !(parsed.host == 'prod.liveshare.vsengsaas.visualstudio.com' ||
-            parsed.host == 'insiders.liveshare.vsengsaas.visualstudio.com' ||
-            parsed.host.endsWith('.visualstudio.com'))) {
-        throw ArgumentError('Paste a valid HTTPS Visual Studio Live Share link.');
-      }
+    final response = await _client.functions.invoke(
+      'livekit-room-token',
+      body: {'sessionId': sessionId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(
+        message ?? 'Live Studio could not connect. Check the LiveKit server setup.',
+      );
     }
-    final userId = currentUserId;
-    if (userId == null) {
-      throw StateError('Sign in as the session host to manage VS Code sharing.');
+    if (response.data is! Map) {
+      throw const FormatException('The live room returned an invalid response.');
     }
-    final updated = await _client
-        .from('developer_sessions')
-        .update({'vscode_live_share_url': trimmed.isEmpty ? null : trimmed})
-        .eq('id', sessionId)
-        .eq('host_id', userId)
-        .select('id')
-        .maybeSingle();
-    if (updated == null) {
-      throw StateError('Only the session host can manage the VS Code link.');
-    }
+    return LiveRoomCredentials.fromMap(
+      Map<String, dynamic>.from(response.data as Map),
+    );
   }
 
   Future<void> endSession(String sessionId) async {
