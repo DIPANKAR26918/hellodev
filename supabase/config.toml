@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.sync-developer-platform-stats]
 verify_jwt = true
+
+[functions.livekit-room-token]
+verify_jwt = true
