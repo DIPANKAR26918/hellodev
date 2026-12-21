@@ -28,6 +28,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Room? _room;
   EventsListener<RoomEvent>? _roomEvents;
   StreamSubscription<List<Map<String, dynamic>>>? _sessionSubscription;
+  Stream<List<Map<String, dynamic>>>? _messagesStream;
   Timer? _saveTimer;
   Timer? _clockTimer;
 
@@ -767,14 +768,17 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                         child: TabBarView(
                           children: [
                             _RoomChat(
-                              stream: repository.watchMessages(widget.sessionId),
+                              stream: _messagesStream ??= repository.watchMessages(widget.sessionId),
                               controller: _messageController,
                               sending: _sending,
                               ended: !session.isLive,
                               onSend: _sendMessage,
                             ),
                             _SharedCodeWorkspace(
-                              session: session,
+                              session: session.copyWith(
+                                codeContent: _codeController.text,
+                                codeVersion: _codeVersion,
+                              ),
                               controller: _codeController,
                               focusNode: _codeFocus,
                               canEdit: _canEditCode,
