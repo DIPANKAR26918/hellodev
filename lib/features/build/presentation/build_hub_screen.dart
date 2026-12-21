@@ -816,77 +816,208 @@ class _LeaderboardTab extends ConsumerWidget {
     final leaderboard = ref.watch(builderLeaderboardProvider);
     final colors = Theme.of(context).colorScheme;
 
-    return leaderboard.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stackTrace) => _TabError(
-        message: 'Could not load contribution rankings.',
-        onRetry: () => ref.invalidate(builderLeaderboardProvider),
-      ),
-      data: (items) {
-        if (items.isEmpty) {
-          return const _EmptyTab(
-            icon: Icons.military_tech_outlined,
-            title: 'Reputation is earned here.',
-            message: 'Accepted solutions, real project collaboration and mission submissions will build the community leaderboard.',
-          );
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          itemCount: items.length,
-          separatorBuilder: (_, index) =>
-              Divider(height: 1, color: colors.outlineVariant),
-          itemBuilder: (context, index) {
-            final person = items[index];
-            return ListTile(
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              leading: SizedBox(
-                width: 48,
-                child: Row(
-                  children: [
-                    Text(
-                      '#${index + 1}',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w900,
+    return Column(
+      children: [
+        const _BuilderRewardsSummary(),
+        Expanded(
+          child: leaderboard.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stackTrace) => _TabError(
+              message: 'Could not load contribution rankings.',
+              onRetry: () => ref.invalidate(builderLeaderboardProvider),
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return const _EmptyTab(
+                  icon: Icons.military_tech_outlined,
+                  title: 'Your contribution journey starts here.',
+                  message: 'Accepted solutions, real project collaboration and mission submissions build your reputation. Your ranking will appear as the community grows.',
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                itemCount: items.length,
+                separatorBuilder: (_, index) =>
+                    Divider(height: 1, color: colors.outlineVariant),
+                itemBuilder: (context, index) {
+                  final person = items[index];
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: SizedBox(
+                      width: 48,
+                      child: Row(
+                        children: [
+                          Text(
+                            '#${index + 1}',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          _SmallAvatar(
+                            name: person.displayName,
+                            imageUrl: person.avatarUrl,
+                            size: 31,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    _SmallAvatar(
-                      name: person.displayName,
-                      imageUrl: person.avatarUrl,
-                      size: 31,
+                    title: Text(
+                      person.displayName,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                  ],
+                    subtitle: Text(
+                      '@${person.username} · ${person.acceptedSolutions} accepted solutions',
+                    ),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          person.points.toString(),
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
+                        Text(
+                          'points',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: () => context.go(
+                      AppRoutes.publicProfilePath(person.userId),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BuilderRewardsSummary extends ConsumerWidget {
+  const _BuilderRewardsSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reputation = ref.watch(builderReputationProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+      child: reputation.when(
+        loading: () => const LinearProgressIndicator(minHeight: 2),
+        error: (error, stackTrace) => Row(
+          children: [
+            const Expanded(child: Text('Your contribution score is unavailable.')),
+            IconButton(
+              tooltip: 'Retry contribution score',
+              onPressed: () => ref.invalidate(builderReputationProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        data: (value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value.points.toString(),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
                 ),
-              ),
-              title: Text(
-                person.displayName,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Text(
-                '@${person.username} · ${person.acceptedSolutions} accepted solutions',
-              ),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    person.points.toString(),
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17,
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    'contribution points',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text('points',
-                      style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10)),
-                ],
-              ),
-              onTap: () => context.go(AppRoutes.publicProfilePath(person.userId)),
-            );
-          },
-        );
-      },
+                ),
+              ],
+            ),
+            const SizedBox(height: 11),
+            Row(
+              children: [
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.acceptedSolutions,
+                    label: 'Accepted solutions',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.projectsJoined,
+                    label: 'Projects joined',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.missionsSubmitted,
+                    label: 'Missions',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: colors.outlineVariant),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BuilderRewardMetric extends StatelessWidget {
+  const _BuilderRewardMetric({
+    required this.value,
+    required this.label,
+  });
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value.toString(),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
