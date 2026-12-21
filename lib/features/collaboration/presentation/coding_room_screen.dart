@@ -28,7 +28,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Room? _room;
   EventsListener<RoomEvent>? _roomEvents;
   StreamSubscription<List<Map<String, dynamic>>>? _sessionSubscription;
-  StreamSubscription<List<Map<String, dynamic>>>? _participantsSubscription;
+  StreamSubscription<List<DeveloperSessionParticipant>>? _participantsSubscription;
   Stream<List<Map<String, dynamic>>>? _messagesStream;
   Timer? _saveTimer;
   Timer? _clockTimer;
@@ -171,13 +171,20 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       );
       _viewerCount = session.participantCount;
       _participantsSubscription = repository
-          .watchParticipants(widget.sessionId)
+          .watchSessionParticipants(widget.sessionId)
           .listen(
         (participants) {
-          if (mounted) setState(() => _viewerCount = participants.length);
+          if (!mounted) return;
+          setState(() {
+            _viewerCount = participants.length;
+            _activeSession = _activeSession?.copyWith(
+              participantCount: participants.length,
+              participants: participants,
+            );
+          });
         },
         onError: (Object error, StackTrace stackTrace) {
-          // Keep the last known audience count during a Realtime reconnect.
+          // Keep the last known audience and participant profiles on reconnect.
         },
       );
       _activeSession = session;
@@ -278,6 +285,21 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
     final remoteCode = row['code_content'] as String? ?? '';
     final remoteVersion = (row['code_version'] as num?)?.toInt() ?? _codeVersion;
+    final activeSession = _activeSession;
+    final remoteBroadcastStatus =
+        row['broadcast_status'] as String? ?? activeSession?.broadcastStatus;
+    final remotePlaybackUrl = row['playback_url'] as String?;
+    if (activeSession != null &&
+        (remoteBroadcastStatus != activeSession.broadcastStatus ||
+            remotePlaybackUrl != activeSession.playbackUrl)) {
+      setState(() {
+        _activeSession = activeSession.copyWith(
+          broadcastStatus: remoteBroadcastStatus,
+          playbackUrl: remotePlaybackUrl,
+          clearPlaybackUrl: remotePlaybackUrl == null,
+        );
+      });
+    }
     if (!_hasLocalEdits && !_codeFocus.hasFocus) {
       if (remoteCode != _codeController.text) {
         _codeController.value = TextEditingValue(
@@ -613,6 +635,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         ),
         data: (session) {
           _activeSession ??= session;
+          final activeSession = _activeSession ?? session;
           if (_sessionEnded) {
             return _RoomMessage(
               title: 'This stream has ended',
@@ -631,7 +654,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
               loading: _joining,
             );
           }
-          if (!session.isLive) {
+          if (!activeSession.isLive) {
             return _RoomMessage(
               title: 'This stream has ended',
               message: 'The host has closed this Live Studio room.',
@@ -646,11 +669,11 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           }
           if (!_codeFocus.hasFocus &&
               !_hasLocalEdits &&
-              _codeController.text != session.codeContent) {
-            _codeController.text = session.codeContent;
-            _codeVersion = session.codeVersion;
+              _codeController.text != activeSession.codeContent) {
+            _codeController.text = activeSession.codeContent;
+            _codeVersion = activeSession.codeVersion;
           }
-          return _buildLiveStudio(session, room, repository);
+          return _buildLiveStudio(activeSession, room, repository);
         },
       ),
     );
@@ -800,6 +823,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                               currentUserId: repository.currentUserId ?? '',
                               hostId: session.hostId,
                               participants: session.participants,
+                              onFetchLikedMessages: () =>
+                                  repository.fetchMySessionMessageLikes(widget.sessionId),
                               onSend: _sendMessage,
                               onToggleLike: repository.toggleSessionMessageLike,
                               onPin: repository.setSessionMessagePinned,
@@ -1234,6 +1259,7 @@ class _RoomChat extends StatefulWidget {
     required this.currentUserId,
     required this.hostId,
     required this.participants,
+    required this.onFetchLikedMessages,
     required this.onSend,
     required this.onToggleLike,
     required this.onPin,
@@ -1247,6 +1273,7 @@ class _RoomChat extends StatefulWidget {
   final String currentUserId;
   final String hostId;
   final List<DeveloperSessionParticipant> participants;
+  final Future<Set<String>> Function() onFetchLikedMessages;
   final VoidCallback onSend;
   final Future<bool> Function(String messageId) onToggleLike;
   final Future<void> Function(String messageId, bool pinned) onPin;
@@ -1259,8 +1286,31 @@ class _RoomChat extends StatefulWidget {
 class _RoomChatState extends State<_RoomChat> {
   final Set<String> _likedMessageIds = <String>{};
   final Set<String> _busyMessageIds = <String>{};
+  bool _likesLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadLikedMessages());
+  }
+
+  Future<void> _loadLikedMessages() async {
+    try {
+      final likedIds = await widget.onFetchLikedMessages();
+      if (!mounted) return;
+      setState(() {
+        _likedMessageIds
+          ..clear()
+          ..addAll(likedIds);
+        _likesLoaded = true;
+      });
+    } catch (_) {
+      // Do not toggle a reaction blindly if its current state is unknown.
+    }
+  }
 
   Future<void> _toggleLike(String messageId) async {
+    if (!_likesLoaded || !_busyMessageIds.add(messageId)) return;
     if (!_busyMessageIds.add(messageId)) return;
     setState(() {});
     try {
@@ -1502,6 +1552,7 @@ class _RoomChatState extends State<_RoomChat> {
                                       children: [
                                         InkWell(
                                           onTap: messageId.isEmpty ||
+                                                  !_likesLoaded ||
                                                   _busyMessageIds.contains(messageId)
                                               ? null
                                               : () => _toggleLike(messageId),

@@ -87,6 +87,31 @@ revoke all on function public.toggle_developer_session_message_like(uuid)
 grant execute on function public.toggle_developer_session_message_like(uuid)
   to authenticated;
 
+create or replace function public.get_my_developer_session_message_likes(
+  p_session_id uuid
+)
+returns uuid[]
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce(
+    array_agg(r.message_id),
+    array[]::uuid[]
+  )
+  from public.developer_session_message_reactions r
+  join public.developer_session_messages m on m.id = r.message_id
+  where m.session_id = p_session_id
+    and r.user_id = (select auth.uid())
+    and public.is_developer_session_participant(p_session_id);
+$function$;
+
+revoke all on function public.get_my_developer_session_message_likes(uuid)
+  from public, anon;
+grant execute on function public.get_my_developer_session_message_likes(uuid)
+  to authenticated;
+
 create or replace function public.set_developer_session_message_pinned(
   p_message_id uuid,
   p_is_pinned boolean

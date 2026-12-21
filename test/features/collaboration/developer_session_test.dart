@@ -136,4 +136,28 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('parses public live broadcast credentials', () {
+    final credentials = LiveBroadcastCredentials.fromMap({
+      'egressId': 'egress-123',
+      'playbackUrl': 'https://example.com/live/index.m3u8',
+      'broadcastStatus': 'live',
+      'alreadyRunning': true,
+    });
+
+    expect(credentials.egressId, 'egress-123');
+    expect(credentials.playbackUrl, 'https://example.com/live/index.m3u8');
+    expect(credentials.broadcastStatus, 'live');
+    expect(credentials.alreadyRunning, isTrue);
+  });
+
+  test('rejects incomplete live broadcast credentials', () {
+    expect(
+      () => LiveBroadcastCredentials.fromMap({
+        'egressId': '',
+        'playbackUrl': '',
+      }),
+      throwsFormatException,
+    );
+  });
 }

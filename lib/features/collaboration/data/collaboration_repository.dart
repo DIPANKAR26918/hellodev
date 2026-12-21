@@ -42,11 +42,28 @@ class CollaborationRepository {
         .eq('id', sessionId);
   }
 
-  Stream<List<Map<String, dynamic>>> watchParticipants(String sessionId) {
+  Stream<List<DeveloperSessionParticipant>> watchSessionParticipants(
+    String sessionId,
+  ) {
     return _client
         .from('developer_session_participants')
         .stream(primaryKey: ['session_id', 'user_id'])
-        .eq('session_id', sessionId);
+        .eq('session_id', sessionId)
+        .asyncMap((_) async {
+          final rows = await _client
+              .from('developer_session_participants')
+              .select(
+                'user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
+              )
+              .eq('session_id', sessionId);
+          return rows
+              .map(
+                (row) => DeveloperSessionParticipant.fromMap(
+                  Map<String, dynamic>.from(row),
+                ),
+              )
+              .toList(growable: false);
+        });
   }
 
   Stream<List<Map<String, dynamic>>> watchMessages(String sessionId) {
@@ -132,13 +149,20 @@ class CollaborationRepository {
   }
 
 
+  Future<Set<String>> fetchMySessionMessageLikes(String sessionId) async {
+    final messageIds = await _client.rpc<List<dynamic>>(
+      'get_my_developer_session_message_likes',
+      params: {'p_session_id': sessionId},
+    );
+    return messageIds.map((id) => id.toString()).toSet();
+  }
+
   Future<bool> toggleSessionMessageLike(String messageId) async {
     final result = await _client.rpc<Map<String, dynamic>>(
       'toggle_developer_session_message_like',
       params: {'p_message_id': messageId},
     );
-    if (result is Map) return result['liked'] == true;
-    throw StateError('The live reaction response was invalid.');
+    return result['liked'] == true;
   }
 
   Future<void> setSessionMessagePinned(
