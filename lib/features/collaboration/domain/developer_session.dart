@@ -16,6 +16,8 @@ class DeveloperSession {
     required this.createdAt,
     this.topic = 'General',
     this.vscodeLiveShareUrl,
+    this.broadcastStatus = 'offline',
+    this.playbackUrl,
     this.participants = const [],
   });
 
@@ -35,6 +37,8 @@ class DeveloperSession {
   final DateTime createdAt;
   final String topic;
   final String? vscodeLiveShareUrl;
+  final String broadcastStatus;
+  final String? playbackUrl;
   final List<DeveloperSessionParticipant> participants;
 
   DeveloperSession copyWith({
@@ -44,6 +48,9 @@ class DeveloperSession {
     int? participantCount,
     String? vscodeLiveShareUrl,
     bool clearVsCodeLiveShareUrl = false,
+    String? broadcastStatus,
+    String? playbackUrl,
+    bool clearPlaybackUrl = false,
     List<DeveloperSessionParticipant>? participants,
   }) {
     return DeveloperSession(
@@ -65,6 +72,8 @@ class DeveloperSession {
       vscodeLiveShareUrl: clearVsCodeLiveShareUrl
           ? null
           : vscodeLiveShareUrl ?? this.vscodeLiveShareUrl,
+      broadcastStatus: broadcastStatus ?? this.broadcastStatus,
+      playbackUrl: clearPlaybackUrl ? null : playbackUrl ?? this.playbackUrl,
       participants: participants ?? this.participants,
     );
   }
@@ -100,6 +109,8 @@ class DeveloperSession {
           DateTime.fromMillisecondsSinceEpoch(0),
       topic: row['topic'] as String? ?? 'General',
       vscodeLiveShareUrl: row['vscode_live_share_url'] as String?,
+      broadcastStatus: row['broadcast_status'] as String? ?? 'offline',
+      playbackUrl: row['playback_url'] as String?,
       participants: participants.map((item) => DeveloperSessionParticipant.fromMap(
         Map<String, dynamic>.from(item as Map),
       )).toList(growable: false),
