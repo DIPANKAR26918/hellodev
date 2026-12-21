@@ -128,13 +128,13 @@ class _DailyProblemNotice extends StatelessWidget {
   }
 }
 
-class _DailyProblemCard extends StatelessWidget {
+class _DailyProblemCard extends ConsumerWidget {
   const _DailyProblemCard({required this.problem});
 
   final DailyCodingProblem problem;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     return Material(
@@ -224,10 +224,9 @@ class _DailyProblemCard extends StatelessWidget {
                 IconButton.outlined(
                   tooltip: 'Open original problem',
                   onPressed: () {
-                    unawaited(launchUrl(
-                      Uri.parse(problem.sourceUrl),
-                      mode: LaunchMode.externalApplication,
-                    ));
+                    unawaited(
+                      _openDailyProblemSource(context, ref, problem),
+                    );
                   },
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 ),
@@ -245,6 +244,36 @@ class _DailyProblemCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _openDailyProblemSource(
+  BuildContext context,
+  WidgetRef ref,
+  DailyCodingProblem problem,
+) async {
+  try {
+    final repository = ref.read(buildRepositoryProvider);
+    try {
+      await repository?.recordDailyProblemSourceClick(problem.id);
+    } catch (_) {
+      // Analytics must never block access to the original problem.
+    }
+    final opened = await launchUrl(
+      Uri.parse(problem.sourceUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the original problem.')),
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the original problem.')),
+      );
+    }
   }
 }
 
@@ -350,8 +379,10 @@ class _DailyProblemWorkspaceScreenState
     final repository = ref.read(buildRepositoryProvider);
     setState(() => _openingSource = true);
     try {
-      if (repository != null) {
-        await repository.recordDailyProblemSourceClick(widget.problem.id);
+      try {
+        await repository?.recordDailyProblemSourceClick(widget.problem.id);
+      } catch (_) {
+        // Keep the original problem accessible when click analytics are offline.
       }
       final opened = await launchUrl(
         Uri.parse(widget.problem.sourceUrl),

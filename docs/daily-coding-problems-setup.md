@@ -35,6 +35,14 @@ Find it in Supabase Dashboard → Project Settings → API Keys → Legacy API K
 
 The cron job sends the key in the `apikey` header and a second server-only verification header. If the Vault entry is missing, the job skips safely rather than making an unauthenticated request.
 
+To populate the first day's feed immediately after saving the Vault secret, run this once in the Supabase SQL Editor:
+
+```sql
+select private.invoke_hellodev_daily_problem_sync();
+```
+
+The scheduled job continues to refresh the feed daily without a manual trigger.
+
 ## Commercial attribution
 
 HelloDev records source click-throughs for measurement. It does not claim or fabricate referral commissions. Traffic alone does not create a commission entitlement; revenue sharing requires an explicit affiliate or partnership agreement and any tracking parameters supplied by that partner. Add partner attribution only when the source provides an approved programme.
