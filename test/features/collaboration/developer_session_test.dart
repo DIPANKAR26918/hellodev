@@ -110,4 +110,30 @@ void main() {
     expect(session.topic, 'Mobile development');
   });
 
+
+
+  test('parses secure LiveKit room credentials', () {
+    final credentials = LiveRoomCredentials.fromMap({
+      'serverUrl': 'wss://hello.livekit.cloud',
+      'token': 'signed-room-token',
+      'identity': 'user-device',
+      'isHost': true,
+    });
+
+    expect(credentials.serverUrl, 'wss://hello.livekit.cloud');
+    expect(credentials.token, 'signed-room-token');
+    expect(credentials.identity, 'user-device');
+    expect(credentials.isHost, isTrue);
+  });
+
+  test('rejects incomplete LiveKit room credentials', () {
+    expect(
+      () => LiveRoomCredentials.fromMap({
+        'serverUrl': 'wss://hello.livekit.cloud',
+        'token': '',
+        'identity': 'user-device',
+      }),
+      throwsFormatException,
+    );
+  });
 }
