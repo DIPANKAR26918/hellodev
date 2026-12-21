@@ -48,7 +48,6 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   DateTime? _screenShareStartedAt;
   Duration _screenShareAccumulated = Duration.zero;
   Duration _sessionElapsed = Duration.zero;
-  Duration _screenShareElapsed = Duration.zero;
 
   bool get _isDesktopWeb {
     if (!kIsWeb) return false;
@@ -180,8 +179,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           final started = _sessionStartedAt;
           if (started != null) _sessionElapsed = now.difference(started);
           final sharingStarted = _screenShareStartedAt;
-          _screenShareElapsed = _screenShareAccumulated +
-              (sharingStarted == null ? Duration.zero : now.difference(sharingStarted));
+          // The share timer is calculated on demand from the active interval.
         });
       });
     } catch (error) {
@@ -254,7 +252,6 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _screenShareAccumulated += DateTime.now().difference(started);
       _screenShareStartedAt = null;
     }
-    _screenShareElapsed = _screenShareAccumulated;
   }
 
   Future<void> _toggleCamera() async {
@@ -334,7 +331,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     }
   }
 
-  Future<void> _scheduleCodeSave() async {
+  void _scheduleCodeSave() {
     if (!_isHost || _activeSession?.isLive != true) return;
     _hasLocalEdits = true;
     setState(() => _syncLabel = 'Syncing…');
@@ -598,7 +595,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          session.hostDisplayName,
+                          session.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -606,7 +603,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                           ),
                         ),
                         Text(
-                          '@${session.hostUsername} · ${session.topic}',
+                          '${session.hostDisplayName} · @${session.hostUsername} · ${session.topic}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -622,8 +619,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                     _formatDuration(_sessionElapsed),
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                            ),
                   ),
                 ],
               ),
@@ -775,8 +771,10 @@ class _LiveVideoStage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final tracks = _videoTiles();
-    final screen = tracks.where((track) => track.isScreen).firstOrNull;
-    final camera = tracks.where((track) => !track.isScreen).firstOrNull;
+    final screenTracks = tracks.where((track) => track.isScreen).toList();
+    final cameraTracks = tracks.where((track) => !track.isScreen).toList();
+    final screen = screenTracks.isEmpty ? null : screenTracks.first;
+    final camera = cameraTracks.isEmpty ? null : cameraTracks.first;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(21),
