@@ -49,6 +49,7 @@ void main() {
     expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-live')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-create')), findsNothing);
     expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-inbox')), findsOneWidget);
@@ -78,6 +79,19 @@ void main() {
     await _pumpReady(tester);
     expect(find.text('Your contribution journey starts here.'), findsOneWidget);
     expect(find.text('contribution points'), findsOneWidget);
+  });
+
+  testWidgets('opens dedicated developer search from the center tab', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await _pumpReady(tester);
+
+    await _openDestination(tester, 'search');
+
+    expect(find.text('Find developers'), findsOneWidget);
+    expect(find.text('Search by name, bio, language, framework, role and availability.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
   });
 
   testWidgets('opens the dedicated Live Studio destination', (tester) async {
@@ -239,6 +253,8 @@ void main() {
   test('auth and social route constants remain stable', () {
     expect(AppRoutes.editProfile, '/profile/edit');
     expect(AppRoutes.githubIntegration, '/profile/github');
+    expect(AppRoutes.search, '/search');
+    expect(AppRoutes.platformConnectionsPath, '/profile/connections');
     expect(AppRoutes.auth, '/auth');
     expect(AppRoutes.signUp, '/auth/sign-up');
     expect(AppRoutes.authComplete, '/auth/complete');
