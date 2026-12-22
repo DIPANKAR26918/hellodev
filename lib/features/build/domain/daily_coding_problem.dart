@@ -82,18 +82,23 @@ class DailyProblemSubmission {
   bool get accepted => verdict.toUpperCase() == 'OK';
 
   factory DailyProblemSubmission.fromMap(Map<String, dynamic> row) {
-    int value(String key) => (row[key] as num?)?.toInt() ?? 0;
+    int value(String camelCase, String snakeCase) =>
+        ((row[camelCase] ?? row[snakeCase]) as num?)?.toInt() ?? 0;
     return DailyProblemSubmission(
-      submissionId: value('submissionId'),
-      handle: row['handle']?.toString() ?? '',
-      language: row['language']?.toString() ?? 'Unknown',
+      submissionId: value('submissionId', 'source_submission_id'),
+      handle: (row['handle'] ?? row['platform_handle'])?.toString() ?? '',
+      language: (row['language'] ?? row['programming_language'])?.toString() ??
+          'Unknown',
       verdict: row['verdict']?.toString() ?? 'TESTING',
-      timeConsumedMillis: value('timeConsumedMillis'),
-      memoryConsumedBytes: value('memoryConsumedBytes'),
+      timeConsumedMillis: value('timeConsumedMillis', 'time_consumed_ms'),
+      memoryConsumedBytes: value(
+        'memoryConsumedBytes',
+        'memory_consumed_bytes',
+      ),
       submittedAt: DateTime.tryParse(
-        row['submittedAt']?.toString() ?? '',
+        (row['submittedAt'] ?? row['submitted_at'])?.toString() ?? '',
       )?.toLocal(),
-      sourceUrl: row['sourceUrl']?.toString() ?? '',
+      sourceUrl: (row['sourceUrl'] ?? row['source_url'])?.toString() ?? '',
     );
   }
 }
