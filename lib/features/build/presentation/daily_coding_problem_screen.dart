@@ -16,43 +16,18 @@ class DailyCodingProblemsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final problems = ref.watch(dailyCodingProblemsProvider);
-    final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.local_fire_department_rounded,
-                color: colors.primary, size: 19),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                "Today's hot problems",
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            Text(
-              'AUTO-UPDATED',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.primary,
-                letterSpacing: 0.7,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
         Text(
-          'Fresh picks from public competitive-programming feeds.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
+          'Daily coding problem',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 9),
         problems.when(
           loading: () => const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
@@ -60,7 +35,7 @@ class DailyCodingProblemsSection extends ConsumerWidget {
           ),
           error: (error, stackTrace) => _DailyProblemNotice(
             icon: Icons.sync_problem_rounded,
-            message: 'The daily problem feed is temporarily unavailable.',
+            message: 'Problem feed unavailable.',
             actionLabel: 'Retry',
             onAction: () => ref.invalidate(dailyCodingProblemsProvider),
           ),
@@ -68,13 +43,13 @@ class DailyCodingProblemsSection extends ConsumerWidget {
             if (items.isEmpty) {
               return const _DailyProblemNotice(
                 icon: Icons.calendar_today_outlined,
-                message: 'The next Codeforces problem set will appear here after the daily sync is configured.',
+                message: "Today's problem hasn't synced yet.",
               );
             }
             return Column(
               children: items.take(8).map(
                 (problem) => Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: _DailyProblemCard(problem: problem),
                 ),
               ).toList(growable: false),
@@ -140,122 +115,90 @@ class _DailyProblemCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+
+    final details = <String>[
+      problem.difficultyLabel,
+      if (problem.rating != null) 'Rating ${problem.rating}',
+      '${problem.solvedCount} solved',
+    ].join('  ·  ');
+
     return Material(
       color: colors.surface,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: colors.outlineVariant),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DailyProblemWorkspaceScreen(problem: problem),
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    "TODAY'S HOT PROBLEM",
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    problem.sourceLabel,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.primary,
-                      fontSize: 9,
-                      letterSpacing: 0.45,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const Spacer(),
+                  Text(
+                    details,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                problem.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
                 ),
-                const Spacer(),
+              ),
+              if (problem.tags.isNotEmpty) ...[
+                const SizedBox(height: 5),
                 Text(
-                  problem.sourceLabel,
+                  problem.tags.take(3).join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              problem.name,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 7,
-              runSpacing: 6,
-              children: [
-                _ProblemMetaChip(label: problem.difficultyLabel),
-                if (problem.rating != null)
-                  _ProblemMetaChip(label: 'Rating ${problem.rating}'),
-                _ProblemMetaChip(label: '${problem.solvedCount} accepted'),
-              ],
-            ),
-            if (problem.tags.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                problem.tags.take(4).join('  ·  '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DailyProblemWorkspaceScreen(problem: problem),
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  icon: const Icon(Icons.code_rounded, size: 16),
+                  label: const Text('Solve'),
                 ),
               ),
             ],
-            const SizedBox(height: 11),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.tonalIcon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DailyProblemWorkspaceScreen(problem: problem),
-                  ),
-                ),
-                icon: const Icon(Icons.code_rounded, size: 17),
-                label: const Text('Solve in HelloDev'),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              "Today's pick from ${problem.sourceLabel}. The statement opens inside HelloDev; the official judge remains the source of truth.",
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.35,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProblemMetaChip extends StatelessWidget {
-  const _ProblemMetaChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: colors.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -815,6 +758,31 @@ class _DailyProblemWorkspaceScreenState
           ),
         ),
       );
+  }
+}
+
+class _ProblemMetaChip extends StatelessWidget {
+  const _ProblemMetaChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
   }
 }
 

@@ -78,7 +78,7 @@ void main() {
     await tester.tap(find.text('Rankings'));
     await _pumpReady(tester);
     expect(find.text('Your contribution journey starts here.'), findsOneWidget);
-    expect(find.text('contribution points'), findsOneWidget);
+    expect(find.text('points'), findsOneWidget);
   });
 
   testWidgets('opens dedicated developer search from the center tab', (
