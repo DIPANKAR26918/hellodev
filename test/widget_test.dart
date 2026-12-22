@@ -41,7 +41,10 @@ void main() {
 
     expect(find.text('HelloDev'), findsOneWidget);
     expect(find.byTooltip('Activity'), findsOneWidget);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsNothing,
+    );
     expect(find.text('You'), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
@@ -67,7 +70,10 @@ void main() {
 
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
 
     final tabs = find.byType(TabBar).first;
     for (final label in ['Projects', 'Questions', 'Challenges', 'Developers', 'Rankings']) {
@@ -96,7 +102,10 @@ void main() {
     await _openDestination(tester, 'search');
 
     expect(find.text('Find developers'), findsOneWidget);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
     expect(find.text('Search by name, bio, language, framework, role and availability.'), findsOneWidget);
@@ -110,12 +119,28 @@ void main() {
     await _openDestination(tester, 'live');
 
     expect(find.text('LIVE STUDIO'), findsOneWidget);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
     expect(find.text('Develop together, live.'), findsOneWidget);
     expect(find.text('No one is live right now.'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Profile keeps a balanced top inset without the shared header', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await _pumpReady(tester);
+
+    await _openDestination(tester, 'profile');
+
+    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(find.text('HelloDev'), findsNothing);
+    expect(find.byTooltip('Activity'), findsNothing);
   });
 
   testWidgets('opens the full-screen Reels destination', (tester) async {
@@ -128,7 +153,10 @@ void main() {
       find.text('Your next build could be the first reel.'),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsNothing,
+    );
     expect(find.byType(NavigationBar), findsNothing);
   });
 
@@ -138,7 +166,10 @@ void main() {
 
     await _openDestination(tester, 'inbox');
     expect(find.text('No conversations yet.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
 
@@ -150,7 +181,10 @@ void main() {
     await _pumpReady(tester);
 
     expect(find.text('Activity'), findsOneWidget);
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Activity'), findsNothing);
     expect(find.text('You’re all caught up.'), findsOneWidget);
   });
