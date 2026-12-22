@@ -474,13 +474,12 @@ class _DeveloperToolItem extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: () {
-        switch (action.tab) {
-          case 'live':
-            context.go(AppRoutes.live);
-          case 'search':
-            context.go(AppRoutes.search);
-          default:
-            context.go('/explore?tab=${action.tab}');
+        if (action.tab == 'live') {
+          context.go(AppRoutes.live);
+        } else if (action.tab == 'search') {
+          context.go(AppRoutes.search);
+        } else {
+          context.go('/explore?tab=${action.tab}');
         }
       },
       child: Padding(
