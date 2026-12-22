@@ -405,21 +405,20 @@ class _DeveloperToolsStrip extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Build your developer journey',
+                'Explore HelloDev',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   letterSpacing: -.15,
                 ),
               ),
               const Spacer(),
-              Text(
-                'COMMUNITY',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .95,
-                  fontSize: 9,
+              TextButton(
+                onPressed: () => context.go(AppRoutes.explore),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
+                child: const Text('All tools'),
               ),
             ],
           ),
