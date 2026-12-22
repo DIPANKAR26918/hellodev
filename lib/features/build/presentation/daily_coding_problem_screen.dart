@@ -285,7 +285,7 @@ class _DailyProblemWorkspaceScreenState
 
   final TextEditingController _codeController = TextEditingController();
   late final TabController _tabs;
-  late final WebViewController _problemController;
+  WebViewController? _problemController;
   String _language = 'python';
   bool _loadingDraft = true;
   bool _saving = false;
@@ -299,34 +299,35 @@ class _DailyProblemWorkspaceScreenState
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
-    _problemController = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (_) {
-            if (mounted) {
-              setState(() {
-                _problemLoading = true;
-                _problemLoadError = false;
-              });
-            }
-          },
-          onPageFinished: (_) {
-            if (mounted) setState(() => _problemLoading = false);
-          },
-          onWebResourceError: (_) {
-            if (mounted) {
-              setState(() {
-                _problemLoading = false;
-                _problemLoadError = true;
-              });
-            }
-          },
-        ),
-      );
     if (!kIsWeb) {
+      final controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onPageStarted: (_) {
+              if (mounted) {
+                setState(() {
+                  _problemLoading = true;
+                  _problemLoadError = false;
+                });
+              }
+            },
+            onPageFinished: (_) {
+              if (mounted) setState(() => _problemLoading = false);
+            },
+            onWebResourceError: (_) {
+              if (mounted) {
+                setState(() {
+                  _problemLoading = false;
+                  _problemLoadError = true;
+                });
+              }
+            },
+          ),
+        );
+      _problemController = controller;
       unawaited(
-        _problemController.loadRequest(Uri.parse(widget.problem.sourceUrl)),
+        controller.loadRequest(Uri.parse(widget.problem.sourceUrl)),
       );
     }
     unawaited(_loadDraft());
@@ -425,7 +426,7 @@ class _DailyProblemWorkspaceScreenState
           _showMessage('Could not open the Codeforces submission form.');
         }
       } else {
-        await _problemController.loadRequest(target);
+        await _problemController!.loadRequest(target);
         if (mounted) _tabs.animateTo(0);
         _showMessage('Draft saved and copied. Paste it into the Codeforces editor.');
       }
@@ -445,7 +446,7 @@ class _DailyProblemWorkspaceScreenState
       if (!opened) _showMessage('Could not open the original problem.');
       return;
     }
-    await _problemController.loadRequest(Uri.parse(widget.problem.sourceUrl));
+    await _problemController!.loadRequest(Uri.parse(widget.problem.sourceUrl));
   }
 
   Future<void> _refreshOfficialResult() async {
@@ -549,7 +550,7 @@ class _DailyProblemWorkspaceScreenState
               ),
             ),
           ),
-        Expanded(child: WebViewWidget(controller: _problemController)),
+        Expanded(child: WebViewWidget(controller: _problemController!)),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
