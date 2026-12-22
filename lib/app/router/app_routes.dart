@@ -1,6 +1,7 @@
 abstract final class AppRoutes {
   static const feed = '/';
   static const explore = '/explore';
+  static const search = '/search';
   static const liveStudioPath = '/live';
   static const topicDiscovery = 'topics';
   static const topicDiscoveryPath = '/explore/topics';
@@ -15,6 +16,8 @@ abstract final class AppRoutes {
   static const safetyCenter = '/safety';
   static const editProfile = '/profile/edit';
   static const githubIntegration = '/profile/github';
+  static const platformConnections = 'connections';
+  static const platformConnectionsPath = '/profile/connections';
   static const developerDirectory = 'developers';
   static const developerDirectoryPath = '/explore/developers';
   static const codingSession = '/coding-session/:sessionId';
