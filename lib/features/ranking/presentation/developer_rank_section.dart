@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/router/app_routes.dart';
 import '../application/developer_platform_providers.dart';
 import '../domain/developer_platform.dart';
 
@@ -223,37 +225,24 @@ class DeveloperRankSection extends ConsumerWidget {
           Divider(height: 1, color: colors.outlineVariant),
           const SizedBox(height: 12),
           Text(
-            'Coding websites',
+            'External coding accounts',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
-            'Open each site directly. Sign in on that site when it asks; HelloDev never asks you to paste a profile URL here.',
+            'Manage platform links and see exactly which providers can be verified. HelloDev never asks for another site password.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
-              height: 1.35,
+              height: 1.4,
             ),
           ),
-          const SizedBox(height: 4),
-          const _CodingWebsiteRow(
-            label: 'LeetCode',
-            description: 'Practice data structures and algorithms',
-            mark: 'LC',
-            url: 'https://leetcode.com/',
-          ),
-          const _CodingWebsiteRow(
-            label: 'Codeforces',
-            description: 'Competitive programming and contests',
-            mark: 'CF',
-            url: 'https://codeforces.com/',
-          ),
-          const _CodingWebsiteRow(
-            label: 'Stack Overflow',
-            description: 'Ask questions and share technical answers',
-            mark: 'SO',
-            url: 'https://stackoverflow.com/',
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: () => context.push(AppRoutes.platformConnectionsPath),
+            icon: const Icon(Icons.link_rounded, size: 18),
+            label: const Text('Manage coding accounts'),
           ),
           const SizedBox(height: 16),
           Divider(height: 1, color: colors.outlineVariant),
@@ -404,9 +393,13 @@ class _PlatformAccountRow extends StatelessWidget {
             ),
           ),
           Text(
-            '+${account.platformPoints}',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.primary,
+            account.ownershipVerified
+                ? '+${account.platformPoints} XP'
+                : 'Unverified',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: account.ownershipVerified
+                  ? colors.primary
+                  : colors.onSurfaceVariant,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -773,69 +766,6 @@ class _RankLoadError extends StatelessWidget {
   );
 }
 
-
-class _CodingWebsiteRow extends StatelessWidget {
-  const _CodingWebsiteRow({
-    required this.label,
-    required this.description,
-    required this.mark,
-    required this.url,
-  });
-
-  final String label;
-  final String description;
-  final String mark;
-  final String url;
-
-  Future<void> _open(BuildContext context) async {
-    final launched = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $label.')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          _PlatformGlyph(platform: mark == 'LC'
-              ? 'leetcode'
-              : mark == 'CF'
-                  ? 'codeforces'
-                  : 'stackoverflow'),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                )),
-                Text(description, style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                )),
-              ],
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => _open(context),
-            icon: const Icon(Icons.open_in_new_rounded, size: 15),
-            label: const Text('Open'),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _RewardActionRow extends StatelessWidget {
   const _RewardActionRow({

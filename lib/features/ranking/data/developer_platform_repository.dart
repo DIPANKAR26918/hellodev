@@ -21,7 +21,7 @@ class DeveloperPlatformRepository {
     final rows = await _client
         .from('developer_platform_accounts')
         .select(
-          'id,platform,handle,profile_url,stats:developer_platform_stats(*)',
+          'id,platform,handle,profile_url,ownership_verified,stats:developer_platform_stats(*)',
         )
         .order('platform');
     return rows

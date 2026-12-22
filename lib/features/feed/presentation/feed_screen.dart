@@ -360,6 +360,12 @@ class _DeveloperToolsStrip extends StatelessWidget {
     final theme = Theme.of(context);
     const actions = <_DeveloperToolAction>[
       _DeveloperToolAction(
+        label: 'Projects',
+        description: 'Build with people',
+        icon: Icons.rocket_launch_outlined,
+        tab: 'projects',
+      ),
+      _DeveloperToolAction(
         label: 'Questions',
         description: 'Ask & answer',
         icon: Icons.forum_outlined,
@@ -372,16 +378,22 @@ class _DeveloperToolsStrip extends StatelessWidget {
         tab: 'missions',
       ),
       _DeveloperToolAction(
+        label: 'Live',
+        description: 'Join a room',
+        icon: Icons.sensors_rounded,
+        tab: 'live',
+      ),
+      _DeveloperToolAction(
         label: 'Rankings',
         description: 'See the ladder',
         icon: Icons.leaderboard_outlined,
         tab: 'ranks',
       ),
       _DeveloperToolAction(
-        label: 'Developers',
-        description: 'Find people',
-        icon: Icons.people_alt_outlined,
-        tab: 'people',
+        label: 'Search',
+        description: 'Find developers',
+        icon: Icons.search_rounded,
+        tab: 'search',
       ),
     ];
 
@@ -393,40 +405,39 @@ class _DeveloperToolsStrip extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Build your developer journey',
+                'Explore HelloDev',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   letterSpacing: -.15,
                 ),
               ),
               const Spacer(),
-              Text(
-                'COMMUNITY',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .95,
-                  fontSize: 9,
+              TextButton(
+                onPressed: () => context.go(AppRoutes.explore),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
+                child: const Text('All tools'),
               ),
             ],
           ),
           const SizedBox(height: 11),
-          Row(
-            children: [
-              for (var index = 0; index < actions.length; index++) ...[
-                Expanded(
-                  child: _DeveloperToolItem(action: actions[index]),
-                ),
-                if (index != actions.length - 1)
-                  Container(
-                    width: 1,
-                    height: 38,
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    color: colors.outlineVariant,
-                  ),
-              ],
-            ],
+          SizedBox(
+            height: 76,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  for (final action in actions)
+                    SizedBox(
+                      width: 88,
+                      child: _DeveloperToolItem(action: action),
+                    ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           Divider(height: 1, color: colors.outlineVariant.withValues(alpha: .75)),
@@ -461,7 +472,15 @@ class _DeveloperToolItem extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: () => context.go('/explore?tab=${action.tab}'),
+      onTap: () {
+        if (action.tab == 'live') {
+          context.go(AppRoutes.live);
+        } else if (action.tab == 'search') {
+          context.go(AppRoutes.search);
+        } else {
+          context.go('/explore?tab=${action.tab}');
+        }
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
         child: Column(

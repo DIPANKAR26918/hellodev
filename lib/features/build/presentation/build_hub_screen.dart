@@ -823,6 +823,7 @@ class _LeaderboardTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final leaderboard = ref.watch(builderLeaderboardProvider);
+    final currentUserId = ref.watch(socialRepositoryProvider)?.currentUserId;
     final colors = Theme.of(context).colorScheme;
 
     return Column(
@@ -901,7 +902,9 @@ class _LeaderboardTab extends ConsumerWidget {
                       ],
                     ),
                     onTap: () => context.go(
-                      AppRoutes.publicProfilePath(person.userId),
+                      person.userId == currentUserId
+                          ? AppRoutes.profile
+                          : AppRoutes.publicProfilePath(person.userId),
                     ),
                   );
                 },

@@ -1,7 +1,49 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hellodev/features/build/domain/build_models.dart';
+import 'package:hellodev/features/build/domain/daily_coding_problem.dart';
 
 void main() {
+  group('Daily problem judge submissions', () {
+    test('parses Codeforces result metadata returned by the Edge Function', () {
+      final submission = DailyProblemSubmission.fromMap({
+        'submissionId': 987654321,
+        'handle': 'builder_one',
+        'language': 'GNU C++17',
+        'verdict': 'OK',
+        'timeConsumedMillis': 31,
+        'memoryConsumedBytes': 204800,
+        'submittedAt': '2026-12-22T05:15:00Z',
+        'sourceUrl': 'https://codeforces.com/contest/1/submission/987654321',
+      });
+
+      expect(submission.submissionId, 987654321);
+      expect(submission.handle, 'builder_one');
+      expect(submission.language, 'GNU C++17');
+      expect(submission.accepted, isTrue);
+      expect(submission.timeConsumedMillis, 31);
+      expect(submission.memoryConsumedBytes, 204800);
+      expect(submission.sourceUrl, contains('/submission/987654321'));
+    });
+
+    test('parses a stored database row and non-accepted verdict', () {
+      final submission = DailyProblemSubmission.fromMap({
+        'source_submission_id': 123,
+        'platform_handle': 'contest_user',
+        'programming_language': 'Python 3',
+        'verdict': 'WRONG_ANSWER',
+        'time_consumed_ms': 450,
+        'memory_consumed_bytes': 409600,
+        'submitted_at': '2026-12-22T05:20:00Z',
+        'source_url': 'https://codeforces.com/contest/2/submission/123',
+      });
+
+      expect(submission.submissionId, 123);
+      expect(submission.language, 'Python 3');
+      expect(submission.accepted, isFalse);
+      expect(submission.verdict, 'WRONG_ANSWER');
+    });
+  });
+
   group('Builder workspace models', () {
     test('parses a builder project and related public owner', () {
       final project = BuilderProject.fromMap({

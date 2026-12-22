@@ -603,10 +603,17 @@ class _CreateDeveloperSessionSheetState
       if (!mounted) return;
       Navigator.of(context).pop();
       context.push(AppRoutes.codingSessionPath(sessionId));
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final message = error.toString().replaceFirst('Bad state: ', '');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not start this coding session.')),
+        SnackBar(
+          content: Text(
+            message.isEmpty
+                ? 'Could not create this Live Studio session.'
+                : message,
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

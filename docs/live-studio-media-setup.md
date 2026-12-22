@@ -39,3 +39,35 @@ The mobile host can keep their camera on while the PC publishes the screen as a 
 - LiveKit Cloud usage limits and pricing depend on the LiveKit project plan. Configure and monitor that project separately from Supabase.
 
 Until all three LiveKit secrets are configured, the app shows a setup message instead of opening a random external meeting website.
+
+## Public HLS broadcast and recording storage
+
+The three LiveKit values above enable the interactive in-app WebRTC room. The optional public HLS broadcast path is a separate service operation and also requires Supabase Storage S3 credentials. The `start-live-broadcast` Edge Function reads these values:
+
+- `SUPABASE_STORAGE_S3_REGION`: region shown for the Supabase Storage S3 endpoint.
+- `SUPABASE_STORAGE_S3_ACCESS_KEY`: an S3 access key created for the Supabase project.
+- `SUPABASE_STORAGE_S3_SECRET`: the matching S3 secret. Keep it server-side.
+- `SUPABASE_STORAGE_S3_ENDPOINT`: optional override; otherwise the function derives the project's S3 endpoint.
+- `LIVE_BROADCAST_BUCKET`: optional; defaults to `live-broadcasts`, which is created by the live-broadcast migration.
+
+Set secrets only in the Supabase project, never in Flutter or the repository:
+
+```powershell
+supabase secrets set --project-ref uokgzvzlzzcgvlpfogki LIVEKIT_URL="wss://YOUR_LIVEKIT_HOST" LIVEKIT_API_KEY="YOUR_API_KEY" LIVEKIT_API_SECRET="YOUR_API_SECRET" SUPABASE_STORAGE_S3_REGION="YOUR_REGION" SUPABASE_STORAGE_S3_ACCESS_KEY="YOUR_S3_ACCESS_KEY" SUPABASE_STORAGE_S3_SECRET="YOUR_S3_SECRET"
+```
+
+After setting them, deploy the media functions:
+
+```powershell
+supabase functions deploy livekit-room-token --project-ref uokgzvzlzzcgvlpfogki
+supabase functions deploy start-live-broadcast --project-ref uokgzvzlzzcgvlpfogki
+supabase functions deploy stop-live-broadcast --project-ref uokgzvzlzzcgvlpfogki
+```
+
+The interactive room and the HLS output are different delivery paths. A successful room-token response proves only that the WebRTC room can be joined; it does not prove that HLS egress and storage are ready.
+
+## Scaling and operating your own media infrastructure
+
+For a self-hosted deployment, run the LiveKit SFU as media infrastructure under your control and deploy the Egress service separately for HLS/recording. A single-node LiveKit server is suitable for development and small deployments. A distributed multi-node SFU requires Redis; each room is still hosted by one SFU node. Egress workers should be scaled separately as concurrent broadcast/recording demand grows. LiveKit's self-hosting guide recommends at least 4 CPUs and 4 GB RAM for each Egress instance, with actual capacity depending on the output profile and concurrent jobs.
+
+A large-scale broadcast service also needs monitored bandwidth, TURN connectivity, TLS, autoscaling, Redis availability, storage lifecycle/retention policies, egress worker capacity, health checks, and operational alerts. A Flutter client and a Supabase database cannot replace this media plane. Do not describe the feature as production-scale until these services are deployed and load-tested.

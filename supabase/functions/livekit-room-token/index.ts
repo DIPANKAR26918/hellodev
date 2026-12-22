@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
   if (!liveKitUrl || !liveKitApiKey || !liveKitApiSecret) {
     console.error("Live Studio requires LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET.");
     return json({
-      error: "Live video is being set up. The LiveKit server credentials have not been configured yet.",
+      error: "Live Studio video is not configured on the HelloDev server. An administrator must add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to Supabase Edge Function secrets before camera, microphone or screen video can start.",
     }, 503);
   }
 

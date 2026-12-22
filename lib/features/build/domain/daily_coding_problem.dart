@@ -56,3 +56,49 @@ class DailyCodingProblem {
     );
   }
 }
+
+
+class DailyProblemSubmission {
+  const DailyProblemSubmission({
+    required this.submissionId,
+    required this.handle,
+    required this.language,
+    required this.verdict,
+    required this.timeConsumedMillis,
+    required this.memoryConsumedBytes,
+    required this.submittedAt,
+    required this.sourceUrl,
+  });
+
+  final int submissionId;
+  final String handle;
+  final String language;
+  final String verdict;
+  final int timeConsumedMillis;
+  final int memoryConsumedBytes;
+  final DateTime? submittedAt;
+  final String sourceUrl;
+
+  bool get accepted => verdict.toUpperCase() == 'OK';
+
+  factory DailyProblemSubmission.fromMap(Map<String, dynamic> row) {
+    int value(String camelCase, String snakeCase) =>
+        ((row[camelCase] ?? row[snakeCase]) as num?)?.toInt() ?? 0;
+    return DailyProblemSubmission(
+      submissionId: value('submissionId', 'source_submission_id'),
+      handle: (row['handle'] ?? row['platform_handle'])?.toString() ?? '',
+      language: (row['language'] ?? row['programming_language'])?.toString() ??
+          'Unknown',
+      verdict: row['verdict']?.toString() ?? 'TESTING',
+      timeConsumedMillis: value('timeConsumedMillis', 'time_consumed_ms'),
+      memoryConsumedBytes: value(
+        'memoryConsumedBytes',
+        'memory_consumed_bytes',
+      ),
+      submittedAt: DateTime.tryParse(
+        (row['submittedAt'] ?? row['submitted_at'])?.toString() ?? '',
+      )?.toLocal(),
+      sourceUrl: (row['sourceUrl'] ?? row['source_url'])?.toString() ?? '',
+    );
+  }
+}

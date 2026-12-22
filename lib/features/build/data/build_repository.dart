@@ -375,6 +375,20 @@ class BuildRepository {
     return row?['source_code'] as String?;
   }
 
+  Future<Map<String, dynamic>?> fetchDailyProblemDraftRecord(
+    String problemId,
+  ) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final row = await _client
+        .from('daily_problem_drafts')
+        .select('language,source_code,updated_at')
+        .eq('problem_id', problemId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
   Future<void> saveDailyProblemDraft({
     required String problemId,
     required String language,
@@ -405,6 +419,56 @@ class BuildRepository {
       'problem_id': problemId,
       'user_id': userId,
     });
+  }
+
+  Future<DailyProblemSubmission?> fetchLatestDailyProblemSubmission(
+    String problemId,
+  ) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final rows = await _client
+        .from('daily_problem_submissions')
+        .select(
+          'source_submission_id,platform_handle,programming_language,verdict,'
+          'time_consumed_ms,memory_consumed_bytes,submitted_at,source_url',
+        )
+        .eq('problem_id', problemId)
+        .eq('user_id', userId)
+        .order('submitted_at', ascending: false)
+        .limit(1);
+    if (rows.isEmpty) return null;
+    return DailyProblemSubmission.fromMap(
+      Map<String, dynamic>.from(rows.first),
+    );
+  }
+
+  Future<DailyProblemSubmission?> refreshCodeforcesSubmission({
+    required String problemId,
+  }) async {
+    if (currentUserId == null) {
+      throw const AuthException('Sign in to check your official submission.');
+    }
+    final response = await _client.functions.invoke(
+      'sync-codeforces-problem-submission',
+      body: {'problemId': problemId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not check the Codeforces submission.');
+    }
+    if (response.data is! Map) {
+      throw StateError('The Codeforces submission service returned an invalid response.');
+    }
+    final data = Map<String, dynamic>.from(response.data as Map);
+    if (data['found'] != true) return null;
+    final submission = data['submission'];
+    if (submission is! Map) {
+      throw StateError('The official judge result was incomplete.');
+    }
+    return DailyProblemSubmission.fromMap(
+      Map<String, dynamic>.from(submission),
+    );
   }
 
   String? _nullableUrl(String? value) {

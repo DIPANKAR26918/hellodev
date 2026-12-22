@@ -13,7 +13,7 @@ class AppShell extends StatelessWidget {
   });
 
   static const _wideLayoutBreakpoint = 840.0;
-  static const _reelsBranchIndex = 3;
+  static const _reelsBranchIndex = 4;
 
   final StatefulNavigationShell navigationShell;
   final bool isImmersive;
@@ -34,6 +34,11 @@ class AppShell extends StatelessWidget {
       label: 'Live',
       icon: CupertinoIcons.dot_radiowaves_left_right,
       selectedIcon: CupertinoIcons.dot_radiowaves_left_right,
+    ),
+    _NavigationItem(
+      label: 'Search',
+      icon: CupertinoIcons.search,
+      selectedIcon: CupertinoIcons.search,
     ),
     _NavigationItem(
       label: 'Reels',

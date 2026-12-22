@@ -50,7 +50,7 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Live broadcast server configuration is incomplete." }, 503);
   }
   if (!liveKitUrl || !liveKitApiKey || !liveKitApiSecret) {
-    return json({ error: "Live video is not configured yet. Add the LiveKit server secrets first." }, 503);
+    return json({ error: "Live Studio media is not configured. Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to Supabase Edge Function secrets." }, 503);
   }
   if (!storageRegion || !storageAccessKey || !storageSecret) {
     return json({
