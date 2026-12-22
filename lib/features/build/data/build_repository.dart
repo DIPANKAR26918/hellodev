@@ -421,6 +421,27 @@ class BuildRepository {
     });
   }
 
+  Future<DailyProblemSubmission?> fetchLatestDailyProblemSubmission(
+    String problemId,
+  ) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final rows = await _client
+        .from('daily_problem_submissions')
+        .select(
+          'source_submission_id,platform_handle,programming_language,verdict,'
+          'time_consumed_ms,memory_consumed_bytes,submitted_at,source_url',
+        )
+        .eq('problem_id', problemId)
+        .eq('user_id', userId)
+        .order('submitted_at', ascending: false)
+        .limit(1);
+    if (rows.isEmpty) return null;
+    return DailyProblemSubmission.fromMap(
+      Map<String, dynamic>.from(rows.first),
+    );
+  }
+
   Future<DailyProblemSubmission?> refreshCodeforcesSubmission({
     required String problemId,
   }) async {
