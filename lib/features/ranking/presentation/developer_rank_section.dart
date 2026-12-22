@@ -393,9 +393,13 @@ class _PlatformAccountRow extends StatelessWidget {
             ),
           ),
           Text(
-            '+${account.platformPoints}',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.primary,
+            account.ownershipVerified
+                ? '+${account.platformPoints} XP'
+                : 'Unverified',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: account.ownershipVerified
+                  ? colors.primary
+                  : colors.onSurfaceVariant,
               fontWeight: FontWeight.w900,
             ),
           ),
