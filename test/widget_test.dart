@@ -138,7 +138,10 @@ void main() {
 
     await _openDestination(tester, 'profile');
 
-    expect(find.byKey(const ValueKey('non-home-screen-top-inset')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsOneWidget,
+    );
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
   });
