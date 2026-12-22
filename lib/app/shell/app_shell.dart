@@ -121,19 +121,32 @@ class AppShell extends StatelessWidget {
                 ),
           body: immersive
               ? navigationShell
-              : useNavigationRail
-              ? Row(
-                  children: [
-                    _buildNavigationRail(context, constraints.maxWidth),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    Expanded(child: navigationShell),
-                  ],
-                )
-              : navigationShell,
+              : SafeArea(
+                  top: !showHomeHeader,
+                  bottom: false,
+                  child: Padding(
+                    key: showHomeHeader
+                        ? null
+                        : const ValueKey('non-home-screen-top-inset'),
+                    padding: EdgeInsets.only(top: showHomeHeader ? 0 : 16),
+                    child: useNavigationRail
+                        ? Row(
+                            children: [
+                              _buildNavigationRail(
+                                context,
+                                constraints.maxWidth,
+                              ),
+                              VerticalDivider(
+                                width: 1,
+                                thickness: 1,
+                                color: Theme.of(context).colorScheme.outlineVariant,
+                              ),
+                              Expanded(child: navigationShell),
+                            ],
+                          )
+                        : navigationShell,
+                  ),
+                ),
           bottomNavigationBar: immersive || useNavigationRail
               ? null
               : _buildNavigationBar(context),
