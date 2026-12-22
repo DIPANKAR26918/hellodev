@@ -761,6 +761,31 @@ class _DailyProblemWorkspaceScreenState
   }
 }
 
+class _ProblemMetaChip extends StatelessWidget {
+  const _ProblemMetaChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _OfficialSubmissionCard extends StatelessWidget {
   const _OfficialSubmissionCard({required this.submission});
 
