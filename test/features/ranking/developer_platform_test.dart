@@ -26,6 +26,37 @@ void main() {
     });
   });
 
+  test('public profile links are not treated as verified identities', () {
+    final account = DeveloperPlatformAccount.fromMap({
+      'id': 'account-1',
+      'platform': 'codeforces',
+      'handle': 'someone_else',
+      'profile_url': 'https://codeforces.com/profile/someone_else',
+      'ownership_verified': false,
+      'stats': {
+        'platform_points': 500,
+        'accepted_problems': 12,
+      },
+    });
+
+    expect(account.ownershipVerified, isFalse);
+    expect(account.platformPoints, 500);
+    expect(account.metricSummary, contains('recent solves'));
+  });
+
+  test('a trusted server verification flag is parsed explicitly', () {
+    final account = DeveloperPlatformAccount.fromMap({
+      'id': 'account-2',
+      'platform': 'stackoverflow',
+      'handle': '12345',
+      'profile_url': 'https://stackoverflow.com/users/12345',
+      'ownership_verified': true,
+      'stats': {'platform_points': 250},
+    });
+
+    expect(account.ownershipVerified, isTrue);
+  });
+
   test('parses contribution events for the rewards history', () {
     final event = DeveloperContributionEvent.fromMap({
       'id': 'event-1',
