@@ -138,106 +138,11 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 17, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              profile.displayName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.55,
-                                height: 1.08,
-                              ),
-                            ),
-                          ),
-                          if (profile.isPrivate) ...[
-                            const SizedBox(width: 8),
-                            Tooltip(
-                              message: 'Private account',
-                              child: Icon(
-                                Icons.lock_outline_rounded,
-                                size: 17,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (profile.isVerified) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.verified_rounded, size: 16, color: colors.primary),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Verified developer',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      if (profile.bio.trim().isNotEmpty) ...[
-                        const SizedBox(height: 9),
-                        Text(
-                          profile.bio.trim(),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurface,
-                            height: 1.48,
-                          ),
-                        ),
-                      ],
-                      if (profile.techStack.isNotEmpty) ...[
-                        const SizedBox(height: 15),
-                        _TechStackRow(items: profile.techStack),
-                      ],
-                      if ((profile.githubUrl?.trim().isNotEmpty ?? false) ||
-                          (profile.websiteUrl?.trim().isNotEmpty ?? false)) ...[
-                        const SizedBox(height: 13),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            if (profile.githubUrl?.trim().isNotEmpty ?? false)
-                              _ProfileLinkChip(
-                                label: 'GitHub',
-                                icon: Icons.code_rounded,
-                                value: profile.githubUrl!,
-                              ),
-                            if (profile.websiteUrl?.trim().isNotEmpty ?? false)
-                              _ProfileLinkChip(
-                                label: 'Website',
-                                icon: Icons.language_rounded,
-                                value: profile.websiteUrl!,
-                              ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 17),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.go(AppRoutes.editProfile),
-                          icon: const Icon(Icons.edit_outlined, size: 17),
-                          label: const Text('Edit profile'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(156, 43),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: _ProfileDetailsSection(
+                    profile: profile,
+                    onEdit: () => context.go(AppRoutes.editProfile),
                   ),
                 ),
               ),
@@ -250,12 +155,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   ),
                 ),
               ),
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
-                sliver: SliverToBoxAdapter(
-                  child: DeveloperRankSection(),
-                ),
-              ),
+              const SliverToBoxAdapter(child: DeveloperRankSection()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(2, 12, 2, 0),
                 sliver: SliverToBoxAdapter(
@@ -266,25 +166,30 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 25, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text(
-                        'Your uploads',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.35,
+                      Expanded(
+                        child: Text(
+                          'Your work',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.35,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Your published posts and Reels. Open any upload to edit it, manage comments or delete it.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          height: 1.4,
+                      stats.maybeWhen(
+                        data: (value) => Text(
+                          '${_formatCount(value.posts)} posts',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
+                        orElse: () => const SizedBox.shrink(),
                       ),
                     ],
                   ),
@@ -674,76 +579,35 @@ class _ProfileBuildActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 39,
-                height: 39,
-                decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.rocket_launch_outlined,
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Build with the community',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Give your next idea a team, a plan and a place to grow.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Build with others',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
+            letterSpacing: -0.2,
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              FilledButton.icon(
-                onPressed: onCreateProject,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Start a project'),
-              ),
-              TextButton.icon(
-                onPressed: onExploreProjects,
-                icon: const Icon(Icons.explore_outlined, size: 17),
-                label: const Text('Explore projects'),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: onCreateProject,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Start a project'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onExploreProjects,
+              icon: const Icon(Icons.explore_outlined, size: 17),
+              label: const Text('Explore projects'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -846,24 +710,106 @@ class _ProfileOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StoryProfileAvatar(
-          imageUrl: profile.avatarUrl,
-          hasStory: activeStory != null,
-          isBusy: isAvatarBusy,
-          onTap: onAvatarTap,
-          onLongPress: onAvatarLongPress,
-          onStoryTap: onStoryTap,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _StoryProfileAvatar(
+              imageUrl: profile.avatarUrl,
+              hasStory: activeStory != null,
+              isBusy: isAvatarBusy,
+              onTap: onAvatarTap,
+              onLongPress: onAvatarLongPress,
+              onStoryTap: onStoryTap,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.45,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '@${profile.username}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (profile.isVerified || profile.isPrivate) ...[
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 9,
+                      runSpacing: 5,
+                      children: [
+                        if (profile.isVerified)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 15,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Verified',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (profile.isPrivate)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 14,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Private',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 18),
-        Expanded(
-          child: stats.when(
-            data: (value) => _statsRow(value),
-            loading: () => _statsRow(null),
-            error: (error, stackTrace) => _statsRow(null),
-          ),
+        const SizedBox(height: 18),
+        Divider(height: 1, color: colors.outlineVariant),
+        const SizedBox(height: 15),
+        stats.when(
+          data: _statsRow,
+          loading: () => _statsRow(null),
+          error: (error, stackTrace) => _statsRow(null),
         ),
       ],
     );
@@ -888,6 +834,121 @@ class _ProfileOverview extends StatelessWidget {
           child: _ProfileStat(
             value: value == null ? '—' : _formatCount(value.following),
             label: 'Following',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileDetailsSection extends StatelessWidget {
+  const _ProfileDetailsSection({
+    required this.profile,
+    required this.onEdit,
+  });
+
+  final DeveloperProfile profile;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final hasBio = profile.bio.trim().isNotEmpty;
+    final hasStack = profile.techStack.isNotEmpty;
+    final hasLinks =
+        (profile.githubUrl?.trim().isNotEmpty ?? false) ||
+        (profile.websiteUrl?.trim().isNotEmpty ?? false);
+    final hasRoles = profile.collaborationRoles.isNotEmpty;
+    final availabilityLabel = switch (profile.availabilityStatus) {
+      'selective' => 'Selective opportunities',
+      'unavailable' => 'Not available right now',
+      _ => 'Open to work with teams',
+    };
+    final availabilityColor = profile.availabilityStatus == 'unavailable'
+        ? colors.onSurfaceVariant
+        : colors.primary;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasBio)
+          Text(
+            profile.bio.trim(),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              height: 1.5,
+            ),
+          ),
+        if (hasBio && (hasRoles || hasStack || hasLinks)) 
+          const SizedBox(height: 17),
+        if (hasRoles || profile.availabilityStatus.trim().isNotEmpty) ...[
+          Row(
+            children: [
+              Icon(
+                Icons.handshake_outlined,
+                size: 17,
+                color: availabilityColor,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  availabilityLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: availabilityColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (hasRoles) ...[
+            const SizedBox(height: 8),
+            _TechStackRow(items: profile.collaborationRoles),
+          ],
+        ],
+        if ((hasRoles || profile.availabilityStatus.trim().isNotEmpty) &&
+            (hasStack || hasLinks))
+          const SizedBox(height: 16),
+        if (hasStack) ...[
+          Text(
+            'Tech stack',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _TechStackRow(items: profile.techStack),
+        ],
+        if (hasStack && hasLinks) const SizedBox(height: 14),
+        if (hasLinks)
+          Wrap(
+            spacing: 8,
+            runSpacing: 7,
+            children: [
+              if (profile.githubUrl?.trim().isNotEmpty ?? false)
+                _ProfileLinkChip(
+                  label: 'GitHub',
+                  icon: Icons.code_rounded,
+                  value: profile.githubUrl!,
+                ),
+              if (profile.websiteUrl?.trim().isNotEmpty ?? false)
+                _ProfileLinkChip(
+                  label: 'Website',
+                  icon: Icons.language_rounded,
+                  value: profile.websiteUrl!,
+                ),
+            ],
+          ),
+        const SizedBox(height: 17),
+        OutlinedButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_outlined, size: 17),
+          label: const Text('Edit profile'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(148, 42),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
           ),
         ),
       ],
