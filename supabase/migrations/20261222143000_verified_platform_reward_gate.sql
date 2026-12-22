@@ -15,6 +15,30 @@ grant insert (user_id, platform, handle, profile_url)
 grant update (handle, profile_url, updated_at)
   on public.developer_platform_accounts to authenticated;
 
+-- Re-linking a different handle must revoke any earlier ownership proof.
+create or replace function public.reset_developer_platform_verification_on_identity_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.handle is distinct from old.handle
+     or new.platform is distinct from old.platform then
+    new.ownership_verified := false;
+    new.ownership_verified_at := null;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists reset_developer_platform_verification_on_identity_change
+  on public.developer_platform_accounts;
+create trigger reset_developer_platform_verification_on_identity_change
+before update of handle, platform on public.developer_platform_accounts
+for each row
+execute function public.reset_developer_platform_verification_on_identity_change();
+
 create or replace function public.get_developer_rank(p_user_id uuid default null)
 returns table (
   app_points integer,
