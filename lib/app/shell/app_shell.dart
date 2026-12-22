@@ -7,6 +7,7 @@ import '../router/app_routes.dart';
 class AppShell extends StatelessWidget {
   const AppShell({
     required this.navigationShell,
+    required this.showHomeHeader,
     this.isImmersive = false,
     this.canPopCurrentRoute = true,
     super.key,
@@ -16,6 +17,7 @@ class AppShell extends StatelessWidget {
   static const _reelsBranchIndex = 4;
 
   final StatefulNavigationShell navigationShell;
+  final bool showHomeHeader;
   final bool isImmersive;
   final bool canPopCurrentRoute;
 
@@ -74,7 +76,7 @@ class AppShell extends StatelessWidget {
             }
           },
           child: Scaffold(
-          appBar: immersive
+          appBar: !showHomeHeader || immersive
               ? null
               : AppBar(
                   toolbarHeight: 66,
@@ -180,10 +182,14 @@ class AppShell extends StatelessWidget {
       groupAlignment: -0.72,
       selectedIndex: navigationShell.currentIndex,
       onDestinationSelected: (index) => _selectBranch(context, index),
-      leading: Padding(
-        padding: const EdgeInsets.only(top: 22, bottom: 18),
-        child: extended ? const SizedBox.shrink() : const _BrandMark(size: 38),
-      ),
+      leading: showHomeHeader
+          ? Padding(
+              padding: const EdgeInsets.only(top: 22, bottom: 18),
+              child: extended
+                  ? const SizedBox.shrink()
+                  : const _BrandMark(size: 38),
+            )
+          : null,
       destinations: [
         for (final item in _items)
           NavigationRailDestination(
