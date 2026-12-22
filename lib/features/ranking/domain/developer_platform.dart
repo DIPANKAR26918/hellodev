@@ -17,6 +17,7 @@ class DeveloperPlatformAccount {
     required this.contestCount,
     required this.activeDays,
     required this.platformPoints,
+    required this.ownershipVerified,
   });
 
   final String id;
@@ -36,6 +37,7 @@ class DeveloperPlatformAccount {
   final int contestCount;
   final int activeDays;
   final int platformPoints;
+  final bool ownershipVerified;
 
   String get label => switch (platform) {
     'leetcode' => 'LeetCode',
@@ -77,6 +79,7 @@ class DeveloperPlatformAccount {
       contestCount: value('contest_count'),
       activeDays: value('active_days'),
       platformPoints: value('platform_points'),
+      ownershipVerified: row['ownership_verified'] == true,
     );
   }
 }
