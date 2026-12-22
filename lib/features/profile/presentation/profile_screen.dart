@@ -173,7 +173,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Your work',
+                          'Posts & Reels',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.35,
@@ -182,7 +182,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                       ),
                       stats.maybeWhen(
                         data: (value) => Text(
-                          '${_formatCount(value.posts)} posts',
+                          '${_formatCount(value.posts)} uploads',
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w700,
