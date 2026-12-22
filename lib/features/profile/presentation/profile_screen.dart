@@ -169,8 +169,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 padding: const EdgeInsets.fromLTRB(20, 25, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Text(
@@ -872,7 +871,15 @@ class _ProfileDetailsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasBio)
+        if (hasBio) ...[
+          Text(
+            'About',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 7),
           Text(
             profile.bio.trim(),
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -880,7 +887,8 @@ class _ProfileDetailsSection extends StatelessWidget {
               height: 1.5,
             ),
           ),
-        if (hasBio && (hasRoles || hasStack || hasLinks)) 
+        ],
+        if (hasBio && (hasRoles || hasStack || hasLinks))
           const SizedBox(height: 17),
         if (hasRoles || profile.availabilityStatus.trim().isNotEmpty) ...[
           Row(
