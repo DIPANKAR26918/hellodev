@@ -140,9 +140,17 @@ class _CodingPlatformConnectionsScreenState
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              Text(
+                'Do not have an account yet? Create one on the provider’s official site first, then return here to link it. HelloDev cannot create third-party accounts or reuse another site’s password.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
               const SizedBox(height: 20),
               Text(
-                'Available now',
+                'Public profile links',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
