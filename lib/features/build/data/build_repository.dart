@@ -375,6 +375,20 @@ class BuildRepository {
     return row?['source_code'] as String?;
   }
 
+  Future<Map<String, dynamic>?> fetchDailyProblemDraftRecord(
+    String problemId,
+  ) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final row = await _client
+        .from('daily_problem_drafts')
+        .select('language,source_code,updated_at')
+        .eq('problem_id', problemId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
   Future<void> saveDailyProblemDraft({
     required String problemId,
     required String language,
