@@ -311,7 +311,7 @@ class _ProviderCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   linked
-                      ? '${account!.metricSummary} · public profile, unverified'
+                      ? '${account!.metricSummary} · ${account!.ownershipVerified ? 'verified' : 'public profile, not verified'}'
                       : method,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: linked ? colors.primary : colors.onSurfaceVariant,
