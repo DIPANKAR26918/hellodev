@@ -11,7 +11,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-type Platform = "leetcode" | "codeforces" | "stackoverflow";
+type Platform = "codeforces" | "stackoverflow";
 type AccountInput = { platform: Platform; handle: string };
 
 type PlatformSnapshot = {
@@ -58,14 +58,6 @@ async function getJson(url: string, init?: RequestInit) {
   return payload;
 }
 
-function leetCodePoints(s: PlatformSnapshot) {
-  return Math.round(
-    Math.min(1800, s.accepted_problems * 1.5) +
-    Math.min(250, s.rating / 10) +
-    Math.min(120, s.active_days * 1.5),
-  );
-}
-
 function codeforcesPoints(s: PlatformSnapshot) {
   return Math.round(
     Math.min(1200, Math.max(0, s.max_rating, s.rating) * 0.65) +
@@ -80,71 +72,6 @@ function stackOverflowPoints(s: PlatformSnapshot) {
     Math.min(500, s.answer_count * 2) +
     Math.min(250, s.question_count),
   );
-}
-
-async function fetchLeetCode(handle: string): Promise<PlatformSnapshot> {
-  const query = `
-    query getHelloDevPublicProfile($username: String!) {
-      matchedUser(username: $username) {
-        username
-        profile { ranking }
-        submitStatsGlobal {
-          acSubmissionNum { difficulty count }
-        }
-        userCalendar { streak totalActiveDays }
-      }
-      userContestRanking(username: $username) {
-        attendedContestsCount
-        rating
-        globalRanking
-      }
-    }`;
-  const response = await getJson("https://leetcode.com/graphql", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Referer": "https://leetcode.com/",
-    },
-    body: JSON.stringify({ query, variables: { username: handle } }),
-  });
-  const matched = response?.data?.matchedUser;
-  if (!matched) throw new Error("LeetCode username was not found or its profile is private.");
-  const accepted = matched.submitStatsGlobal?.acSubmissionNum ?? [];
-  const byDifficulty = new Map<string, number>(
-    accepted.map((item: Record<string, unknown>) => [
-      String(item.difficulty ?? ""),
-      number(item.count),
-    ]),
-  );
-  const easy = byDifficulty.get("Easy") ?? 0;
-  const medium = byDifficulty.get("Medium") ?? 0;
-  const hard = byDifficulty.get("Hard") ?? 0;
-  const contest = response?.data?.userContestRanking;
-  const calendar = matched.userCalendar ?? {};
-  const snapshot: PlatformSnapshot = {
-    accepted_problems: easy + medium + hard,
-    easy_solved: easy,
-    medium_solved: medium,
-    hard_solved: hard,
-    rating: number(contest?.rating),
-    max_rating: number(contest?.rating),
-    reputation: 0,
-    answer_count: 0,
-    question_count: 0,
-    contest_count: number(contest?.attendedContestsCount),
-    active_days: number(calendar.totalActiveDays),
-    platform_rank: number(contest?.globalRanking) || number(matched.profile?.ranking) || null,
-    platform_points: 0,
-    raw_stats: {
-      username: matched.username,
-      streak: number(calendar.streak),
-      globalRanking: number(contest?.globalRanking),
-      contestRating: number(contest?.rating),
-      attendedContests: number(contest?.attendedContestsCount),
-    },
-  };
-  snapshot.platform_points = leetCodePoints(snapshot);
-  return snapshot;
 }
 
 async function waitForCodeforcesApiSlot() {
@@ -271,8 +198,6 @@ async function fetchStackOverflow(handle: string): Promise<PlatformSnapshot> {
 
 async function fetchSnapshot(platform: Platform, handle: string) {
   switch (platform) {
-    case "leetcode":
-      return await fetchLeetCode(handle);
     case "codeforces":
       return await fetchCodeforces(handle);
     case "stackoverflow":
@@ -284,8 +209,8 @@ function normalizeAccount(input: unknown): AccountInput {
   if (!input || typeof input !== "object") throw new Error("Invalid platform account.");
   const row = input as Record<string, unknown>;
   const platform = String(row.platform ?? "") as Platform;
-  if (!["leetcode", "codeforces", "stackoverflow"].includes(platform)) {
-    throw new Error("Choose LeetCode, Codeforces or Stack Overflow.");
+  if (!["codeforces", "stackoverflow"].includes(platform)) {
+    throw new Error("Choose a supported public Codeforces or Stack Overflow profile.");
   }
   const handle = String(row.handle ?? "").trim();
   if (!handle || handle.length > 100) throw new Error("Enter a valid profile handle.");
@@ -294,8 +219,6 @@ function normalizeAccount(input: unknown): AccountInput {
 
 function profileUrl(platform: Platform, handle: string) {
   switch (platform) {
-    case "leetcode":
-      return "https://leetcode.com/u/" + encodeURIComponent(handle) + "/";
     case "codeforces":
       return "https://codeforces.com/profile/" + encodeURIComponent(handle);
     case "stackoverflow": {
