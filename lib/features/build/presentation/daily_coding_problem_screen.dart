@@ -347,11 +347,18 @@ class _DailyProblemWorkspaceScreenState
       final draft = await repository.fetchDailyProblemDraftRecord(
         widget.problem.id,
       );
-      if (!mounted || draft == null) return;
-      _codeController.text = draft['source_code']?.toString() ?? '';
-      final language = draft['language']?.toString();
-      if (_languages.containsValue(language)) {
-        _language = language!;
+      if (!mounted) return;
+      if (draft != null) {
+        _codeController.text = draft['source_code']?.toString() ?? '';
+        final language = draft['language']?.toString();
+        if (_languages.containsValue(language)) {
+          _language = language!;
+        }
+      }
+      final latestSubmission =
+          await repository.fetchLatestDailyProblemSubmission(widget.problem.id);
+      if (mounted && latestSubmission != null) {
+        _submission = latestSubmission;
       }
     } catch (_) {
       // Keep the editor usable if an earlier draft cannot be loaded.
