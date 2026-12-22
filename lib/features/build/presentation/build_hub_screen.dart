@@ -859,10 +859,12 @@ class _HelpDeskTab extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   children: [
                     if (items.isEmpty)
-                      const _EmptyTab(
+                      _OverviewEmpty(
                         icon: Icons.bug_report_outlined,
                         title: 'Every developer gets stuck sometimes.',
                         message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
+                        actionLabel: 'Ask the community',
+                        onAction: () => _ask(context, ref),
                       )
                     else
                       ...items.map(
