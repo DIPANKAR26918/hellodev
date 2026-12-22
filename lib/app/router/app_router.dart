@@ -184,6 +184,7 @@ GoRouter buildAppRouter({
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
+            showHomeHeader: state.matchedLocation == AppRoutes.feed,
             isImmersive: state.matchedLocation.startsWith('/story/'),
             canPopCurrentRoute: state.matchedLocation == AppRoutes.feed,
           );
