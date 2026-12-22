@@ -273,7 +273,8 @@ class DailyProblemWorkspaceScreen extends ConsumerStatefulWidget {
 }
 
 class _DailyProblemWorkspaceScreenState
-    extends ConsumerState<DailyProblemWorkspaceScreen> {
+    extends ConsumerState<DailyProblemWorkspaceScreen>
+    with SingleTickerProviderStateMixin {
   static const _languages = <String, String>{
     'Python 3': 'python',
     'C++17': 'cpp',
@@ -283,6 +284,7 @@ class _DailyProblemWorkspaceScreenState
   };
 
   final TextEditingController _codeController = TextEditingController();
+  late final TabController _tabs;
   late final WebViewController _problemController;
   String _language = 'python';
   bool _loadingDraft = true;
@@ -296,6 +298,7 @@ class _DailyProblemWorkspaceScreenState
   @override
   void initState() {
     super.initState();
+    _tabs = TabController(length: 2, vsync: this);
     _problemController = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
@@ -331,6 +334,7 @@ class _DailyProblemWorkspaceScreenState
 
   @override
   void dispose() {
+    _tabs.dispose();
     _codeController.dispose();
     super.dispose();
   }
@@ -419,7 +423,7 @@ class _DailyProblemWorkspaceScreenState
         }
       } else {
         await _problemController.loadRequest(target);
-        if (mounted) DefaultTabController.of(context).animateTo(0);
+        if (mounted) _tabs.animateTo(0);
         _showMessage('Draft saved and copied. Paste it into the Codeforces editor.');
       }
     } catch (_) {
@@ -741,17 +745,16 @@ class _DailyProblemWorkspaceScreenState
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
+    return Scaffold(
         appBar: AppBar(
           title: Text(
             problem.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          bottom: const TabBar(
-            tabs: [
+          bottom: TabBar(
+            controller: _tabs,
+            tabs: const [
               Tab(icon: Icon(Icons.article_outlined), text: 'Problem'),
               Tab(icon: Icon(Icons.code_rounded), text: 'Your solution'),
             ],
@@ -790,6 +793,7 @@ class _DailyProblemWorkspaceScreenState
               ),
               Expanded(
                 child: TabBarView(
+                  controller: _tabs,
                   children: [
                     _buildProblemTab(context),
                     _buildSolutionTab(context),
@@ -799,8 +803,7 @@ class _DailyProblemWorkspaceScreenState
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
