@@ -56,3 +56,44 @@ class DailyCodingProblem {
     );
   }
 }
+
+
+class DailyProblemSubmission {
+  const DailyProblemSubmission({
+    required this.submissionId,
+    required this.handle,
+    required this.language,
+    required this.verdict,
+    required this.timeConsumedMillis,
+    required this.memoryConsumedBytes,
+    required this.submittedAt,
+    required this.sourceUrl,
+  });
+
+  final int submissionId;
+  final String handle;
+  final String language;
+  final String verdict;
+  final int timeConsumedMillis;
+  final int memoryConsumedBytes;
+  final DateTime? submittedAt;
+  final String sourceUrl;
+
+  bool get accepted => verdict.toUpperCase() == 'OK';
+
+  factory DailyProblemSubmission.fromMap(Map<String, dynamic> row) {
+    int value(String key) => (row[key] as num?)?.toInt() ?? 0;
+    return DailyProblemSubmission(
+      submissionId: value('submissionId'),
+      handle: row['handle']?.toString() ?? '',
+      language: row['language']?.toString() ?? 'Unknown',
+      verdict: row['verdict']?.toString() ?? 'TESTING',
+      timeConsumedMillis: value('timeConsumedMillis'),
+      memoryConsumedBytes: value('memoryConsumedBytes'),
+      submittedAt: DateTime.tryParse(
+        row['submittedAt']?.toString() ?? '',
+      )?.toLocal(),
+      sourceUrl: row['sourceUrl']?.toString() ?? '',
+    );
+  }
+}
