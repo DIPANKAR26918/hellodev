@@ -407,6 +407,35 @@ class BuildRepository {
     });
   }
 
+  Future<DailyProblemSubmission?> refreshCodeforcesSubmission({
+    required String problemId,
+  }) async {
+    if (currentUserId == null) {
+      throw const AuthException('Sign in to check your official submission.');
+    }
+    final response = await _client.functions.invoke(
+      'sync-codeforces-problem-submission',
+      body: {'problemId': problemId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not check the Codeforces submission.');
+    }
+    if (response.data is! Map) {
+      throw StateError('The Codeforces submission service returned an invalid response.');
+    }
+    final data = Map<String, dynamic>.from(response.data as Map);
+    if (data['found'] != true) return null;
+    final submission = data['submission'];
+    if (submission is! Map) {
+      throw StateError('The official judge result was incomplete.');
+    }
+    return DailyProblemSubmission.fromMap(
+      Map<String, dynamic>.from(submission),
+    );
+  }
+
   String? _nullableUrl(String? value) {
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
