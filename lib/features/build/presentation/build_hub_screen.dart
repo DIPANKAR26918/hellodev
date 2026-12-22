@@ -122,7 +122,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     Tab(icon: Icon(Icons.rocket_launch_outlined, size: 18), text: 'Projects'),
                     Tab(icon: Icon(Icons.forum_outlined, size: 18), text: 'Questions'),
                     Tab(icon: Icon(Icons.flag_outlined, size: 18), text: 'Challenges'),
-                    Tab(icon: Icon(Icons.people_outline_rounded, size: 18), text: 'Builders'),
+                    Tab(icon: Icon(Icons.people_outline_rounded, size: 18), text: 'Developers'),
                     Tab(icon: Icon(Icons.emoji_events_outlined, size: 18), text: 'Rankings'),
                   ],
                 ),
@@ -1060,7 +1060,7 @@ class _MissionsTab extends ConsumerWidget {
             if (items.isEmpty)
               const _OverviewEmpty(
                 icon: Icons.flag_outlined,
-                title: 'No active missions right now',
+                title: 'No active missions right now.',
                 message: 'New community build challenges will appear here. Keep shipping your own work.',
               )
             else
