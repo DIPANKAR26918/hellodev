@@ -13,6 +13,7 @@ import '../../features/create/presentation/creator_draft_editor_screen.dart';
 import '../../features/create/presentation/creator_studio_screen.dart';
 import '../../features/create/presentation/creator_video_editor_screen.dart';
 import '../../features/developers/presentation/developer_directory_screen.dart';
+import '../../features/ranking/presentation/coding_platform_connections_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/github/presentation/github_integration_screen.dart';
@@ -284,6 +285,15 @@ GoRouter buildAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: AppRoutes.search,
+                name: 'developer-search',
+                builder: (context, state) => const DeveloperDirectoryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.reels,
                 name: 'reels',
                 builder: (context, state) => ReelsScreen(
@@ -320,6 +330,11 @@ GoRouter buildAppRouter({
                 name: 'profile',
                 builder: (context, state) => const ProfileScreen(),
                 routes: [
+                  GoRoute(
+                    path: AppRoutes.platformConnections,
+                    name: 'coding-platform-connections',
+                    builder: (context, state) => const CodingPlatformConnectionsScreen(),
+                  ),
                   GoRoute(
                     path: 'edit',
                     name: 'edit-profile',
