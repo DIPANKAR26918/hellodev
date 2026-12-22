@@ -35,94 +35,102 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isWide = MediaQuery.sizeOf(context).width >= 560;
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 920),
+        constraints: const BoxConstraints(maxWidth: 960),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 5,
+          length: 6,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                child: Row(
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'THE BUILDER SPACE',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.25,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                'Build together.',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.8,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Find a team, unblock your work and ship something real.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.45,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.icon(
-                        onPressed: () => showCreateProjectSheet(context, ref),
-                        icon: const Icon(Icons.rocket_launch_outlined, size: 18),
-                        label: const Text('Start a project'),
+                    Container(
+                      width: 43,
+                      height: 43,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.handyman_outlined,
+                        color: colors.onPrimaryContainer,
+                        size: 22,
                       ),
                     ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Builder Space',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.45,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Plan together. Solve problems. Ship real work.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (isWide)
+                      FilledButton.icon(
+                        onPressed: () => showCreateProjectSheet(context, ref),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('New project'),
+                      )
+                    else
+                      IconButton.filledTonal(
+                        tooltip: 'Start a project',
+                        onPressed: () => showCreateProjectSheet(context, ref),
+                        icon: const Icon(Icons.add_rounded),
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
               Material(
                 color: colors.surface,
                 child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   dividerColor: colors.outlineVariant,
+                  indicatorSize: TabBarIndicatorSize.label,
                   labelColor: colors.primary,
                   unselectedLabelColor: colors.onSurfaceVariant,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 13),
                   labelStyle: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                   tabs: const [
-                    Tab(text: 'Projects'),
-                    Tab(text: 'Questions'),
-                    Tab(text: 'Challenges'),
-                    Tab(text: 'Developers'),
-                    Tab(text: 'Rankings'),
+                    Tab(icon: Icon(Icons.dashboard_outlined, size: 18), text: 'Overview'),
+                    Tab(icon: Icon(Icons.rocket_launch_outlined, size: 18), text: 'Projects'),
+                    Tab(icon: Icon(Icons.forum_outlined, size: 18), text: 'Questions'),
+                    Tab(icon: Icon(Icons.flag_outlined, size: 18), text: 'Challenges'),
+                    Tab(icon: Icon(Icons.people_outline_rounded, size: 18), text: 'Developers'),
+                    Tab(icon: Icon(Icons.emoji_events_outlined, size: 18), text: 'Rankings'),
                   ],
                 ),
               ),
               Expanded(
                 child: TabBarView(
                   children: [
+                    _BuilderOverviewTab(onRefresh: _refreshAll),
                     _ProjectsTab(onRefresh: _refreshAll),
                     _HelpDeskTab(onRefresh: _refreshAll),
                     _MissionsTab(onRefresh: _refreshAll),
@@ -154,12 +162,470 @@ Future<void> showCreateProjectSheet(
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
-  'help' || 'questions' || 'community' => 1,
-  'missions' || 'problems' => 2,
-  'people' => 3,
-  'ranks' => 4,
+  'projects' => 1,
+  'help' || 'questions' || 'community' => 2,
+  'missions' || 'problems' => 3,
+  'people' || 'builders' => 4,
+  'ranks' => 5,
   _ => 0,
 };
+
+class _BuilderOverviewTab extends ConsumerWidget {
+  const _BuilderOverviewTab({required this.onRefresh});
+
+  final Future<void> Function() onRefresh;
+
+  Future<void> _askForHelp(BuildContext context, WidgetRef ref) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => const CreateHelpRequestSheet(),
+    );
+    ref.invalidate(helpRequestsProvider);
+  }
+
+  void _openTab(BuildContext context, int index) {
+    DefaultTabController.of(context).animateTo(index);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final projects = ref.watch(builderProjectsProvider);
+    final requests = ref.watch(helpRequestsProvider);
+    final missions = ref.watch(devMissionsProvider);
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+        children: [
+          _BuilderWelcomeCard(
+            onCreateProject: () => showCreateProjectSheet(context, ref),
+            onAskForHelp: () => _askForHelp(context, ref),
+          ),
+          const SizedBox(height: 15),
+          const _OverviewImpactCard(),
+          const SizedBox(height: 22),
+          _OverviewSectionHeader(
+            title: 'Projects in motion',
+            subtitle: 'The work people are building together',
+            actionLabel: 'All projects',
+            onAction: () => _openTab(context, 1),
+          ),
+          const SizedBox(height: 10),
+          projects.when(
+            loading: () => const _OverviewLoading(),
+            error: (error, stackTrace) => _OverviewFailure(
+              message: 'Projects could not be loaded.',
+              onRetry: () => ref.invalidate(builderProjectsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? _OverviewEmpty(
+                    icon: Icons.rocket_launch_outlined,
+                    title: 'Start the first build',
+                    message: 'Share an idea, define the roles you need and invite other developers.',
+                    actionLabel: 'Create project',
+                    onAction: () => showCreateProjectSheet(context, ref),
+                  )
+                : Column(
+                    children: [
+                      for (final project in items.take(2))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _ProjectCard(project: project),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 12),
+          _OverviewSectionHeader(
+            title: 'People need a hand',
+            subtitle: 'Questions, debugging and code reviews',
+            actionLabel: 'Open help desk',
+            onAction: () => _openTab(context, 2),
+          ),
+          const SizedBox(height: 10),
+          requests.when(
+            loading: () => const _OverviewLoading(),
+            error: (error, stackTrace) => _OverviewFailure(
+              message: 'Community questions could not be loaded.',
+              onRetry: () => ref.invalidate(helpRequestsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? _OverviewEmpty(
+                    icon: Icons.forum_outlined,
+                    title: 'Be the first to ask',
+                    message: 'Share a technical blocker or help another developer move forward.',
+                    actionLabel: 'Ask the community',
+                    onAction: () => _askForHelp(context, ref),
+                  )
+                : Column(
+                    children: [
+                      for (final request in items.take(2))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _HelpCard(request: request),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 12),
+          _OverviewSectionHeader(
+            title: 'Community challenges',
+            subtitle: 'Learn by making something real',
+            actionLabel: 'Explore challenges',
+            onAction: () => _openTab(context, 3),
+          ),
+          const SizedBox(height: 10),
+          missions.when(
+            loading: () => const _OverviewLoading(),
+            error: (error, stackTrace) => _OverviewFailure(
+              message: 'Challenges could not be loaded.',
+              onRetry: () => ref.invalidate(devMissionsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _OverviewEmpty(
+                    icon: Icons.flag_outlined,
+                    title: 'More missions are on the way',
+                    message: 'Community build challenges will appear here.',
+                  )
+                : _MissionCard(mission: items.first),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _openTab(context, 4),
+                icon: const Icon(Icons.people_outline_rounded, size: 18),
+                label: const Text('Find builders'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _openTab(context, 5),
+                icon: const Icon(Icons.emoji_events_outlined, size: 18),
+                label: const Text('View rankings'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BuilderWelcomeCard extends StatelessWidget {
+  const _BuilderWelcomeCard({
+    required this.onCreateProject,
+    required this.onAskForHelp,
+  });
+
+  final VoidCallback onCreateProject;
+  final VoidCallback onAskForHelp;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.58),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.12),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'YOUR BUILD WORKSPACE',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'Make progress with people who build.',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.75,
+              height: 1.12,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'Start a project, get unstuck or contribute to someone else’s work.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              FilledButton.icon(
+                onPressed: onCreateProject,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Start a project'),
+              ),
+              OutlinedButton.icon(
+                onPressed: onAskForHelp,
+                icon: const Icon(Icons.forum_outlined, size: 17),
+                label: const Text('Ask for help'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewImpactCard extends ConsumerWidget {
+  const _OverviewImpactCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reputation = ref.watch(builderReputationProvider);
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return reputation.when(
+      loading: () => const SizedBox.shrink(),
+      error: (error, stackTrace) => const SizedBox.shrink(),
+      data: (value) => Container(
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.bolt_rounded, color: colors.primary, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  'Your builder impact',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '\${value.points} pts',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.acceptedSolutions,
+                    label: 'Solutions',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.projectsJoined,
+                    label: 'Projects joined',
+                  ),
+                ),
+                Expanded(
+                  child: _BuilderRewardMetric(
+                    value: value.missionsSubmitted,
+                    label: 'Missions sent',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewSectionHeader extends StatelessWidget {
+  const _OverviewSectionHeader({
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.25,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          ),
+          child: Text(actionLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _OverviewEmpty extends StatelessWidget {
+  const _OverviewEmpty({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.primary, size: 24),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  message,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: actionLabel,
+              onPressed: onAction,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              color: colors.primary,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewLoading extends StatelessWidget {
+  const _OverviewLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 10),
+      child: LinearProgressIndicator(minHeight: 2),
+    );
+  }
+}
+
+class _OverviewFailure extends StatelessWidget {
+  const _OverviewFailure({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+        ),
+        TextButton(
+          onPressed: onRetry,
+          child: const Text('Retry'),
+        ),
+      ],
+    );
+  }
+}
 
 class _ProjectsTab extends ConsumerWidget {
   const _ProjectsTab({required this.onRefresh});
@@ -392,13 +858,13 @@ class _HelpDeskTab extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   children: [
-                    const DailyCodingProblemsSection(),
-                    const SizedBox(height: 18),
                     if (items.isEmpty)
-                      const _EmptyTab(
+                      _OverviewEmpty(
                         icon: Icons.bug_report_outlined,
                         title: 'Every developer gets stuck sometimes.',
                         message: 'Ask a clear question, share a reproducible bug or request a thoughtful code review.',
+                        actionLabel: 'Ask the community',
+                        onAction: () => _ask(context, ref),
                       )
                     else
                       ...items.map(
@@ -543,30 +1009,69 @@ class _MissionsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final missions = ref.watch(devMissionsProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: missions.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => _TabError(
-          message: 'Could not load missions.',
-          onRetry: () => ref.invalidate(devMissionsProvider),
+        loading: () => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: const [
+            DailyCodingProblemsSection(),
+            SizedBox(height: 20),
+            Center(child: CircularProgressIndicator()),
+          ],
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return const _EmptyTab(
-              icon: Icons.flag_outlined,
-              title: 'No active missions right now.',
-              message: 'New build challenges will appear here. Keep building in the meantime.',
-            );
-          }
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 11),
-            itemBuilder: (context, index) => _MissionCard(mission: items[index]),
-          );
-        },
+        error: (error, stackTrace) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            const DailyCodingProblemsSection(),
+            const SizedBox(height: 20),
+            _TabError(
+              message: 'Could not load community missions.',
+              onRetry: () => ref.invalidate(devMissionsProvider),
+            ),
+          ],
+        ),
+        data: (items) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            const DailyCodingProblemsSection(),
+            const SizedBox(height: 22),
+            Text(
+              'Community missions',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Build to a brief, share what you made and earn contribution credit.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              const _OverviewEmpty(
+                icon: Icons.flag_outlined,
+                title: 'No active missions right now.',
+                message: 'New community build challenges will appear here. Keep shipping your own work.',
+              )
+            else
+              ...items.map(
+                (mission) => Padding(
+                  padding: const EdgeInsets.only(bottom: 11),
+                  child: _MissionCard(mission: mission),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
