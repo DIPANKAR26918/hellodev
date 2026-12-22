@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -14,7 +14,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
-async function reserveCodeforcesSlot(admin: ReturnType<typeof createClient>) {
+async function reserveCodeforcesSlot(admin: SupabaseClient) {
   const { data, error } = await admin.rpc("reserve_developer_platform_api_slot", {
     p_provider: "codeforces",
     p_interval_milliseconds: 2200,
