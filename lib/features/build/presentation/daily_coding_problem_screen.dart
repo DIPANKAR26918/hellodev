@@ -359,11 +359,11 @@ class _DailyProblemWorkspaceScreenState
     }
   }
 
-  Future<void> _saveDraft({bool showConfirmation = true}) async {
+  Future<bool> _saveDraft({bool showConfirmation = true}) async {
     final repository = ref.read(buildRepositoryProvider);
     if (repository == null) {
       _showMessage('Sign in to HelloDev to save this solution.');
-      return;
+      return false;
     }
     setState(() => _saving = true);
     try {
@@ -375,8 +375,10 @@ class _DailyProblemWorkspaceScreenState
       if (showConfirmation) {
         _showMessage('Solution draft saved to your HelloDev account.');
       }
+      return true;
     } catch (error) {
       _showMessage(error.toString().replaceFirst('Bad state: ', ''));
+      return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -410,7 +412,8 @@ class _DailyProblemWorkspaceScreenState
     }
     setState(() => _openingJudge = true);
     try {
-      await _saveDraft(showConfirmation: false);
+      final saved = await _saveDraft(showConfirmation: false);
+      if (!saved || !mounted) return;
       await Clipboard.setData(ClipboardData(text: _codeController.text));
       final target = _officialSubmissionUri();
       if (kIsWeb) {
