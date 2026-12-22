@@ -283,14 +283,49 @@ class _DailyProblemWorkspaceScreenState
   };
 
   final TextEditingController _codeController = TextEditingController();
+  late final WebViewController _problemController;
   String _language = 'python';
   bool _loadingDraft = true;
   bool _saving = false;
-  bool _openingSource = false;
+  bool _openingJudge = false;
+  bool _checkingSubmission = false;
+  bool _problemLoading = true;
+  bool _problemLoadError = false;
+  DailyProblemSubmission? _submission;
 
   @override
   void initState() {
     super.initState();
+    _problemController = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) {
+            if (mounted) {
+              setState(() {
+                _problemLoading = true;
+                _problemLoadError = false;
+              });
+            }
+          },
+          onPageFinished: (_) {
+            if (mounted) setState(() => _problemLoading = false);
+          },
+          onWebResourceError: (_) {
+            if (mounted) {
+              setState(() {
+                _problemLoading = false;
+                _problemLoadError = true;
+              });
+            }
+          },
+        ),
+      );
+    if (!kIsWeb) {
+      unawaited(
+        _problemController.loadRequest(Uri.parse(widget.problem.sourceUrl)),
+      );
+    }
     unawaited(_loadDraft());
   }
 
@@ -304,20 +339,26 @@ class _DailyProblemWorkspaceScreenState
     try {
       final repository = ref.read(buildRepositoryProvider);
       if (repository == null) return;
-      final code = await repository.fetchDailyProblemDraft(widget.problem.id);
-      if (!mounted) return;
-      if (code != null) _codeController.text = code;
+      final draft = await repository.fetchDailyProblemDraftRecord(
+        widget.problem.id,
+      );
+      if (!mounted || draft == null) return;
+      _codeController.text = draft['source_code']?.toString() ?? '';
+      final language = draft['language']?.toString();
+      if (_languages.containsValue(language)) {
+        _language = language!;
+      }
     } catch (_) {
-      // Draft loading is best-effort; the editor remains usable.
+      // Keep the editor usable if an earlier draft cannot be loaded.
     } finally {
       if (mounted) setState(() => _loadingDraft = false);
     }
   }
 
-  Future<void> _saveDraft() async {
+  Future<void> _saveDraft({bool showConfirmation = true}) async {
     final repository = ref.read(buildRepositoryProvider);
     if (repository == null) {
-      _showMessage('Connect to HelloDev and sign in to save a draft.');
+      _showMessage('Sign in to HelloDev to save this solution.');
       return;
     }
     setState(() => _saving = true);
@@ -327,32 +368,104 @@ class _DailyProblemWorkspaceScreenState
         language: _language,
         sourceCode: _codeController.text,
       );
-      _showMessage('Draft saved to your HelloDev account.');
-    } catch (_) {
-      _showMessage('Could not save this draft. Check your connection.');
+      if (showConfirmation) {
+        _showMessage('Solution draft saved to your HelloDev account.');
+      }
+    } catch (error) {
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  Future<void> _openSource() async {
-    final repository = ref.read(buildRepositoryProvider);
-    setState(() => _openingSource = true);
+  Future<void> _copySolution() async {
+    if (_codeController.text.trim().isEmpty) {
+      _showMessage('Write your solution before copying it.');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: _codeController.text));
+    _showMessage('Solution copied. Paste it into the official Codeforces form.');
+  }
+
+  Uri _officialSubmissionUri() {
+    final parts = widget.problem.sourceProblemId.split('-');
+    if (parts.length == 2 && parts.first.isNotEmpty && parts.last.isNotEmpty) {
+      return Uri.https(
+        'codeforces.com',
+        '/contest/${parts.first}/submit',
+        {'submittedProblemIndex': parts.last},
+      );
+    }
+    return Uri.parse(widget.problem.sourceUrl);
+  }
+
+  Future<void> _openOfficialSubmission() async {
+    if (_codeController.text.trim().isEmpty) {
+      _showMessage('Write your solution before opening the judge form.');
+      return;
+    }
+    setState(() => _openingJudge = true);
     try {
-      try {
-        await repository?.recordDailyProblemSourceClick(widget.problem.id);
-      } catch (_) {
-        // Keep the original problem accessible when click analytics are offline.
+      await _saveDraft(showConfirmation: false);
+      await Clipboard.setData(ClipboardData(text: _codeController.text));
+      final target = _officialSubmissionUri();
+      if (kIsWeb) {
+        final opened = await launchUrl(
+          target,
+          mode: LaunchMode.platformDefault,
+        );
+        if (!opened) {
+          _showMessage('Could not open the Codeforces submission form.');
+        }
+      } else {
+        await _problemController.loadRequest(target);
+        if (mounted) DefaultTabController.of(context).animateTo(0);
+        _showMessage('Draft saved and copied. Paste it into the Codeforces editor.');
       }
+    } catch (_) {
+      _showMessage('Could not open the official Codeforces submission form.');
+    } finally {
+      if (mounted) setState(() => _openingJudge = false);
+    }
+  }
+
+  Future<void> _openProblemStatement() async {
+    if (kIsWeb) {
       final opened = await launchUrl(
         Uri.parse(widget.problem.sourceUrl),
-        mode: LaunchMode.externalApplication,
+        mode: LaunchMode.platformDefault,
       );
       if (!opened) _showMessage('Could not open the original problem.');
-    } catch (_) {
-      _showMessage('Could not open the original problem.');
+      return;
+    }
+    await _problemController.loadRequest(Uri.parse(widget.problem.sourceUrl));
+  }
+
+  Future<void> _refreshOfficialResult() async {
+    final repository = ref.read(buildRepositoryProvider);
+    if (repository == null) {
+      _showMessage('Sign in to HelloDev before checking your submission.');
+      return;
+    }
+    setState(() => _checkingSubmission = true);
+    try {
+      final result = await repository.refreshCodeforcesSubmission(
+        problemId: widget.problem.id,
+      );
+      if (!mounted) return;
+      if (result == null) {
+        setState(() => _submission = null);
+        _showMessage(
+          'No matching submission found in your latest 100 Codeforces submissions. Submit it, then refresh again.',
+        );
+      } else {
+        setState(() => _submission = result);
+        _showMessage('Official Codeforces result synced to HelloDev.');
+      }
+    } catch (error) {
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
     } finally {
-      if (mounted) setState(() => _openingSource = false);
+      if (mounted) setState(() => _checkingSubmission = false);
     }
   }
 
@@ -363,172 +476,412 @@ class _DailyProblemWorkspaceScreenState
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final problem = widget.problem;
+  Widget _buildProblemTab(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daily coding problem')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            Text(
-              "TODAY'S HOT PROBLEM FROM ${problem.sourceLabel.toUpperCase()}",
-              style: theme.textTheme.labelSmall?.copyWith(
+
+    if (kIsWeb) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.open_in_browser_rounded,
+                size: 36,
                 color: colors.primary,
-                letterSpacing: 0.65,
-                fontWeight: FontWeight.w900,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Open the official statement',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'The embedded judge view is available in the Android and iOS apps. Open the statement in your browser on web.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _openProblemStatement,
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('Read on Codeforces'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        if (_problemLoading) const LinearProgressIndicator(minHeight: 2),
+        if (_problemLoadError)
+          Material(
+            color: colors.errorContainer,
+            child: ListTile(
+              dense: true,
+              leading: Icon(
+                Icons.wifi_off_rounded,
+                color: colors.onErrorContainer,
+              ),
+              title: Text(
+                'The official statement could not be loaded.',
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+              trailing: TextButton(
+                onPressed: _openProblemStatement,
+                child: const Text('Retry'),
               ),
             ),
-            const SizedBox(height: 7),
-            Text(
-              problem.name,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                _ProblemMetaChip(label: problem.difficultyLabel),
-                if (problem.rating != null)
-                  _ProblemMetaChip(label: 'Rating ${problem.rating}'),
-                ...problem.tags.take(5).map((tag) => _ProblemMetaChip(label: tag)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.link_rounded, size: 17, color: colors.primary),
-                      const SizedBox(width: 7),
-                      Text(
-                        'Original statement & judge',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'The source keeps ownership of its statement and official test system. Open the original problem, then keep your working solution in this editor.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _openingSource ? null : _openSource,
-                    icon: _openingSource
-                        ? const SizedBox(
-                            width: 15,
-                            height: 15,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.open_in_new_rounded, size: 17),
-                    label: const Text('Read problem on Codeforces'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Your solution draft',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
+          ),
+        Expanded(child: WebViewWidget(controller: _problemController)),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border(top: BorderSide(color: colors.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Official Codeforces statement',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                DropdownButton<String>(
-                  value: _language,
-                  underline: const SizedBox.shrink(),
-                  items: _languages.entries.map(
-                    (entry) => DropdownMenuItem(
-                      value: entry.value,
-                      child: Text(entry.key),
-                    ),
-                  ).toList(growable: false),
-                  onChanged: _loadingDraft
-                      ? null
-                      : (value) {
-                          if (value != null) setState(() => _language = value);
-                        },
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: colors.outlineVariant),
               ),
-              child: TextField(
-                controller: _codeController,
-                minLines: 12,
-                maxLines: 24,
-                keyboardType: TextInputType.multiline,
-                autocorrect: false,
-                enableSuggestions: false,
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-                decoration: InputDecoration(
-                  hintText: _loadingDraft ? 'Loading saved draft…' : '// Write your solution here',
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.all(14),
+              TextButton.icon(
+                onPressed: _openOfficialSubmission,
+                icon: const Icon(Icons.send_rounded, size: 16),
+                label: const Text('Submit'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSolutionTab(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Your solution',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _saving || _loadingDraft ? null : _saveDraft,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined, size: 18),
-              label: Text(_saving ? 'Saving draft…' : 'Save draft'),
-            ),
-            const SizedBox(height: 7),
-            OutlinedButton.icon(
-              onPressed: _openingSource ? null : _openSource,
-              icon: const Icon(Icons.fact_check_outlined, size: 18),
-              label: const Text('Open Codeforces to submit & verify'),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'HelloDev stores your draft and records the outbound visit. Code execution, submission and verdict are handled by the original judge.',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.4,
-              ),
+            DropdownButton<String>(
+              value: _language,
+              underline: const SizedBox.shrink(),
+              items: _languages.entries.map(
+                (entry) => DropdownMenuItem(
+                  value: entry.value,
+                  child: Text(entry.key),
+                ),
+              ).toList(growable: false),
+              onChanged: _loadingDraft
+                  ? null
+                  : (value) {
+                      if (value != null) setState(() => _language = value);
+                    },
             ),
           ],
         ),
+        const SizedBox(height: 5),
+        Text(
+          'Write and save your work in HelloDev. The official judge receives your submission on Codeforces.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 11),
+        Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: TextField(
+            controller: _codeController,
+            minLines: 16,
+            maxLines: 28,
+            keyboardType: TextInputType.multiline,
+            autocorrect: false,
+            enableSuggestions: false,
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 13,
+              height: 1.5,
+            ),
+            decoration: InputDecoration(
+              hintText: _loadingDraft
+                  ? 'Loading saved solution…'
+                  : '// Write your solution here',
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.all(14),
+            ),
+          ),
+        ),
+        const SizedBox(height: 11),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _saving || _loadingDraft
+                    ? null
+                    : () => _saveDraft(),
+                icon: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined, size: 17),
+                label: Text(_saving ? 'Saving…' : 'Save in HelloDev'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _copySolution,
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Copy'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.tonalIcon(
+            onPressed: _openingJudge ? null : _openOfficialSubmission,
+            icon: _openingJudge
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.open_in_browser_rounded, size: 17),
+            label: Text(
+              _openingJudge
+                  ? 'Preparing official judge…'
+                  : 'Submit on Codeforces',
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          'HelloDev saves your code first, then copies it to the clipboard and opens the official submission form inside the app. Paste it there and submit; Codeforces runs the tests.',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Official judge result',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _checkingSubmission ? null : _refreshOfficialResult,
+              icon: _checkingSubmission
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.sync_rounded, size: 16),
+              label: Text(_checkingSubmission ? 'Checking' : 'Refresh'),
+            ),
+          ],
+        ),
+        if (_submission == null)
+          Text(
+            'After submitting on Codeforces, refresh here to sync its verdict, language, execution time and memory usage.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.4,
+            ),
+          )
+        else
+          _OfficialSubmissionCard(submission: _submission!),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final problem = widget.problem;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            problem.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.article_outlined), text: 'Problem'),
+              Tab(icon: Icon(Icons.code_rounded), text: 'Your solution'),
+            ],
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${problem.sourceLabel} · ${problem.difficultyLabel}'
+                        '${problem.rating == null ? '' : ' · Rating ${problem.rating}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (problem.tags.isNotEmpty)
+                      Text(
+                        problem.tags.take(2).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _buildProblemTab(context),
+                    _buildSolutionTab(context),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OfficialSubmissionCard extends StatelessWidget {
+  const _OfficialSubmissionCard({required this.submission});
+
+  final DailyProblemSubmission submission;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final accepted = submission.accepted;
+    final verdictColor = accepted ? Colors.green.shade700 : colors.primary;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                accepted ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                color: verdictColor,
+                size: 19,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  submission.verdict.replaceAll('_', ' '),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: verdictColor,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '@${submission.handle}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ProblemMetaChip(label: submission.language),
+              _ProblemMetaChip(label: '${submission.timeConsumedMillis} ms'),
+              _ProblemMetaChip(
+                label: '${(submission.memoryConsumedBytes / 1024).round()} KB',
+              ),
+            ],
+          ),
+          if (submission.submittedAt != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Submitted ${submission.submittedAt!.toLocal()}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            'This result is read from the linked public Codeforces handle. The handle owner has not been independently verified.',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+        ],
       ),
     );
   }
