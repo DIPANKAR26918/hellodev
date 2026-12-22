@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../application/build_providers.dart';
 import '../domain/daily_coding_problem.dart';
@@ -207,34 +210,21 @@ class _DailyProblemCard extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 11),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => DailyProblemWorkspaceScreen(problem: problem),
-                      ),
-                    ),
-                    icon: const Icon(Icons.code_rounded, size: 17),
-                    label: const Text('Solve in HelloDev'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DailyProblemWorkspaceScreen(problem: problem),
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.outlined(
-                  tooltip: 'Open original problem',
-                  onPressed: () {
-                    unawaited(
-                      _openDailyProblemSource(context, ref, problem),
-                    );
-                  },
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                ),
-              ],
+                icon: const Icon(Icons.code_rounded, size: 17),
+                label: const Text('Solve in HelloDev'),
+              ),
             ),
             const SizedBox(height: 2),
             Text(
-              "Today's pick from ${problem.sourceLabel}. Official statement and verdict remain with the source.",
+              "Today's pick from ${problem.sourceLabel}. The statement opens inside HelloDev; the official judge remains the source of truth.",
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.35,
@@ -244,36 +234,6 @@ class _DailyProblemCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-Future<void> _openDailyProblemSource(
-  BuildContext context,
-  WidgetRef ref,
-  DailyCodingProblem problem,
-) async {
-  try {
-    final repository = ref.read(buildRepositoryProvider);
-    try {
-      await repository?.recordDailyProblemSourceClick(problem.id);
-    } catch (_) {
-      // Analytics must never block access to the original problem.
-    }
-    final opened = await launchUrl(
-      Uri.parse(problem.sourceUrl),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the original problem.')),
-      );
-    }
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the original problem.')),
-      );
-    }
   }
 }
 
