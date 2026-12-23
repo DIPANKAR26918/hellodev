@@ -61,6 +61,12 @@ class _CodingPlatformConnectionsScreenState
   }
 
   Future<void> _connect(CodingPlatformConnector connector) async {
+    if (!connector.canConnect) {
+      _showMessage(
+        connector.availabilityReason ?? 'This provider cannot be connected yet.',
+      );
+      return;
+    }
     if (_busyPlatform != null) return;
     setState(() {
       _busyPlatform = connector.platform;
@@ -288,25 +294,7 @@ class _CodingPlatformConnectionsScreenState
                     ),
                     const SizedBox(height: 11),
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'More platforms',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _UpcomingConnectorChip(label: 'CodeChef'),
-                      _UpcomingConnectorChip(label: 'LeetCode'),
-                      _UpcomingConnectorChip(label: 'GeeksforGeeks'),
-                      _UpcomingConnectorChip(label: 'HackerRank'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(
                     'Only provider-verified accounts can contribute to your HelloDev developer score.',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -351,7 +339,7 @@ class _ConnectorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    final connected = account?.ownershipVerified == true;
+    final connected = connector.canConnect && account?.ownershipVerified == true;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -432,6 +420,18 @@ class _ConnectorCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (!connector.canConnect) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    connector.availabilityReason!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
                 if (waiting) ...[
                   const SizedBox(height: 7),
                   Text(
@@ -476,6 +476,21 @@ class _ConnectorCard extends StatelessWidget {
                 ),
               ),
             )
+          else if (!connector.canConnect)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                'Unavailable',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            )
           else
             Column(
               mainAxisSize: MainAxisSize.min,
@@ -492,31 +507,6 @@ class _ConnectorCard extends StatelessWidget {
               ],
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _UpcomingConnectorChip extends StatelessWidget {
-  const _UpcomingConnectorChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: colors.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }

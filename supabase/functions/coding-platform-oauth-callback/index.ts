@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { jwtVerify } from "npm:jose@5.9.6";
+import { encryptCodingPlatformSecret } from "../_shared/coding_platform_tokens.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -28,11 +29,18 @@ function validHandle(value: string): boolean {
   return /^[A-Za-z0-9_.-]{1,40}$/.test(value);
 }
 
+type ProviderIdentity = { handle: string; profileUrl: string };
+type CodeChefOAuthTokens = {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresInSeconds: number;
+};
+
 async function codeforcesIdentity(
   code: string,
   callbackUrl: string,
   nonce: string,
-): Promise<{ handle: string; profileUrl: string }> {
+): Promise<ProviderIdentity> {
   const clientId = Deno.env.get("CODEFORCES_OIDC_CLIENT_ID") ?? "";
   const clientSecret = Deno.env.get("CODEFORCES_OIDC_CLIENT_SECRET") ?? "";
   if (!clientId || !clientSecret) {
@@ -100,7 +108,7 @@ async function stackOverflowIdentity(
   code: string,
   callbackUrl: string,
   codeVerifier: string,
-): Promise<{ handle: string; profileUrl: string }> {
+): Promise<ProviderIdentity> {
   const clientId = Deno.env.get("STACKEXCHANGE_CLIENT_ID") ?? "";
   const clientSecret = Deno.env.get("STACKEXCHANGE_CLIENT_SECRET") ?? "";
   const apiKey = Deno.env.get("STACKEXCHANGE_API_KEY") ?? "";
@@ -153,6 +161,79 @@ async function stackOverflowIdentity(
   };
 }
 
+async function codechefIdentity(
+  code: string,
+  callbackUrl: string,
+): Promise<{ identity: ProviderIdentity; tokens: CodeChefOAuthTokens }> {
+  const clientId = Deno.env.get("CODECHEF_CLIENT_ID") ?? "";
+  const clientSecret = Deno.env.get("CODECHEF_CLIENT_SECRET") ?? "";
+  if (!clientId || !clientSecret) {
+    throw new Error("CodeChef Connect is not configured on HelloDev yet.");
+  }
+
+  // Match the official CodeChef sample app: JSON token exchange against
+  // https://api.codechef.com/oauth/token, followed by /users/me.
+  const tokenResponse = await fetch("https://api.codechef.com/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+    body: JSON.stringify({
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: callbackUrl,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const tokenPayload = await tokenResponse.json().catch(() => ({}));
+  const tokenData = tokenPayload?.result?.data ?? tokenPayload?.data ?? tokenPayload;
+  const accessToken = String(tokenData?.access_token ?? "");
+  const refreshToken = String(tokenData?.refresh_token ?? "") || null;
+  const expiresIn = Number(tokenData?.expires_in);
+
+  if (!tokenResponse.ok || !accessToken) {
+    console.error("CodeChef token exchange was rejected:", tokenPayload?.status ?? tokenResponse.status);
+    throw new Error("CodeChef could not complete the authorization. Try connecting again.");
+  }
+
+  const meResponse = await fetch("https://api.codechef.com/users/me", {
+    headers: {
+      "Authorization": `Bearer ${accessToken}`,
+      "Accept": "application/json",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const mePayload = await meResponse.json().catch(() => ({}));
+  const meData = mePayload?.result?.data ?? mePayload?.data ?? {};
+  const content = meData?.content;
+  const user = Array.isArray(content) ? content[0] : content ?? meData?.user ?? meData;
+  const handle = String(user?.username ?? user?.user_name ?? "").trim();
+
+  if (!meResponse.ok || !validHandle(handle)) {
+    console.error("CodeChef identity lookup failed:", mePayload?.status ?? meResponse.status);
+    throw new Error("CodeChef could not verify the account returned by its OAuth API.");
+  }
+
+  return {
+    identity: {
+      handle,
+      profileUrl: `https://www.codechef.com/users/${encodeURIComponent(handle)}`,
+    },
+    tokens: {
+      accessToken,
+      refreshToken,
+      // CodeChef's token response normally includes expires_in. Keep a
+      // conservative one-hour fallback for older responses that omit it.
+      expiresInSeconds: Number.isFinite(expiresIn) && expiresIn > 0
+        ? Math.floor(expiresIn)
+        : 3600,
+    },
+  };
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "GET") {
     return html("Invalid callback", "Return to HelloDev and start the connection again.", 405);
@@ -195,14 +276,55 @@ Deno.serve(async (request: Request) => {
       return html("Sign-in expired", "This connection request has expired or was already used. Return to HelloDev and start again.", 400);
     }
 
-    const callbackUrl = (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() || `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
+    const callbackUrl =
+      (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() ||
+      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
     const platform = String(savedState.platform);
-    const identity = platform === "codeforces"
-      ? await codeforcesIdentity(code, callbackUrl, String(savedState.nonce))
-      : platform === "stackoverflow"
-        ? await stackOverflowIdentity(code, callbackUrl, String(savedState.code_verifier ?? ""))
+    let identity: ProviderIdentity;
+
+    if (platform === "codeforces") {
+      identity = await codeforcesIdentity(code, callbackUrl, String(savedState.nonce));
+    } else if (platform === "stackoverflow") {
+      identity = await stackOverflowIdentity(
+        code,
+        callbackUrl,
+        String(savedState.code_verifier ?? ""),
+      );
+    } else if (platform === "codechef") {
+      const result = await codechefIdentity(code, callbackUrl);
+      identity = result.identity;
+
+      const associatedAccessData = `${savedState.user_id}:codechef:access`;
+      const encryptedAccess = await encryptCodingPlatformSecret(
+        result.tokens.accessToken,
+        associatedAccessData,
+      );
+      const encryptedRefresh = result.tokens.refreshToken
+        ? await encryptCodingPlatformSecret(
+            result.tokens.refreshToken,
+            `${savedState.user_id}:codechef:refresh`,
+          )
         : null;
-    if (!identity) {
+
+      const { error: credentialError } = await admin
+        .from("developer_platform_oauth_credentials")
+        .upsert({
+          user_id: savedState.user_id,
+          platform: "codechef",
+          access_token_ciphertext: encryptedAccess.ciphertext,
+          access_token_iv: encryptedAccess.iv,
+          refresh_token_ciphertext: encryptedRefresh?.ciphertext ?? null,
+          refresh_token_iv: encryptedRefresh?.iv ?? null,
+          token_expires_at: new Date(
+            Date.now() + result.tokens.expiresInSeconds * 1000,
+          ).toISOString(),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id,platform" });
+      if (credentialError) {
+        console.error("Could not save encrypted CodeChef credentials:", credentialError.message);
+        throw new Error("CodeChef verified the account, but HelloDev could not securely save its connection. Try again.");
+      }
+    } else {
       return html("Provider unavailable", "This provider does not have an active connector yet.", 400);
     }
 
@@ -222,7 +344,11 @@ Deno.serve(async (request: Request) => {
       return html("Could not save account", "The provider verified your account, but HelloDev could not save it. Return to the app and try again.", 500);
     }
 
-    const label = platform === "codeforces" ? "Codeforces" : "Stack Overflow";
+    const label = platform === "codeforces"
+      ? "Codeforces"
+      : platform === "stackoverflow"
+        ? "Stack Overflow"
+        : "CodeChef";
     return html(
       `${label} connected`,
       "Your account is verified and linked to HelloDev. Close this tab and return to the app; your developer stats will sync there.",

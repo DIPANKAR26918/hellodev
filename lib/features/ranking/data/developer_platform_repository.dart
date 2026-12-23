@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/coding_platform_connector.dart';
 import '../domain/developer_platform.dart';
 
 class DeveloperPlatformRepository {
@@ -38,7 +39,7 @@ class DeveloperPlatformRepository {
             })
         .toList(growable: false);
     if (accounts.isEmpty) {
-      throw ArgumentError('Enter at least one coding profile handle.');
+      throw ArgumentError('No connected coding account is available to sync.');
     }
 
     final response = await _client.functions.invoke(
@@ -47,9 +48,7 @@ class DeveloperPlatformRepository {
     );
     if (response.status < 200 || response.status >= 300) {
       final data = response.data;
-      final message = data is Map
-          ? data['error']?.toString()
-          : null;
+      final message = data is Map ? data['error']?.toString() : null;
       throw StateError(message ?? 'Could not sync coding profiles.');
     }
     if (response.data is Map && (response.data as Map)['error'] != null) {
@@ -58,9 +57,12 @@ class DeveloperPlatformRepository {
   }
 
   Future<Uri> startOAuthConnection(String platform) async {
-    const allowed = {'codeforces', 'stackoverflow'};
-    if (!allowed.contains(platform)) {
-      throw ArgumentError('This coding platform does not have a connector yet.');
+    final connector = codingPlatformConnectorFor(platform);
+    if (connector == null || !connector.canConnect) {
+      throw ArgumentError(
+        connector?.availabilityReason ??
+            'This coding platform does not have a supported connector.',
+      );
     }
 
     final response = await _client.functions.invoke(
@@ -73,19 +75,27 @@ class DeveloperPlatformRepository {
       throw StateError(message ?? 'Could not start the account connection.');
     }
     if (response.data is! Map) {
-      throw const FormatException('The provider did not return an authorization URL.');
+      throw const FormatException(
+        'The provider did not return an authorization URL.',
+      );
     }
 
-    final rawUrl = (response.data as Map)['authorizationUrl']?.toString() ?? '';
+    final rawUrl =
+        (response.data as Map)['authorizationUrl']?.toString() ?? '';
     final uri = Uri.tryParse(rawUrl);
-    final allowedHost = platform == 'codeforces'
-        ? 'codeforces.com'
-        : 'stackoverflow.com';
+    final allowedHost = switch (platform) {
+      'codeforces' => 'codeforces.com',
+      'stackoverflow' => 'stackoverflow.com',
+      'codechef' => 'api.codechef.com',
+      _ => '',
+    };
     if (uri == null ||
         uri.scheme != 'https' ||
         uri.host != allowedHost ||
         !uri.hasQuery) {
-      throw const FormatException('The provider returned an unsafe authorization URL.');
+      throw const FormatException(
+        'The provider returned an unsafe authorization URL.',
+      );
     }
     return uri;
   }
@@ -112,5 +122,4 @@ class DeveloperPlatformRepository {
         .map(DeveloperContributionEvent.fromMap)
         .toList(growable: false);
   }
-
 }
