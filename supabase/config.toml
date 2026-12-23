@@ -16,3 +16,6 @@ verify_jwt = true
 
 [functions.sync-daily-coding-problems]
 verify_jwt = true
+
+[functions.daily-problem-statement]
+verify_jwt = true
