@@ -475,8 +475,12 @@ class _LiveSessionTile extends ConsumerWidget {
                   ),
                   const Spacer(),
                   TextButton.icon(
-                    onPressed: () =>
-                        context.push(AppRoutes.codingSessionPath(session.id)),
+                    onPressed: () async {
+                      await context.push(AppRoutes.codingSessionPath(session.id));
+                      if (context.mounted) {
+                        ref.invalidate(developerLiveSessionsProvider);
+                      }
+                    },
                     icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                     label: const Text('Join room'),
                   ),
