@@ -149,7 +149,9 @@ void main() {
       expect(find.text('Build log'), findsOneWidget);
       expect(find.text('Flutter'), findsOneWidget);
       expect(find.text('Supabase'), findsOneWidget);
-      expect(find.text('Follow'), findsOneWidget);
+      // The slimmer Home header exposes more of the next post, so the
+      // neighboring card may already be built in the sliver cache.
+      expect(find.text('Follow'), findsAtLeastNWidgets(1));
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
       await _pumpReady(tester);

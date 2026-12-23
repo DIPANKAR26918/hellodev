@@ -130,7 +130,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              const SliverToBoxAdapter(child: _DeveloperToolsStrip()),
               SliverToBoxAdapter(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -351,167 +350,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 }
 
 
-class _DeveloperToolsStrip extends StatelessWidget {
-  const _DeveloperToolsStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    const actions = <_DeveloperToolAction>[
-      _DeveloperToolAction(
-        label: 'Projects',
-        description: 'Build with people',
-        icon: Icons.rocket_launch_outlined,
-        tab: 'projects',
-      ),
-      _DeveloperToolAction(
-        label: 'Questions',
-        description: 'Ask & answer',
-        icon: Icons.forum_outlined,
-        tab: 'help',
-      ),
-      _DeveloperToolAction(
-        label: 'Challenges',
-        description: 'Solve problems',
-        icon: Icons.code_rounded,
-        tab: 'missions',
-      ),
-      _DeveloperToolAction(
-        label: 'Live',
-        description: 'Join a room',
-        icon: Icons.sensors_rounded,
-        tab: 'live',
-      ),
-      _DeveloperToolAction(
-        label: 'Rankings',
-        description: 'See the ladder',
-        icon: Icons.leaderboard_outlined,
-        tab: 'ranks',
-      ),
-      _DeveloperToolAction(
-        label: 'Search',
-        description: 'Find developers',
-        icon: Icons.search_rounded,
-        tab: 'search',
-      ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(17, 13, 17, 11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'Explore HelloDev',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.15,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => context.go(AppRoutes.explore),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                child: const Text('All tools'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          SizedBox(
-            height: 76,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: [
-                  for (final action in actions)
-                    SizedBox(
-                      width: 88,
-                      child: _DeveloperToolItem(action: action),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Divider(height: 1, color: colors.outlineVariant.withValues(alpha: .75)),
-        ],
-      ),
-    );
-  }
-}
-
-class _DeveloperToolAction {
-  const _DeveloperToolAction({
-    required this.label,
-    required this.description,
-    required this.icon,
-    required this.tab,
-  });
-
-  final String label;
-  final String description;
-  final IconData icon;
-  final String tab;
-}
-
-class _DeveloperToolItem extends StatelessWidget {
-  const _DeveloperToolItem({required this.action});
-
-  final _DeveloperToolAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () {
-        if (action.tab == 'live') {
-          context.go(AppRoutes.live);
-        } else if (action.tab == 'search') {
-          context.go(AppRoutes.search);
-        } else {
-          context.go('/explore?tab=${action.tab}');
-        }
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(action.icon, size: 22, color: colors.primary),
-            const SizedBox(height: 5),
-            Text(
-              action.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              action.description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontSize: 9.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _PinnedFeedHeaderDelegate extends SliverPersistentHeaderDelegate {
   const _PinnedFeedHeaderDelegate({required this.height, required this.child});
@@ -549,72 +387,65 @@ class _HomeComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
 
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(
           bottom: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: 0.42),
+            color: colors.outlineVariant.withValues(alpha: 0.48),
           ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          children: [
-            AuthorAvatar(name: displayName, imageUrl: avatarUrl, radius: 19),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Material(
-                color: colors.surfaceContainerHighest.withValues(alpha: 0.68),
-                borderRadius: BorderRadius.circular(24),
-                child: InkWell(
-                  onTap: () => context.go(AppRoutes.create),
-                  borderRadius: BorderRadius.circular(24),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+      child: Row(
+        children: [
+          AuthorAvatar(name: displayName, imageUrl: avatarUrl, radius: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Material(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                onTap: () => context.go(AppRoutes.create),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: colors.outlineVariant.withValues(alpha: 0.72),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            "What's on your workbench?",
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "What's on your workbench?",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Icon(
-                          Icons.terminal_rounded,
-                          size: 18,
-                          color: colors.primary,
-                        ),
-                      ],
-                    ),
+                      ),
+                      Icon(
+                        Icons.edit_note_rounded,
+                        size: 21,
+                        color: colors.primary,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              tooltip: 'Create a post',
-              onPressed: () => context.go(AppRoutes.create),
-              icon: Icon(
-                Icons.add_circle_outline_rounded,
-                color: colors.primary,
-                size: 25,
-              ),
-              visualDensity: VisualDensity.compact,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
