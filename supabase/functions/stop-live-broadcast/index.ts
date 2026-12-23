@@ -85,6 +85,8 @@ Deno.serve(async (request: Request) => {
       .update({
         broadcast_status: "ended",
         broadcast_ended_at: new Date().toISOString(),
+        live_egress_id: null,
+        playback_url: null,
       })
       .eq("id", sessionId)
       .eq("host_id", authData.user.id);
