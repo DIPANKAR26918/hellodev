@@ -70,6 +70,7 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
     mark: 'LC',
     description: 'Problem-solving profile and contest performance',
     authorization: CodingPlatformAuthorization.unavailable,
+    scopes: '',
     availabilityReason:
         'LeetCode does not provide a documented public OAuth/API for this use. HelloDev will not use private endpoints, cookies or scraping.',
   ),
@@ -79,6 +80,7 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
     mark: 'GFG',
     description: 'Practice profile and coding scores',
     authorization: CodingPlatformAuthorization.unavailable,
+    scopes: '',
     availabilityReason:
         'GeeksforGeeks has no verified public account OAuth/API contract available to HelloDev yet. Manual profile claims are disabled.',
   ),
