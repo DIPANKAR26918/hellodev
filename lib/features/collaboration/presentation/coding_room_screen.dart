@@ -32,6 +32,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   Stream<List<Map<String, dynamic>>>? _messagesStream;
   Timer? _saveTimer;
   Timer? _clockTimer;
+  Timer? _presenceTimer;
 
   bool _joining = false;
   bool _joined = false;
@@ -85,6 +86,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   void dispose() {
     _saveTimer?.cancel();
     _clockTimer?.cancel();
+    _presenceTimer?.cancel();
     unawaited(_sessionSubscription?.cancel() ?? Future<void>.value());
     unawaited(_participantsSubscription?.cancel() ?? Future<void>.value());
     _roomEvents?.dispose();
@@ -176,7 +178,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           // Keep the call alive during a transient realtime outage.
         },
       );
-      _viewerCount = session.participantCount;
+      _viewerCount = session.activeParticipants.length;
       _participantsSubscription = repository
           .watchSessionParticipants(widget.sessionId)
           .listen(
@@ -225,6 +227,11 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       setState(() {
         _joined = true;
         _joining = false;
+      });
+      unawaited(_touchPresence());
+      _presenceTimer?.cancel();
+      _presenceTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+        unawaited(_touchPresence());
       });
       _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
@@ -276,6 +283,16 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         : message;
   }
 
+  Future<void> _touchPresence() async {
+    final repository = _repository;
+    if (repository == null || !_joined || _sessionEnded) return;
+    try {
+      await repository.touchSessionPresence(widget.sessionId);
+    } catch (_) {
+      // A transient heartbeat failure should not interrupt the live room.
+    }
+  }
+
   void _onSessionRows(List<Map<String, dynamic>> rows) {
     if (!mounted || rows.isEmpty) return;
     final row = rows.first;
@@ -284,6 +301,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _sessionEnded = true;
       _saveTimer?.cancel();
       _clockTimer?.cancel();
+      _presenceTimer?.cancel();
+      _presenceTimer?.cancel();
       ref.invalidate(developerLiveSessionsProvider);
       setState(() {
         _joined = false;
@@ -865,7 +884,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                               ended: !session.isLive,
                               currentUserId: repository.currentUserId ?? '',
                               hostId: session.hostId,
-                              participants: session.participants,
+                              participants: session.activeParticipants,
+                              viewerCount: (_viewerCount - 1).clamp(0, 999999),
                               onFetchLikedMessages: () =>
                                   repository.fetchMySessionMessageLikes(widget.sessionId),
                               onSend: _sendMessage,
@@ -1302,6 +1322,7 @@ class _RoomChat extends StatefulWidget {
     required this.currentUserId,
     required this.hostId,
     required this.participants,
+    required this.viewerCount,
     required this.onFetchLikedMessages,
     required this.onSend,
     required this.onToggleLike,
@@ -1316,6 +1337,7 @@ class _RoomChat extends StatefulWidget {
   final String currentUserId;
   final String hostId;
   final List<DeveloperSessionParticipant> participants;
+  final int viewerCount;
   final Future<Set<String>> Function() onFetchLikedMessages;
   final VoidCallback onSend;
   final Future<bool> Function(String messageId) onToggleLike;
@@ -1330,6 +1352,8 @@ class _RoomChatState extends State<_RoomChat> {
   final Set<String> _likedMessageIds = <String>{};
   final Set<String> _busyMessageIds = <String>{};
   bool _likesLoaded = false;
+
+  static const _quickReactions = ['👏', '🔥', '❤️', '👍'];
 
   @override
   void initState() {
@@ -1348,13 +1372,12 @@ class _RoomChatState extends State<_RoomChat> {
         _likesLoaded = true;
       });
     } catch (_) {
-      // Do not toggle a reaction blindly if its current state is unknown.
+      // Keep chat readable when the reaction state cannot be loaded.
     }
   }
 
   Future<void> _toggleLike(String messageId) async {
     if (!_likesLoaded || !_busyMessageIds.add(messageId)) return;
-    if (!_busyMessageIds.add(messageId)) return;
     setState(() {});
     try {
       final liked = await widget.onToggleLike(messageId);
@@ -1409,22 +1432,93 @@ class _RoomChatState extends State<_RoomChat> {
     return null;
   }
 
+  void _insertReaction(String emoji) {
+    if (widget.ended) return;
+    final value = widget.controller.value;
+    final selection = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    final start = selection.start.clamp(0, value.text.length);
+    final end = selection.end.clamp(start, value.text.length);
+    final text = value.text.replaceRange(start, end, emoji);
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + emoji.length),
+    );
+  }
+
+  String _messageTime(dynamic rawValue) {
+    final createdAt = DateTime.tryParse(rawValue?.toString() ?? '')?.toLocal();
+    if (createdAt == null) return '';
+    final difference = DateTime.now().difference(createdAt);
+    if (difference.inSeconds < 45) return 'now';
+    if (difference.inMinutes < 60) return '${difference.inMinutes}m';
+    if (difference.inHours < 24) return '${difference.inHours}h';
+    return '${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final currentUser = _participant(widget.currentUserId);
+
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(3, 9, 3, 7),
+          child: Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: widget.ended ? colors.outline : colors.error,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                widget.ended ? 'CHAT CLOSED' : 'LIVE CHAT',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .8,
+                  color: widget.ended ? colors.onSurfaceVariant : colors.error,
+                ),
+              ),
+              const Spacer(),
+              Icon(
+                Icons.visibility_outlined,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '${widget.viewerCount} watching',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: colors.outlineVariant),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
             stream: widget.stream,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return Center(
-                  child: Text(
-                    'Live chat could not be loaded. Reconnect to try again.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: colors.onSurfaceVariant),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      'Live chat could not be loaded. Reconnect to try again.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 );
               }
@@ -1438,13 +1532,35 @@ class _RoomChatState extends State<_RoomChat> {
               if (messages.isEmpty) {
                 return Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Text(
-                      'The room is live. Be the first to ask a question or share an observation.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.forum_outlined,
+                          size: 30,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          widget.ended
+                              ? 'This conversation has ended.'
+                              : 'The room is quiet.',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.ended
+                              ? 'Messages are available to read above.'
+                              : 'Start the conversation with a question or an idea.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -1463,26 +1579,48 @@ class _RoomChatState extends State<_RoomChat> {
                   if (pinnedMessage != null)
                     Container(
                       width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(3, 8, 3, 3),
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      margin: const EdgeInsets.fromLTRB(7, 8, 7, 3),
+                      padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
                       decoration: BoxDecoration(
-                        color: colors.primaryContainer.withValues(alpha: 0.65),
+                        color: colors.primaryContainer.withValues(alpha: .58),
+                        border: Border.all(
+                          color: colors.primary.withValues(alpha: .16),
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.push_pin_rounded, size: 16, color: colors.primary),
-                          const SizedBox(width: 7),
+                          Icon(
+                            Icons.push_pin_rounded,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              "Pinned · ${pinnedMessage['body'] ?? ''}",
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'PINNED BY HOST',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: .55,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  pinnedMessage['body']?.toString() ?? '',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurface,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -1491,7 +1629,7 @@ class _RoomChatState extends State<_RoomChat> {
                   Expanded(
                     child: ListView.builder(
                       reverse: true,
-                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+                      padding: const EdgeInsets.fromLTRB(5, 4, 5, 8),
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final message = messages[index];
@@ -1502,151 +1640,185 @@ class _RoomChatState extends State<_RoomChat> {
                         final senderName = participant?.displayName ?? 'Developer';
                         final senderUsername = participant?.username ?? '';
                         final avatarUrl = participant?.avatarUrl;
-                        final createdAt = DateTime.tryParse(
-                          message['created_at']?.toString() ?? '',
-                        )?.toLocal();
+                        final isHostMessage = senderId == widget.hostId;
+                        final isOwnMessage = senderId == widget.currentUserId;
                         final isPinned = message['is_pinned'] == true;
                         final likeCount = (message['like_count'] as num?)?.toInt() ?? 0;
-                        final canDelete = senderId == widget.currentUserId ||
+                        final canDelete = isOwnMessage ||
                             widget.currentUserId == widget.hostId;
 
                         return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                radius: 15,
-                                backgroundImage: avatarUrl == null
-                                    ? null
-                                    : NetworkImage(avatarUrl),
-                                backgroundColor: colors.primaryContainer,
-                                child: avatarUrl == null
-                                    ? Text(
-                                        senderName.isEmpty
-                                            ? 'D'
-                                            : senderName.characters.first.toUpperCase(),
-                                        style: TextStyle(
-                                          color: colors.primary,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 11,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            senderUsername.isEmpty
-                                                ? senderName
-                                                : '$senderName  @$senderUsername',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.labelSmall?.copyWith(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: isOwnMessage
+                                  ? colors.primaryContainer.withValues(alpha: .24)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 8, 6, 7),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: colors.surfaceContainerHighest,
+                                    backgroundImage: avatarUrl == null ||
+                                            avatarUrl.isEmpty
+                                        ? null
+                                        : NetworkImage(avatarUrl),
+                                    child: avatarUrl == null || avatarUrl.isEmpty
+                                        ? Text(
+                                            senderName.trim().isEmpty
+                                                ? 'D'
+                                                : senderName.trim()[0].toUpperCase(),
+                                            style: theme.textTheme.labelMedium?.copyWith(
+                                              color: colors.onSurfaceVariant,
                                               fontWeight: FontWeight.w900,
                                             ),
-                                          ),
-                                        ),
-                                        if (createdAt != null)
-                                          Text(
-                                            '${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}',
-                                            style: theme.textTheme.labelSmall?.copyWith(
-                                              color: colors.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        if (canDelete || widget.currentUserId == widget.hostId)
-                                          PopupMenuButton<String>(
-                                            padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(),
-                                            iconSize: 17,
-                                            tooltip: 'Message actions',
-                                            onSelected: (action) {
-                                              if (action == 'pin' || action == 'unpin') {
-                                                _togglePin(messageId, isPinned);
-                                              } else if (action == 'delete') {
-                                                _delete(messageId);
-                                              }
-                                            },
-                                            itemBuilder: (context) => [
-                                              if (widget.currentUserId == widget.hostId)
-                                                PopupMenuItem(
-                                                  value: isPinned ? 'unpin' : 'pin',
-                                                  child: Text(isPinned ? 'Unpin message' : 'Pin message'),
-                                                ),
-                                              if (canDelete)
-                                                const PopupMenuItem(
-                                                  value: 'delete',
-                                                  child: Text('Remove message'),
-                                                ),
-                                            ],
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(body, style: theme.textTheme.bodySmall),
-                                    const SizedBox(height: 2),
-                                    Row(
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        InkWell(
-                                          onTap: messageId.isEmpty ||
-                                                  !_likesLoaded ||
-                                                  _busyMessageIds.contains(messageId)
-                                              ? null
-                                              : () => _toggleLike(messageId),
-                                          borderRadius: BorderRadius.circular(16),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 3,
+                                        Wrap(
+                                          crossAxisAlignment: WrapCrossAlignment.center,
+                                          spacing: 5,
+                                          runSpacing: 2,
+                                          children: [
+                                            Text(
+                                              senderUsername.isEmpty
+                                                  ? senderName
+                                                  : '@$senderUsername',
+                                              style: theme.textTheme.labelMedium?.copyWith(
+                                                fontWeight: FontWeight.w900,
+                                                color: isHostMessage
+                                                    ? colors.primary
+                                                    : colors.onSurface,
+                                              ),
                                             ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  _likedMessageIds.contains(messageId)
-                                                      ? Icons.favorite_rounded
-                                                      : Icons.favorite_border_rounded,
-                                                  size: 15,
-                                                  color: _likedMessageIds.contains(messageId)
-                                                      ? colors.error
-                                                      : colors.onSurfaceVariant,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '$likeCount',
-                                                  style: theme.textTheme.labelSmall?.copyWith(
-                                                    color: colors.onSurfaceVariant,
-                                                  ),
-                                                ),
-                                              ],
+                                            if (isHostMessage)
+                                              _ChatRoleBadge(
+                                                label: 'HOST',
+                                                icon: Icons.campaign_rounded,
+                                              ),
+                                            if (isOwnMessage && !isHostMessage)
+                                              _ChatRoleBadge(
+                                                label: 'YOU',
+                                                icon: Icons.person_rounded,
+                                              ),
+                                            Text(
+                                              _messageTime(message['created_at']),
+                                              style: theme.textTheme.labelSmall?.copyWith(
+                                                color: colors.onSurfaceVariant,
+                                              ),
                                             ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          body,
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            height: 1.4,
+                                            color: colors.onSurface,
                                           ),
                                         ),
-                                        if (isPinned) ...[
-                                          const SizedBox(width: 8),
-                                          Icon(Icons.push_pin_rounded,
-                                              size: 12, color: colors.primary),
-                                          const SizedBox(width: 3),
-                                          Text(
-                                            'Pinned',
-                                            style: theme.textTheme.labelSmall?.copyWith(
-                                              color: colors.primary,
-                                              fontWeight: FontWeight.w800,
+                                        const SizedBox(height: 3),
+                                        Row(
+                                          children: [
+                                            InkWell(
+                                              onTap: messageId.isEmpty ||
+                                                      !_likesLoaded ||
+                                                      _busyMessageIds.contains(messageId)
+                                                  ? null
+                                                  : () => _toggleLike(messageId),
+                                              borderRadius: BorderRadius.circular(18),
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 5,
+                                                  vertical: 4,
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      _likedMessageIds.contains(messageId)
+                                                          ? Icons.thumb_up_rounded
+                                                          : Icons.thumb_up_alt_outlined,
+                                                      size: 14,
+                                                      color: _likedMessageIds.contains(messageId)
+                                                          ? colors.primary
+                                                          : colors.onSurfaceVariant,
+                                                    ),
+                                                    if (likeCount > 0) ...[
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        '$likeCount',
+                                                        style: theme.textTheme.labelSmall?.copyWith(
+                                                          color: colors.onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                            if (isPinned) ...[
+                                              const SizedBox(width: 7),
+                                              Icon(
+                                                Icons.push_pin_rounded,
+                                                size: 12,
+                                                color: colors.primary,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                'Pinned',
+                                                style: theme.textTheme.labelSmall?.copyWith(
+                                                  color: colors.primary,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
                                       ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  if (canDelete || widget.currentUserId == widget.hostId)
+                                    PopupMenuButton<String>(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      iconSize: 17,
+                                      tooltip: 'Message actions',
+                                      onSelected: (action) {
+                                        if (action == 'pin' || action == 'unpin') {
+                                          _togglePin(messageId, isPinned);
+                                        } else if (action == 'delete') {
+                                          _delete(messageId);
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        if (widget.currentUserId == widget.hostId)
+                                          PopupMenuItem(
+                                            value: isPinned ? 'unpin' : 'pin',
+                                            child: Text(
+                                              isPinned ? 'Unpin message' : 'Pin message',
+                                            ),
+                                          ),
+                                        if (canDelete)
+                                          const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('Remove message'),
+                                          ),
+                                      ],
+                                    ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         );
                       },
@@ -1658,45 +1830,196 @@ class _RoomChatState extends State<_RoomChat> {
           ),
         ),
         if (!widget.ended)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 7, 0, 2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: widget.controller,
-                      minLines: 1,
-                      maxLines: 3,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => widget.onSend(),
-                      decoration: const InputDecoration(
-                        hintText: 'Message the room',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 13,
+          Container(
+            padding: const EdgeInsets.fromLTRB(7, 8, 7, 5),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border(
+                top: BorderSide(color: colors.outlineVariant),
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'QUICK REACTIONS',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .45,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    for (final emoji in _quickReactions)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: InkWell(
+                          onTap: () => _insertReaction(emoji),
+                          borderRadius: BorderRadius.circular(18),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: colors.primaryContainer,
+                      backgroundImage: currentUser?.avatarUrl == null ||
+                              currentUser!.avatarUrl!.isEmpty
+                          ? null
+                          : NetworkImage(currentUser.avatarUrl!),
+                      child: currentUser?.avatarUrl == null ||
+                              currentUser!.avatarUrl!.isEmpty
+                          ? Text(
+                              (currentUser?.displayName ?? 'D')
+                                  .trim()
+                                  .characters
+                                  .first
+                                  .toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onPrimaryContainer,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: widget.controller,
+                        minLines: 1,
+                        maxLines: 3,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => widget.onSend(),
+                        decoration: InputDecoration(
+                          hintText: 'Chat with everyone…',
+                          filled: true,
+                          fillColor: colors.surfaceContainerLow,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 11,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide(color: colors.outlineVariant),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide(color: colors.outlineVariant),
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 7),
+                    IconButton.filled(
+                      tooltip: 'Send message',
+                      onPressed: widget.sending ? null : widget.onSend,
+                      icon: widget.sending
+                          ? const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Messages are visible to everyone in this live room.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 10,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Send message',
-                    onPressed: widget.sending ? null : widget.onSend,
-                    icon: widget.sending
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send_rounded),
-                  ),
-                ],
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              border: Border(
+                top: BorderSide(color: colors.outlineVariant),
               ),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline_rounded,
+                    size: 16, color: colors.onSurfaceVariant),
+                const SizedBox(width: 7),
+                Text(
+                  'This room has ended. Chat is read-only.',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
       ],
+    );
+  }
+}
+
+class _ChatRoleBadge extends StatelessWidget {
+  const _ChatRoleBadge({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: label == 'HOST'
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 10,
+            color: label == 'HOST' ? colors.primary : colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 9,
+              letterSpacing: .3,
+              fontWeight: FontWeight.w900,
+              color: label == 'HOST' ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
