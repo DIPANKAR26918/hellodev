@@ -463,7 +463,7 @@ class _LiveSessionTile extends ConsumerWidget {
                         ),
                         if (isHostedByYou) ...[
                           const SizedBox(height: 4),
-                          _HostedByYouBadge(),
+                          const _HostedByYouBadge(),
                         ],
                       ],
                     ),
