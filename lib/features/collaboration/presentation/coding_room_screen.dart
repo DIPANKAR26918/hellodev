@@ -126,7 +126,12 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       final session = await ref.read(
         developerSessionProvider(widget.sessionId).future,
       );
+      // Keep the host identity even when an old cached tile opens an ended
+      // session. This lets the screen render its ended state immediately.
+      _activeSession = session;
       if (!session.isLive) {
+        _sessionEnded = true;
+        ref.invalidate(developerLiveSessionsProvider);
         throw StateError('This Live Studio session has already ended.');
       }
       await repository.joinSession(widget.sessionId);
@@ -279,9 +284,11 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _sessionEnded = true;
       _saveTimer?.cancel();
       _clockTimer?.cancel();
+      ref.invalidate(developerLiveSessionsProvider);
       setState(() {
         _joined = false;
         _joining = false;
+        _hasLocalEdits = false;
         _connectionError = 'The host has ended this live session.';
       });
       final room = _room;
@@ -573,18 +580,34 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       await _room?.localParticipant?.setCameraEnabled(false);
       await _room?.localParticipant?.setMicrophoneEnabled(false);
       await repository.endSession(widget.sessionId);
+
       _sessionEnded = true;
+      _saveTimer?.cancel();
       _clockTimer?.cancel();
-      await _room?.disconnect();
-      ref.invalidate(developerSessionProvider(widget.sessionId));
+      ref.invalidate(developerLiveSessionsProvider);
       if (mounted) {
+        setState(() {
+          _ending = false;
+          _joined = false;
+          _hasLocalEdits = false;
+          _connectionError = null;
+        });
         _showMessage('Your live session has ended.');
-        setState(() => _ending = false);
       }
-    } catch (_) {
+
+      // The room is already marked ended in Supabase. Disconnecting the
+      // local LiveKit client is cleanup and must not turn a successful end
+      // into a misleading failure message.
+      try {
+        await _room?.disconnect();
+      } catch (_) {
+        // The remote room may already have closed the connection.
+      }
+    } catch (error) {
       if (mounted) {
         setState(() => _ending = false);
-        _showMessage('Could not end the session. Try again.');
+        final message = error.toString().replaceFirst('Bad state: ', '');
+        _showMessage('Could not end the session: $message');
       }
     }
   }
@@ -619,18 +642,19 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         ),
         title: const Text('Live Studio'),
         actions: [
-          if (_isHost)
-            IconButton(
-              tooltip: 'End live session',
-              onPressed: _ending ? null : _endSession,
-              icon: const Icon(Icons.stop_circle_outlined),
-            )
-          else
-            IconButton(
-              tooltip: 'Leave room',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.logout_rounded),
-            ),
+          if (!_sessionEnded && (_activeSession?.isLive ?? true))
+            if (_isHost)
+              IconButton(
+                tooltip: 'End live session',
+                onPressed: _ending ? null : _endSession,
+                icon: const Icon(Icons.stop_circle_outlined),
+              )
+            else
+              IconButton(
+                tooltip: 'Leave room',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.logout_rounded),
+              ),
           const SizedBox(width: 6),
         ],
       ),
