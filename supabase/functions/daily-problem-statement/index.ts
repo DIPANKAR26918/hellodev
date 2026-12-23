@@ -104,7 +104,9 @@ Deno.serve(async (request: Request) => {
     ).remove();
     statementNode.find("br").replaceWith("\n");
     statementNode.find("p, li").each((_, element) => {
-      root(element).append("\n");
+      // `root` is the selected .problem-statement node, not Cheerio's
+      // document function. Use the document selector for the cloned elements.
+      $(element).append("\n");
     });
 
     const samples: Array<{ input: string; output: string }> = [];
