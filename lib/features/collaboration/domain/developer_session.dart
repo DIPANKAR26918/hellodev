@@ -149,7 +149,8 @@ class DeveloperSessionParticipant {
     final seenAt = lastSeenAt;
     if (seenAt == null) return false;
     final age = DateTime.now().toUtc().difference(seenAt.toUtc());
-    return age >= Duration.zero && age <= const Duration(seconds: 90);
+    return age >= const Duration(seconds: -30) &&
+        age <= const Duration(seconds: 90);
   }
 
   factory DeveloperSessionParticipant.fromMap(Map<String, dynamic> row) {
