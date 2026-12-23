@@ -318,13 +318,13 @@ class _LiveCountBadge extends StatelessWidget {
   }
 }
 
-class _LiveSessionTile extends StatelessWidget {
+class _LiveSessionTile extends ConsumerWidget {
   const _LiveSessionTile({required this.session});
 
   final DeveloperSession session;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isPair = session.isPairProgramming;
@@ -332,7 +332,10 @@ class _LiveSessionTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
+        onTap: () async {
+          await context.push(AppRoutes.codingSessionPath(session.id));
+          if (context.mounted) ref.invalidate(developerLiveSessionsProvider);
+        },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
