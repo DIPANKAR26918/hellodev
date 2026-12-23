@@ -1704,12 +1704,12 @@ class _RoomChatState extends State<_RoomChat> {
                                               ),
                                             ),
                                             if (isHostMessage)
-                                              _ChatRoleBadge(
+                                              const _ChatRoleBadge(
                                                 label: 'HOST',
                                                 icon: Icons.campaign_rounded,
                                               ),
                                             if (isOwnMessage && !isHostMessage)
-                                              _ChatRoleBadge(
+                                              const _ChatRoleBadge(
                                                 label: 'YOU',
                                                 icon: Icons.person_rounded,
                                               ),
