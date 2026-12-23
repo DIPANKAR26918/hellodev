@@ -318,6 +318,17 @@ class _LiveRoomCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final activeParticipants = ref
+        .watch(developerSessionParticipantsProvider(session.id))
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => session.activeParticipants,
+        );
+    final viewers = activeParticipants
+        .where((participant) => participant.role != 'host')
+        .toList(growable: false);
+    final isHostedByYou =
+        ref.watch(collaborationRepositoryProvider)?.currentUserId == session.hostId;
     return Material(
       color: colors.surface,
       child: InkWell(
@@ -388,16 +399,25 @@ class _LiveRoomCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '${session.hostDisplayName}  @${session.hostUsername}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${session.hostDisplayName}  @${session.hostUsername}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (isHostedByYou) ...[
+                          const SizedBox(height: 4),
+                          _HostedByYouBadge(),
+                        ],
+                      ],
                     ),
                   ),
-                  _ParticipantFaces(participants: session.participants),
+                  _ParticipantFaces(participants: viewers),
                 ],
               ),
               const SizedBox(height: 12),
@@ -415,10 +435,10 @@ class _LiveRoomCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 13),
-                  Icon(Icons.people_alt_outlined, size: 15, color: colors.onSurfaceVariant),
+                  Icon(Icons.visibility_outlined, size: 15, color: colors.onSurfaceVariant),
                   const SizedBox(width: 5),
                   Text(
-                    '${session.participantCount} joined',
+                    '${viewers.length} watching',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -439,6 +459,37 @@ class _LiveRoomCard extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HostedByYouBadge extends StatelessWidget {
+  const _HostedByYouBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_pin_circle_outlined, size: 12, color: colors.primary),
+          const SizedBox(width: 4),
+          Text(
+            'Hosted by you',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
     );
   }
