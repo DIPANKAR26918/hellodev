@@ -267,12 +267,53 @@ class CollaborationRepository {
   }
 
   Future<void> endSession(String sessionId) async {
-    await _client
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const AuthException('Sign in to end a live session.');
+    }
+
+    final current = await _client
+        .from('developer_sessions')
+        .select('id,status')
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .maybeSingle();
+    if (current == null) {
+      throw StateError('Only the session host can end this live session.');
+    }
+
+    // Stop the independent LiveKit HLS egress as well as the room itself.
+    // The Edge Function is idempotent and marks the broadcast ended even if
+    // the egress process has already stopped.
+    await stopLiveBroadcast(sessionId: sessionId);
+
+    final endedAt = DateTime.now().toUtc().toIso8601String();
+    final updated = await _client
         .from('developer_sessions')
         .update({
           'status': 'ended',
-          'ended_at': DateTime.now().toUtc().toIso8601String(),
+          'broadcast_status': 'ended',
+          'broadcast_ended_at': endedAt,
+          'playback_url': null,
+          'ended_at': endedAt,
         })
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .select('id')
+        .maybeSingle();
+
+    if (updated != null) return;
+
+    // A realtime update or a repeated tap may have ended the session first.
+    // Treat that as success, but never report success for a missing/no-op row.
+    final latest = await _client
+        .from('developer_sessions')
+        .select('status')
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .maybeSingle();
+    if (latest?['status'] != 'ended') {
+      throw StateError('HelloDev could not confirm that the live session ended.');
+    }
   }
 }
