@@ -14,7 +14,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
+          'participants:developer_session_participants(user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('visibility', 'public')
         .eq('status', 'live')
@@ -28,7 +28,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
+          'participants:developer_session_participants(user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('id', sessionId)
         .single();
@@ -125,6 +125,14 @@ class CollaborationRepository {
       },
       onConflict: 'session_id,user_id',
       ignoreDuplicates: true,
+    );
+    await touchSessionPresence(sessionId);
+  }
+
+  Future<void> touchSessionPresence(String sessionId) async {
+    await _client.rpc<void>(
+      'touch_developer_session_presence',
+      params: {'p_session_id': sessionId},
     );
   }
 
