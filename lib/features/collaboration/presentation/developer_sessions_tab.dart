@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,11 +22,36 @@ Future<void> showCreateDeveloperSessionSheet(
   ref.invalidate(developerLiveSessionsProvider);
 }
 
-class DeveloperSessionsTab extends ConsumerWidget {
+class DeveloperSessionsTab extends ConsumerStatefulWidget {
   const DeveloperSessionsTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeveloperSessionsTab> createState() =>
+      _DeveloperSessionsTabState();
+}
+
+class _DeveloperSessionsTabState extends ConsumerState<DeveloperSessionsTab> {
+  Timer? _presenceRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _presenceRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) ref.invalidate(developerLiveSessionsProvider);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _presenceRefreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sessions = ref.watch(developerLiveSessionsProvider);
     final colors = Theme.of(context).colorScheme;
     return RefreshIndicator(
@@ -328,15 +355,7 @@ class _LiveSessionTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isPair = session.isPairProgramming;
-    final activeParticipants = ref
-        .watch(developerSessionParticipantsProvider(session.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => session.activeParticipants,
-        );
-    final viewerCount = activeParticipants
-        .where((participant) => participant.role != 'host')
-        .length;
+    final viewerCount = session.liveViewerCount;
     final isHostedByYou =
         ref.watch(collaborationRepositoryProvider)?.currentUserId == session.hostId;
     return Card(
