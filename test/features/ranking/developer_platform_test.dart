@@ -6,16 +6,45 @@ void main() {
   group('Coding platform connector registry', () {
     test('uses provider-specific authorization strategies', () {
       final codeforces = codingPlatformConnectorFor('codeforces');
+      final codechef = codingPlatformConnectorFor('codechef');
       final stackOverflow = codingPlatformConnectorFor('stackoverflow');
 
-      expect(codeforces?.authorization, CodingPlatformAuthorization.openIdConnect);
-      expect(stackOverflow?.authorization, CodingPlatformAuthorization.authorizationCodePkce);
-      expect(codingPlatformConnectorFor('leetcode'), isNull);
+      expect(
+        codeforces?.authorization,
+        CodingPlatformAuthorization.openIdConnect,
+      );
+      expect(
+        codechef?.authorization,
+        CodingPlatformAuthorization.authorizationCode,
+      );
+      expect(
+        stackOverflow?.authorization,
+        CodingPlatformAuthorization.authorizationCodePkce,
+      );
+      expect(codeforces?.canConnect, isTrue);
+      expect(codechef?.canConnect, isTrue);
+      expect(stackOverflow?.canConnect, isTrue);
+    });
+
+    test('shows unsupported providers without enabling fake connections', () {
+      for (final provider in ['leetcode', 'geeksforgeeks', 'hackerrank']) {
+        final connector = codingPlatformConnectorFor(provider);
+        expect(connector, isNotNull);
+        expect(connector!.canConnect, isFalse);
+        expect(connector.availabilityReason, isNotEmpty);
+        expect(
+          connector.authorization,
+          CodingPlatformAuthorization.unavailable,
+        );
+      }
     });
 
     test('has no duplicate provider identifiers', () {
-      final ids = codingPlatformConnectors.map((connector) => connector.platform).toList();
+      final ids = codingPlatformConnectors
+          .map((connector) => connector.platform)
+          .toList();
       expect(ids.toSet().length, ids.length);
+      expect(ids.length, 6);
     });
   });
 
