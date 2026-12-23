@@ -149,7 +149,7 @@ class DailyProblemStatement {
       output: row['output']?.toString() ?? '',
       samples: rawSamples is List
           ? rawSamples
-              .whereType<Map>()
+              .whereType<Map<dynamic, dynamic>>()
               .map((sample) => DailyProblemSample.fromMap(
                     Map<String, dynamic>.from(sample),
                   ))
