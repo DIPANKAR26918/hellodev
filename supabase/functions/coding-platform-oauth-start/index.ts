@@ -85,9 +85,16 @@ Deno.serve(async (request: Request) => {
     if (platform === "codeforces") {
       const clientId = Deno.env.get("CODEFORCES_OIDC_CLIENT_ID") ?? "";
       const clientSecret = Deno.env.get("CODEFORCES_OIDC_CLIENT_SECRET") ?? "";
-      if (!clientId || !clientSecret) {
+      const missingSecrets = [
+        ...(!clientId ? ["CODEFORCES_OIDC_CLIENT_ID"] : []),
+        ...(!clientSecret ? ["CODEFORCES_OIDC_CLIENT_SECRET"] : []),
+      ];
+      if (missingSecrets.length > 0) {
+        console.warn("Codeforces OAuth is not configured; missing Edge Function secrets:", missingSecrets);
         return json({
-          error: "Codeforces Connect is waiting for the HelloDev OAuth app credentials to be configured.",
+          code: "PROVIDER_APP_NOT_CONFIGURED",
+          error: "Codeforces is not configured on HelloDev yet. The app administrator must register a Codeforces OIDC app and add these Supabase Edge Function secrets: " + missingSecrets.join(", ") + ".",
+          missingSecrets,
         }, 503);
       }
 
@@ -118,9 +125,16 @@ Deno.serve(async (request: Request) => {
     } else if (platform === "stackoverflow") {
       const clientId = Deno.env.get("STACKEXCHANGE_CLIENT_ID") ?? "";
       const apiKey = Deno.env.get("STACKEXCHANGE_API_KEY") ?? "";
-      if (!clientId || !apiKey) {
+      const missingSecrets = [
+        ...(!clientId ? ["STACKEXCHANGE_CLIENT_ID"] : []),
+        ...(!apiKey ? ["STACKEXCHANGE_API_KEY"] : []),
+      ];
+      if (missingSecrets.length > 0) {
+        console.warn("Stack Overflow OAuth is not configured; missing Edge Function secrets:", missingSecrets);
         return json({
-          error: "Stack Overflow Connect is waiting for the HelloDev Stack Apps client ID and API key.",
+          code: "PROVIDER_APP_NOT_CONFIGURED",
+          error: "Stack Overflow is not configured on HelloDev yet. The app administrator must register HelloDev in Stack Apps and add these Supabase Edge Function secrets: " + missingSecrets.join(", ") + ".",
+          missingSecrets,
         }, 503);
       }
 
@@ -138,9 +152,16 @@ Deno.serve(async (request: Request) => {
     } else {
       const clientId = Deno.env.get("CODECHEF_CLIENT_ID") ?? "";
       const clientSecret = Deno.env.get("CODECHEF_CLIENT_SECRET") ?? "";
-      if (!clientId || !clientSecret) {
+      const missingSecrets = [
+        ...(!clientId ? ["CODECHEF_CLIENT_ID"] : []),
+        ...(!clientSecret ? ["CODECHEF_CLIENT_SECRET"] : []),
+      ];
+      if (missingSecrets.length > 0) {
+        console.warn("CodeChef OAuth is not configured; missing Edge Function secrets:", missingSecrets);
         return json({
-          error: "CodeChef Connect is waiting for the HelloDev CodeChef OAuth app credentials.",
+          code: "PROVIDER_APP_NOT_CONFIGURED",
+          error: "CodeChef is not configured on HelloDev yet. The app administrator must register a CodeChef OAuth app and add these Supabase Edge Function secrets: " + missingSecrets.join(", ") + ".",
+          missingSecrets,
         }, 503);
       }
 
