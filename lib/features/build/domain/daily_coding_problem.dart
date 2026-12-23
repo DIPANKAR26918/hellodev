@@ -102,3 +102,61 @@ class DailyProblemSubmission {
     );
   }
 }
+
+class DailyProblemSample {
+  const DailyProblemSample({required this.input, required this.output});
+
+  final String input;
+  final String output;
+
+  factory DailyProblemSample.fromMap(Map<String, dynamic> row) {
+    return DailyProblemSample(
+      input: row['input']?.toString() ?? '',
+      output: row['output']?.toString() ?? '',
+    );
+  }
+}
+
+class DailyProblemStatement {
+  const DailyProblemStatement({
+    required this.name,
+    required this.timeLimit,
+    required this.memoryLimit,
+    required this.statement,
+    required this.input,
+    required this.output,
+    required this.samples,
+    required this.note,
+  });
+
+  final String name;
+  final String timeLimit;
+  final String memoryLimit;
+  final String statement;
+  final String input;
+  final String output;
+  final List<DailyProblemSample> samples;
+  final String note;
+
+  factory DailyProblemStatement.fromMap(Map<String, dynamic> row) {
+    final rawSamples = row['samples'];
+    return DailyProblemStatement(
+      name: row['name']?.toString() ?? '',
+      timeLimit: row['timeLimit']?.toString() ?? '',
+      memoryLimit: row['memoryLimit']?.toString() ?? '',
+      statement: row['statement']?.toString() ?? '',
+      input: row['input']?.toString() ?? '',
+      output: row['output']?.toString() ?? '',
+      samples: rawSamples is List
+          ? rawSamples
+              .whereType<Map>()
+              .map((sample) => DailyProblemSample.fromMap(
+                    Map<String, dynamic>.from(sample),
+                  ))
+              .toList(growable: false)
+          : const <DailyProblemSample>[],
+      note: row['note']?.toString() ?? '',
+    );
+  }
+}
+
