@@ -195,7 +195,7 @@ Deno.serve(async (request: Request) => {
       return html("Sign-in expired", "This connection request has expired or was already used. Return to HelloDev and start again.", 400);
     }
 
-    const callbackUrl = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
+    const callbackUrl = (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() || `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
     const platform = String(savedState.platform);
     const identity = platform === "codeforces"
       ? await codeforcesIdentity(code, callbackUrl, String(savedState.nonce))
