@@ -299,7 +299,7 @@ class _CodingPlatformConnectionsScreenState
                   const Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: const [
+                    children: [
                       _UpcomingConnectorChip(label: 'CodeChef'),
                       _UpcomingConnectorChip(label: 'LeetCode'),
                       _UpcomingConnectorChip(label: 'GeeksforGeeks'),
