@@ -3,7 +3,6 @@ import { AccessToken } from "npm:livekit-server-sdk@2.21.0";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const liveKitUrl = Deno.env.get("LIVEKIT_URL") ?? "";
 const liveKitApiKey = Deno.env.get("LIVEKIT_API_KEY") ?? "";
 const liveKitApiSecret = Deno.env.get("LIVEKIT_API_SECRET") ?? "";
@@ -31,8 +30,8 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Sign in to join this live session." }, 401);
   }
 
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    console.error("Live Studio token endpoint is missing Supabase server configuration.");
+  if (!supabaseUrl || !anonKey) {
+    console.error("Live Studio token endpoint is missing Supabase client configuration.");
     return json({ error: "Live Studio is not configured on the server yet." }, 503);
   }
   if (!liveKitUrl || !liveKitApiKey || !liveKitApiSecret) {
@@ -60,18 +59,23 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Choose a valid Live Studio session." }, 400);
     }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: session, error: sessionError } = await admin
+    // Use the authenticated caller's client for both lookup and membership checks.
+    // The app already reads this session through the same RLS policies; using a
+    // service-role client here added a second authorization path and caused
+    // otherwise-visible rooms to fail token issuance when that key was absent
+    // or mismatched in Edge Function secrets.
+    const { data: session, error: sessionError } = await userClient
       .from("developer_sessions")
       .select("id,host_id,status,visibility,title")
       .eq("id", sessionId)
       .maybeSingle();
 
     if (sessionError) {
-      console.error("Live Studio session lookup failed:", sessionError.message);
-      return json({ error: "Could not verify this live session." }, 500);
+      console.error("Live Studio session lookup failed:", {
+        code: sessionError.code,
+        message: sessionError.message,
+      });
+      return json({ error: "Could not verify this live session. Refresh the room and try again." }, 500);
     }
     if (!session || session.status !== "live") {
       return json({ error: "This live session has ended or is no longer available." }, 404);
@@ -79,7 +83,7 @@ Deno.serve(async (request: Request) => {
 
     const isHost = session.host_id === user.id;
     if (!isHost && session.visibility !== "public") {
-      const { data: membership, error: membershipError } = await admin
+      const { data: membership, error: membershipError } = await userClient
         .from("developer_session_participants")
         .select("user_id")
         .eq("session_id", sessionId)
