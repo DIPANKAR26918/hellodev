@@ -52,7 +52,7 @@ class DeveloperPlatformAccount {
   String get metricSummary => switch (platform) {
     'leetcode' => '$acceptedProblems solved · $activeDays active days',
     'codeforces' => '$acceptedProblems recent solves · $rating current / $maxRating peak',
-    'codechef' => '$acceptedProblems solved · $rating rating · $maxRating peak',
+    'codechef' => '$acceptedProblems solved · $rating rating',
     'stackoverflow' => '$reputation reputation · $answerCount answers',
     _ => '$platformPoints ranking points',
   };
