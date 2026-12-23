@@ -577,8 +577,18 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     setState(() => _ending = true);
     try {
       await _stopScreenShare();
-      await _room?.localParticipant?.setCameraEnabled(false);
-      await _room?.localParticipant?.setMicrophoneEnabled(false);
+      // Device permissions or an already-disconnected room must not prevent
+      // the server-side session from being closed.
+      try {
+        await _room?.localParticipant?.setCameraEnabled(false);
+      } catch (_) {
+        // The room may already have stopped publishing.
+      }
+      try {
+        await _room?.localParticipant?.setMicrophoneEnabled(false);
+      } catch (_) {
+        // The room may already have stopped publishing.
+      }
       await repository.endSession(widget.sessionId);
 
       _sessionEnded = true;
