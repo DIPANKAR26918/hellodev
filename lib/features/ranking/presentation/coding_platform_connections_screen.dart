@@ -76,7 +76,7 @@ class _CodingPlatformConnectionsScreenState
         mode: LaunchMode.externalApplication,
       );
       if (!opened) {
-        throw StateError('Could not open ' + connector.name + ' sign-in.');
+        throw StateError('Could not open ${connector.name} sign-in.');
       }
     } catch (error) {
       if (mounted) {
@@ -91,7 +91,7 @@ class _CodingPlatformConnectionsScreenState
 
     if (mounted) setState(() => _busyPlatform = null);
     _showMessage(
-      'Complete sign-in with ' + connector.name + ', then return to HelloDev.',
+      'Complete sign-in with ${connector.name}, then return to HelloDev.',
     );
   }
 
@@ -141,9 +141,8 @@ class _CodingPlatformConnectionsScreenState
       if (!mounted) return;
       _showMessage(
         syncError == null
-            ? (codingPlatformConnectorFor(platform)?.name ?? 'Account') +
-                ' connected and stats synced.'
-            : 'Account connected. Stats could not sync: ' + syncError,
+            ? '${codingPlatformConnectorFor(platform)?.name ?? 'Account'} connected and stats synced.'
+            : 'Account connected. Stats could not sync: $syncError',
       );
     } catch (error) {
       if (mounted) {
@@ -171,7 +170,7 @@ class _CodingPlatformConnectionsScreenState
       await repository.syncAccounts({connector.platform: account.handle});
       ref.invalidate(developerPlatformAccountsProvider);
       ref.invalidate(developerRankSnapshotProvider);
-      _showMessage(connector.name + ' stats refreshed.');
+      _showMessage('${connector.name} stats refreshed.');
     } catch (error) {
       _showMessage(error.toString().replaceFirst('Bad state: ', ''));
     } finally {
@@ -183,7 +182,7 @@ class _CodingPlatformConnectionsScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Disconnect ' + connector.name + '?'),
+        title: Text('Disconnect ${connector.name}?'),
         content: const Text(
           'HelloDev will remove this linked account and its synced platform stats. Your account on the provider will not be affected.',
         ),
@@ -207,7 +206,7 @@ class _CodingPlatformConnectionsScreenState
       await repository.disconnectPlatform(connector.platform);
       ref.invalidate(developerPlatformAccountsProvider);
       ref.invalidate(developerRankSnapshotProvider);
-      _showMessage(connector.name + ' disconnected.');
+      _showMessage('${connector.name} disconnected.');
     } catch (error) {
       _showMessage(error.toString().replaceFirst('Bad state: ', ''));
     } finally {
@@ -297,7 +296,7 @@ class _CodingPlatformConnectionsScreenState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
+                  const Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: const [
@@ -413,7 +412,7 @@ class _ConnectorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  connected ? '@' + account!.handle : connector.description,
+                  connected ? '@${account!.handle}' : connector.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -454,7 +453,7 @@ class _ConnectorCard extends StatelessWidget {
             )
           else if (connected)
             PopupMenuButton<String>(
-              tooltip: 'Manage ' + connector.name,
+              tooltip: 'Manage ${connector.name}',
               onSelected: (value) {
                 if (value == 'refresh') onRefresh(account!);
                 if (value == 'disconnect') onDisconnect();
