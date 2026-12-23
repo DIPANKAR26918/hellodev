@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../application/build_providers.dart';
 import '../domain/daily_coding_problem.dart';
@@ -228,51 +226,17 @@ class _DailyProblemWorkspaceScreenState
 
   final TextEditingController _codeController = TextEditingController();
   late final TabController _tabs;
-  WebViewController? _problemController;
   String _language = 'python';
   bool _loadingDraft = true;
   bool _saving = false;
   bool _openingJudge = false;
   bool _checkingSubmission = false;
-  bool _problemLoading = true;
-  bool _problemLoadError = false;
   DailyProblemSubmission? _submission;
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
-    if (!kIsWeb) {
-      final controller = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setNavigationDelegate(
-          NavigationDelegate(
-            onPageStarted: (_) {
-              if (mounted) {
-                setState(() {
-                  _problemLoading = true;
-                  _problemLoadError = false;
-                });
-              }
-            },
-            onPageFinished: (_) {
-              if (mounted) setState(() => _problemLoading = false);
-            },
-            onWebResourceError: (_) {
-              if (mounted) {
-                setState(() {
-                  _problemLoading = false;
-                  _problemLoadError = true;
-                });
-              }
-            },
-          ),
-        );
-      _problemController = controller;
-      unawaited(
-        controller.loadRequest(Uri.parse(widget.problem.sourceUrl)),
-      );
-    }
     unawaited(_loadDraft());
   }
 
@@ -366,19 +330,16 @@ class _DailyProblemWorkspaceScreenState
       final saved = await _saveDraft(showConfirmation: false);
       if (!saved || !mounted) return;
       await Clipboard.setData(ClipboardData(text: _codeController.text));
-      final target = _officialSubmissionUri();
-      if (kIsWeb) {
-        final opened = await launchUrl(
-          target,
-          mode: LaunchMode.platformDefault,
-        );
-        if (!opened) {
-          _showMessage('Could not open the Codeforces submission form.');
-        }
+      final opened = await launchUrl(
+        _officialSubmissionUri(),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        _showMessage('Could not open the Codeforces submission form.');
       } else {
-        await _problemController!.loadRequest(target);
-        if (mounted) _tabs.animateTo(0);
-        _showMessage('Draft saved and copied. Paste it into the Codeforces editor.');
+        _showMessage(
+          'Draft saved and copied. Paste it into the official Codeforces editor.',
+        );
       }
     } catch (_) {
       _showMessage('Could not open the official Codeforces submission form.');
@@ -388,15 +349,11 @@ class _DailyProblemWorkspaceScreenState
   }
 
   Future<void> _openProblemStatement() async {
-    if (kIsWeb) {
-      final opened = await launchUrl(
-        Uri.parse(widget.problem.sourceUrl),
-        mode: LaunchMode.platformDefault,
-      );
-      if (!opened) _showMessage('Could not open the original problem.');
-      return;
-    }
-    await _problemController!.loadRequest(Uri.parse(widget.problem.sourceUrl));
+    final opened = await launchUrl(
+      Uri.parse(widget.problem.sourceUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) _showMessage('Could not open the original problem.');
   }
 
   Future<void> _refreshOfficialResult() async {
@@ -437,70 +394,180 @@ class _DailyProblemWorkspaceScreenState
   Widget _buildProblemTab(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-
-    if (kIsWeb) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.open_in_browser_rounded,
-                size: 36,
-                color: colors.primary,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Open the official statement',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'The embedded judge view is available in the Android and iOS apps. Open the statement in your browser on web.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _openProblemStatement,
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Read on Codeforces'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final statement = ref.watch(
+      dailyProblemStatementProvider(widget.problem.id),
+    );
 
     return Column(
       children: [
-        if (_problemLoading) const LinearProgressIndicator(minHeight: 2),
-        if (_problemLoadError)
-          Material(
-            color: colors.errorContainer,
-            child: ListTile(
-              dense: true,
-              leading: Icon(
-                Icons.wifi_off_rounded,
-                color: colors.onErrorContainer,
-              ),
-              title: Text(
-                'The official statement could not be loaded.',
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-              trailing: TextButton(
-                onPressed: _openProblemStatement,
-                child: const Text('Retry'),
+        Expanded(
+          child: statement.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(strokeWidth: 2.4),
+            ),
+            error: (error, stackTrace) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.article_outlined,
+                      size: 38,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Problem statement unavailable',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'HelloDev could not load the statement right now. Try again or open the original problem.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      children: [
+                        FilledButton(
+                          onPressed: () => ref.invalidate(
+                            dailyProblemStatementProvider(widget.problem.id),
+                          ),
+                          child: const Text('Try again'),
+                        ),
+                        TextButton(
+                          onPressed: _openProblemStatement,
+                          child: const Text('Open original'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
+            data: (content) => ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                Text(
+                  content.name.isEmpty ? widget.problem.name : content.name,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (content.timeLimit.isNotEmpty)
+                      _ProblemMetaChip(label: 'Time: ${content.timeLimit}'),
+                    if (content.memoryLimit.isNotEmpty)
+                      _ProblemMetaChip(label: 'Memory: ${content.memoryLimit}'),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _DailyStatementSection(
+                  title: 'Problem',
+                  body: content.statement,
+                ),
+                if (content.input.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _DailyStatementSection(
+                    title: 'Input',
+                    body: content.input,
+                  ),
+                ],
+                if (content.output.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _DailyStatementSection(
+                    title: 'Output',
+                    body: content.output,
+                  ),
+                ],
+                if (content.samples.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    'Examples',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (var index = 0; index < content.samples.length; index++) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Example ${index + 1} · Input',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          SelectableText(
+                            content.samples[index].input,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 13),
+                          Text(
+                            'Output',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          SelectableText(
+                            content.samples[index].output,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+                if (content.note.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _DailyStatementSection(
+                    title: 'Note',
+                    body: content.note,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                TextButton.icon(
+                  onPressed: _openProblemStatement,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: const Text('Open original on Codeforces'),
+                ),
+              ],
+            ),
           ),
-        Expanded(child: WebViewWidget(controller: _problemController!)),
+        ),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
@@ -512,7 +579,7 @@ class _DailyProblemWorkspaceScreenState
             children: [
               Expanded(
                 child: Text(
-                  'Official Codeforces statement',
+                  'Codeforces problem statement',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -522,7 +589,7 @@ class _DailyProblemWorkspaceScreenState
                 ),
               ),
               TextButton.icon(
-                onPressed: _openOfficialSubmission,
+                onPressed: _openingJudge ? null : _openOfficialSubmission,
                 icon: const Icon(Icons.send_rounded, size: 16),
                 label: const Text('Submit'),
               ),
@@ -758,6 +825,42 @@ class _DailyProblemWorkspaceScreenState
           ),
         ),
       );
+  }
+}
+
+
+class _DailyStatementSection extends StatelessWidget {
+  const _DailyStatementSection({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 7),
+        SelectableText(
+          body,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurface,
+            height: 1.58,
+          ),
+        ),
+      ],
+    );
   }
 }
 
