@@ -27,7 +27,7 @@ function extractText(root: ReturnType<typeof load>, selector: string): string {
   const node = root(selector).first().clone();
   node.find("br").replaceWith("\n");
   node.find("p, li").each((_, element) => {
-    $root(element).append("\n");
+    $(element).append("\n");
   });
   return cleanText(node.text());
 }
