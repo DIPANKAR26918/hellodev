@@ -79,7 +79,11 @@ class AppShell extends StatelessWidget {
           appBar: !showHomeHeader || immersive
               ? null
               : AppBar(
-                  toolbarHeight: 66,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  toolbarHeight: 64,
                   titleSpacing: useNavigationRail ? 28 : 18,
                   title: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -165,20 +169,47 @@ class AppShell extends StatelessWidget {
   }
 
   Widget _buildNavigationBar(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: navigationShell.currentIndex,
-      onDestinationSelected: (index) => _selectBranch(context, index),
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-      indicatorColor: Colors.transparent,
-      destinations: [
-        for (final item in _items)
-          NavigationDestination(
-            key: ValueKey('navigation-${item.label.toLowerCase()}'),
-            icon: Icon(item.icon),
-            selectedIcon: Icon(item.selectedIcon),
-            label: item.label,
+    final colors = Theme.of(context).colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.78),
           ),
-      ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.035),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: NavigationBar(
+        height: 64,
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) => _selectBranch(context, index),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+        indicatorColor: Colors.transparent,
+        destinations: [
+          for (var index = 0; index < _items.length; index++)
+            NavigationDestination(
+              key: ValueKey('navigation-${_items[index].label.toLowerCase()}'),
+              icon: _NavigationGlyph(
+                icon: _items[index].icon,
+                selected: false,
+              ),
+              selectedIcon: _NavigationGlyph(
+                icon: _items[index].selectedIcon,
+                selected: true,
+              ),
+              label: _items[index].label,
+              tooltip: _items[index].label,
+            ),
+        ],
+      ),
     );
   }
 
@@ -242,4 +273,50 @@ class _NavigationItem {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+}
+
+class _NavigationGlyph extends StatelessWidget {
+  const _NavigationGlyph({
+    required this.icon,
+    required this.selected,
+  });
+
+  final IconData icon;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 34,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedScale(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            scale: selected ? 1.06 : 1,
+            child: Icon(
+              icon,
+              size: selected ? 25 : 23,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            width: selected ? 4 : 0,
+            height: 4,
+            decoration: BoxDecoration(
+              color: selected ? colors.primary : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
