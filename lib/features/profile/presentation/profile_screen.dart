@@ -111,7 +111,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 sliver: SliverToBoxAdapter(
                   child: _ProfileTopBar(
                     username: profile.username,
-                    onCreate: () => context.go(AppRoutes.create),
                     onSafety: () => context.push(AppRoutes.safetyCenter),
                     onSignOut: _signOut,
                   ),
@@ -155,7 +154,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: DeveloperRankSection()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(2, 12, 2, 0),
                 sliver: SliverToBoxAdapter(
@@ -266,6 +264,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   );
                 },
               ),
+              const SliverToBoxAdapter(child: DeveloperRankSection()),
             ],
           ),
         ),
@@ -579,34 +578,76 @@ class _ProfileBuildActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Build with others',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.2,
+    final colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 13, 12, 13),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.72),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              Icons.rocket_launch_outlined,
+              color: colors.primary,
+              size: 21,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          children: [
-            FilledButton.icon(
-              onPressed: onCreateProject,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Start a project'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Build with others',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Turn an idea into a shared project.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-            OutlinedButton.icon(
-              onPressed: onExploreProjects,
-              icon: const Icon(Icons.explore_outlined, size: 17),
-              label: const Text('Explore projects'),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            onPressed: onCreateProject,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-          ],
-        ),
-      ],
+            child: const Text('Start'),
+          ),
+          IconButton(
+            tooltip: 'Explore projects',
+            onPressed: onExploreProjects,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.arrow_forward_rounded,
+              color: colors.onSurfaceVariant,
+              size: 19,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -614,19 +655,19 @@ class _ProfileBuildActions extends StatelessWidget {
 class _ProfileTopBar extends StatelessWidget {
   const _ProfileTopBar({
     required this.username,
-    required this.onCreate,
     required this.onSafety,
     required this.onSignOut,
   });
 
   final String username;
-  final VoidCallback onCreate;
   final VoidCallback onSafety;
   final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Row(
       children: [
         Expanded(
@@ -635,15 +676,11 @@ class _ProfileTopBar extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.3,
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.25,
             ),
           ),
-        ),
-        IconButton(
-          tooltip: 'Create',
-          onPressed: onCreate,
-          icon: const Icon(Icons.add_box_outlined),
         ),
         PopupMenuButton<_ProfileMenuAction>(
           tooltip: 'Profile options',
@@ -679,7 +716,7 @@ class _ProfileTopBar extends StatelessWidget {
               ),
             ),
           ],
-          icon: const Icon(Icons.menu_rounded),
+          icon: const Icon(Icons.more_horiz_rounded),
         ),
       ],
     );
@@ -726,89 +763,43 @@ class _ProfileOverview extends StatelessWidget {
               onLongPress: onAvatarLongPress,
               onStoryTap: onStoryTap,
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 17),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    profile.displayName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.45,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '@${profile.username}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  if (profile.isVerified || profile.isPrivate) ...[
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 9,
-                      runSpacing: 5,
-                      children: [
-                        if (profile.isVerified)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.verified_rounded,
-                                size: 15,
-                                color: colors.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Verified',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (profile.isPrivate)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 14,
-                                color: colors.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Private',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
+              child: stats.when(
+                data: _statsRow,
+                loading: () => _statsRow(null),
+                error: (error, stackTrace) => _statsRow(null),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        Divider(height: 1, color: colors.outlineVariant),
-        const SizedBox(height: 15),
-        stats.when(
-          data: _statsRow,
-          loading: () => _statsRow(null),
-          error: (error, stackTrace) => _statsRow(null),
+        const SizedBox(height: 17),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 7,
+          runSpacing: 5,
+          children: [
+            Text(
+              profile.displayName,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.45,
+                height: 1.12,
+              ),
+            ),
+            if (profile.isVerified)
+              Icon(
+                Icons.verified_rounded,
+                size: 18,
+                color: colors.primary,
+              ),
+            if (profile.isPrivate)
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 16,
+                color: colors.onSurfaceVariant,
+              ),
+          ],
         ),
       ],
     );
@@ -860,68 +851,53 @@ class _ProfileDetailsSection extends StatelessWidget {
         (profile.websiteUrl?.trim().isNotEmpty ?? false);
     final hasRoles = profile.collaborationRoles.isNotEmpty;
     final availabilityLabel = switch (profile.availabilityStatus) {
-      'selective' => 'Selective opportunities',
+      'selective' => 'Open to selected opportunities',
       'unavailable' => 'Not available right now',
-      _ => 'Open to work with teams',
+      _ => 'Open to collaboration',
     };
-    final availabilityColor = profile.availabilityStatus == 'unavailable'
-        ? colors.onSurfaceVariant
-        : colors.primary;
+    final isAvailable = profile.availabilityStatus != 'unavailable';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasBio) ...[
-          Text(
-            'About',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 7),
+        if (hasBio)
           Text(
             profile.bio.trim(),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurface,
-              height: 1.5,
+              height: 1.55,
+              fontSize: 14.5,
             ),
           ),
-        ],
-        if (hasBio && (hasRoles || hasStack || hasLinks))
-          const SizedBox(height: 17),
-        if (hasRoles || profile.availabilityStatus.trim().isNotEmpty) ...[
-          Row(
-            children: [
-              Icon(
-                Icons.handshake_outlined,
-                size: 17,
-                color: availabilityColor,
+        if (hasBio || hasRoles || hasStack || hasLinks)
+          const SizedBox(height: 13),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.handshake_outlined,
+              size: 16,
+              color: isAvailable ? colors.primary : colors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 7),
+            Text(
+              availabilityLabel,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: isAvailable ? colors.primary : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w800,
               ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  availabilityLabel,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: availabilityColor,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (hasRoles) ...[
-            const SizedBox(height: 8),
-            _TechStackRow(items: profile.collaborationRoles),
+            ),
           ],
+        ),
+        if (hasRoles) ...[
+          const SizedBox(height: 9),
+          _TechStackRow(items: profile.collaborationRoles),
         ],
-        if ((hasRoles || profile.availabilityStatus.trim().isNotEmpty) &&
-            (hasStack || hasLinks))
-          const SizedBox(height: 16),
         if (hasStack) ...[
+          const SizedBox(height: 15),
           Text(
-            'Tech stack',
-            style: theme.textTheme.labelLarge?.copyWith(
+            'Building with',
+            style: theme.textTheme.labelMedium?.copyWith(
               color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w800,
             ),
@@ -929,8 +905,8 @@ class _ProfileDetailsSection extends StatelessWidget {
           const SizedBox(height: 8),
           _TechStackRow(items: profile.techStack),
         ],
-        if (hasStack && hasLinks) const SizedBox(height: 14),
-        if (hasLinks)
+        if (hasLinks) ...[
+          const SizedBox(height: 13),
           Wrap(
             spacing: 8,
             runSpacing: 7,
@@ -949,15 +925,34 @@ class _ProfileDetailsSection extends StatelessWidget {
                 ),
             ],
           ),
+        ],
         const SizedBox(height: 17),
-        OutlinedButton.icon(
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_outlined, size: 17),
-          label: const Text('Edit profile'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(148, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: const Text('Edit profile'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 43),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.platformConnectionsPath),
+                icon: const Icon(Icons.link_rounded, size: 17),
+                label: const Text('Connect accounts'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 43),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
