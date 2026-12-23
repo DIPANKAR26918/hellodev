@@ -73,7 +73,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "This provider does not have an active account connector yet." }, 400);
     }
 
-    const callbackUrl = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
+    const callbackUrl = (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() || `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
     const state = randomBase64Url(32);
     const stateHash = await sha256Hex(state);
     const nonce = randomBase64Url(24);
