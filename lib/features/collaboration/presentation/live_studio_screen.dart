@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +31,24 @@ class LiveStudioScreen extends ConsumerStatefulWidget {
 
 class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
   String _selectedTopic = 'All';
+  Timer? _presenceRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _presenceRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) ref.invalidate(developerLiveSessionsProvider);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _presenceRefreshTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -318,13 +338,7 @@ class _LiveRoomCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    final activeParticipants = ref
-        .watch(developerSessionParticipantsProvider(session.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => session.activeParticipants,
-        );
-    final viewers = activeParticipants
+    final viewers = session.activeParticipants
         .where((participant) => participant.role != 'host')
         .toList(growable: false);
     final isHostedByYou =
