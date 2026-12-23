@@ -193,7 +193,10 @@ void main() {
       ],
     });
 
-    expect(session.activeParticipants.map((p) => p.userId), ['host-1', 'viewer-1']);
+    expect(
+      session.activeParticipants.map((p) => p.userId).toList(),
+      ['host-1', 'viewer-1'],
+    );
     expect(session.liveViewerCount, 1);
   });
 
