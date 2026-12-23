@@ -309,19 +309,22 @@ class _SignalPainter extends CustomPainter {
   bool shouldRepaint(covariant _SignalPainter oldDelegate) => oldDelegate.color != color;
 }
 
-class _LiveRoomCard extends StatelessWidget {
+class _LiveRoomCard extends ConsumerWidget {
   const _LiveRoomCard({required this.session});
 
   final DeveloperSession session;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     return Material(
       color: colors.surface,
       child: InkWell(
-        onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
+        onTap: () async {
+          await context.push(AppRoutes.codingSessionPath(session.id));
+          if (context.mounted) ref.invalidate(developerLiveSessionsProvider);
+        },
         child: Container(
           padding: const EdgeInsets.fromLTRB(15, 14, 15, 13),
           decoration: BoxDecoration(
