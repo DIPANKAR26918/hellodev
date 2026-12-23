@@ -301,9 +301,6 @@ class CollaborationRepository {
         .from('developer_sessions')
         .update({
           'status': 'ended',
-          'broadcast_status': 'ended',
-          'broadcast_ended_at': endedAt,
-          'playback_url': null,
           'ended_at': endedAt,
         })
         .eq('id', sessionId)
