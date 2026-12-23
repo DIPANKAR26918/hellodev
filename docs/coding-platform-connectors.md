@@ -1,17 +1,39 @@
 # Coding platform account connections
 
-HelloDev uses a provider-adapter model: every connector has its own authorization method, while the app presents one consistent Connect / Refresh / Disconnect experience. The Flutter app never asks for a profile URL, public handle, password, API secret, or provider access token.
+HelloDev uses one connection lifecycle for every platform:
 
-## Supported connectors
+`Connect → Authorize → Verify → Sync → Connected`
 
-| Provider | Authorization | Identity proof |
+The interface and account storage are shared. Each provider has its own server-side authentication adapter. Flutter receives only an HTTPS authorization URL; it never collects provider passwords, pasted profile URLs, API secrets or OAuth tokens.
+
+## Provider support
+
+| Provider | Status | Authentication / identity proof |
 | --- | --- | --- |
-| Codeforces | OpenID Connect authorization-code flow | The callback validates the signed ID token, issuer, audience and nonce. |
-| Stack Overflow | OAuth 2.0 authorization-code flow with PKCE | The callback exchanges the code, then resolves the authenticated account with the Stack Exchange `/me` method. |
+| Codeforces | Connectable | OpenID Connect authorization-code flow. The callback validates the signed ID token, issuer, audience and nonce. |
+| Stack Overflow | Connectable | OAuth 2.0 authorization-code flow with PKCE. The callback resolves the signed-in account using Stack Exchange `/me`. |
+| CodeChef | Connectable after app credentials are configured | OAuth 2.0 authorization-code flow. The callback exchanges the code, calls the authenticated `/users/me` endpoint and verifies the returned username. |
+| LeetCode | Not supported | No documented public OAuth/API contract is available for this integration. HelloDev will not use private endpoints, cookies or scraping; LeetCode's Terms prohibit crawling and scraping. |
+| GeeksforGeeks | Not supported | No official public account OAuth/API contract could be verified for this integration. Profile URLs and manual handle claims are therefore not accepted as proof. |
+| HackerRank | Not supported for personal competitive-programming profiles | HackerRank's documented OAuth/API is for HackerRank for Work organisation integrations, using company clients and scopes. It is not a personal competitive-programming account-linking API. |
 
-CodeChef, LeetCode, GeeksforGeeks and HackerRank remain visible as upcoming connectors. They are not allowed to fall back to pasted profile URLs or undocumented scraping. Each needs a supported provider authorization/API contract before it can be enabled.
+Unsupported providers remain visible in the same screen with the reason they cannot currently connect. They do not show a fake Connect action. Their adapters can be enabled later without changing the common lifecycle once an official account-identity route is available.
 
-Provider access tokens are used only during the callback and are not stored. HelloDev stores the verified provider handle, canonical profile URL and verification timestamp. Platform statistics are fetched afterward from the provider's public API. The stats endpoint refuses to sync or award platform points unless the account was already verified by the OAuth callback.
+## Server-side token handling
+
+Codeforces and Stack Overflow access tokens are used only to complete their identity checks; stats are fetched through their public APIs.
+
+CodeChef's API requires a bearer token for authenticated profile access. The callback therefore encrypts its access and refresh tokens with AES-256-GCM before storing them in `developer_platform_oauth_credentials`. The database table is not readable or writable by `anon` or `authenticated`; only Edge Functions using the service role can access it. The encryption key exists only as an Edge Function secret. The sync function refreshes an expired CodeChef access token and re-encrypts the rotated credentials. Disconnect removes the encrypted credentials.
+
+The CodeChef token encryption key must be a base64-encoded 32-byte random value. Generate one in PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$tokenKey = [Convert]::ToBase64String($bytes)
+```
+
+Never place this key or provider credentials in Flutter, the repository, a `--dart-define`, or client-visible configuration.
 
 ## Supabase callback
 
@@ -21,17 +43,17 @@ Default callback URL:
 https://uokgzvzlzzcgvlpfogki.supabase.co/functions/v1/coding-platform-oauth-callback
 ```
 
-Configure this exact callback URL in the Codeforces OAuth/OIDC app.
+Register this exact redirect URL in the Codeforces and CodeChef OAuth applications.
 
-Stack Apps requires the redirect URI to be on the application's configured OAuth domain. For Stack Overflow, use a custom domain controlled by HelloDev and route the callback path to the Supabase Edge Function. Configure the same full URL in the app registration and the `CODING_PLATFORM_OAUTH_CALLBACK_URL` Edge Function secret. Do not use a URL that you do not control.
+Stack Apps requires the redirect URI to use the application's configured OAuth domain. For Stack Overflow, use a custom domain controlled by HelloDev and route the callback path to the Supabase Edge Function. Configure the same full URL in Stack Apps and the `CODING_PLATFORM_OAUTH_CALLBACK_URL` Edge Function secret.
 
 ## Provider app credentials
 
-1. In Codeforces API settings, create an OAuth/OpenID Connect application. Add the callback URL above. Store its client ID and client secret in Supabase Edge Function secrets.
-2. In Stack Apps, register HelloDev, enable Authorization Code with PKCE, configure the redirect domain and callback URL, and generate an API key. A client secret is optional with PKCE but may also be stored server-side.
-3. Never put any of these values in Flutter, the GitHub repository, or a `--dart-define`.
+1. In Codeforces API settings, create an OAuth/OpenID Connect application and register the callback URL. Store its client ID and client secret as Supabase Edge Function secrets.
+2. In Stack Apps, register HelloDev, enable Authorization Code with PKCE, configure the redirect domain and callback URL, and create an API key.
+3. In CodeChef's OAuth app settings, create an application and register the callback URL. CodeChef's sample application uses `https://api.codechef.com/oauth/authorize` and `https://api.codechef.com/oauth/token`; the authenticated `GET /users/me` endpoint returns the logged-in profile. HelloDev requests the read-only `public` scope.
 
-Set secrets in PowerShell after the provider applications have been registered:
+Set the secrets in PowerShell after the provider applications have been registered:
 
 ```powershell
 supabase secrets set --project-ref uokgzvzlzzcgvlpfogki `
@@ -40,14 +62,23 @@ supabase secrets set --project-ref uokgzvzlzzcgvlpfogki `
   STACKEXCHANGE_CLIENT_ID="YOUR_STACK_APPS_CLIENT_ID" `
   STACKEXCHANGE_CLIENT_SECRET="YOUR_STACK_APPS_CLIENT_SECRET" `
   STACKEXCHANGE_API_KEY="YOUR_STACK_APPS_API_KEY" `
+  CODECHEF_CLIENT_ID="YOUR_CODECHEF_CLIENT_ID" `
+  CODECHEF_CLIENT_SECRET="YOUR_CODECHEF_CLIENT_SECRET" `
+  CODING_PLATFORM_TOKEN_ENCRYPTION_KEY="$tokenKey" `
   CODING_PLATFORM_OAUTH_CALLBACK_URL="https://YOUR_OWN_DOMAIN/functions/v1/coding-platform-oauth-callback"
 ```
 
-When the callback uses the default Supabase project domain, omit `CODING_PLATFORM_OAUTH_CALLBACK_URL`. For Stack Overflow, the custom callback domain must be the same one registered in Stack Apps.
+When using the default Supabase callback domain, omit `CODING_PLATFORM_OAUTH_CALLBACK_URL`. For Stack Overflow, the custom callback domain must be the one registered in Stack Apps. CodeChef needs the encryption key because its API token is retained encrypted for refresh and later stats sync.
+
+## Stats and scoring
+
+Only provider-verified accounts can sync stats or contribute external-platform points. The stats endpoint looks up the saved verified identity; it never accepts a new profile handle as proof of ownership.
+
+CodeChef's API does not guarantee every metric HelloDev displays on other services. Missing difficulty splits or activity-day counts remain zero rather than being estimated. The visible rating, rank and solved-problem totals are sourced from the authenticated CodeChef profile response.
 
 ## Deployment
 
-Apply the migration and deploy the Edge Functions after the pull request has passed CI:
+After the migration has passed review, apply the database changes and deploy the Edge Functions:
 
 ```powershell
 supabase db push --project-ref uokgzvzlzzcgvlpfogki
@@ -56,8 +87,14 @@ supabase functions deploy coding-platform-oauth-start --project-ref uokgzvzlzzcg
 supabase functions deploy coding-platform-oauth-callback --project-ref uokgzvzlzzcgvlpfogki
 supabase functions deploy coding-platform-oauth-disconnect --project-ref uokgzvzlzzcgvlpfogki
 supabase functions deploy sync-developer-platform-stats --project-ref uokgzvzlzzcgvlpfogki
-supabase functions deploy livekit-room-token --project-ref uokgzvzlzzcgvlpfogki
-supabase functions deploy daily-problem-statement --project-ref uokgzvzlzzcgvlpfogki
 ```
 
-The callback endpoint is public because the provider calls it directly. It accepts only a one-time state created by the authenticated start endpoint, consumes that state atomically, validates the provider response and then saves the linked account with server-side privileges. The start, disconnect and stats endpoints continue to require a valid HelloDev user session.
+The callback endpoint is public because the provider calls it directly. It accepts only a one-time state created by the authenticated start endpoint, consumes that state atomically, validates the provider response and then saves the linked account with server-side privileges. Start, disconnect and stats-sync endpoints require a valid HelloDev user session.
+
+## Provider references
+
+- CodeChef sample OAuth application: https://github.com/codechef-org/codechef-sample-app
+- CodeChef API client documentation for authenticated `/users/me`: https://github.com/termicoder/codechef-client-lib
+- Stack Exchange authentication: https://api.stackexchange.com/docs/authentication
+- LeetCode Terms of Service: https://leetcode.com/terms/
+- HackerRank for Work API: https://www.hackerrank.com/work/apidocs/v4
