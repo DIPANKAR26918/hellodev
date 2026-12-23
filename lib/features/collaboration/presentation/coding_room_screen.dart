@@ -178,14 +178,16 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
           // Keep the call alive during a transient realtime outage.
         },
       );
-      _viewerCount = session.activeParticipants.length;
+      _viewerCount = session.liveViewerCount;
       _participantsSubscription = repository
           .watchSessionParticipants(widget.sessionId)
           .listen(
         (participants) {
           if (!mounted) return;
           setState(() {
-            _viewerCount = participants.length;
+            _viewerCount = participants
+                .where((participant) => participant.role != 'host')
+                .length;
             _activeSession = _activeSession?.copyWith(
               participantCount: participants.length,
               participants: participants,
@@ -301,7 +303,6 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _sessionEnded = true;
       _saveTimer?.cancel();
       _clockTimer?.cancel();
-      _presenceTimer?.cancel();
       _presenceTimer?.cancel();
       ref.invalidate(developerLiveSessionsProvider);
       setState(() {
@@ -613,6 +614,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       _sessionEnded = true;
       _saveTimer?.cancel();
       _clockTimer?.cancel();
+      _presenceTimer?.cancel();
       ref.invalidate(developerLiveSessionsProvider);
       if (mounted) {
         setState(() {
@@ -803,7 +805,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                       size: 16, color: colors.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
-                    '${(_viewerCount - 1).clamp(0, 999999)} watching',
+                    '$_viewerCount watching',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w800,
@@ -885,7 +887,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
                               currentUserId: repository.currentUserId ?? '',
                               hostId: session.hostId,
                               participants: session.activeParticipants,
-                              viewerCount: (_viewerCount - 1).clamp(0, 999999),
+                              viewerCount: _viewerCount,
                               onFetchLikedMessages: () =>
                                   repository.fetchMySessionMessageLikes(widget.sessionId),
                               onSend: _sendMessage,
@@ -1438,8 +1440,8 @@ class _RoomChatState extends State<_RoomChat> {
     final selection = value.selection.isValid
         ? value.selection
         : TextSelection.collapsed(offset: value.text.length);
-    final start = selection.start.clamp(0, value.text.length);
-    final end = selection.end.clamp(start, value.text.length);
+    final start = selection.start.clamp(0, value.text.length).toInt();
+    final end = selection.end.clamp(start, value.text.length).toInt();
     final text = value.text.replaceRange(start, end, emoji);
     widget.controller.value = TextEditingValue(
       text: text,
@@ -1885,11 +1887,9 @@ class _RoomChatState extends State<_RoomChat> {
                       child: currentUser?.avatarUrl == null ||
                               currentUser!.avatarUrl!.isEmpty
                           ? Text(
-                              (currentUser?.displayName ?? 'D')
-                                  .trim()
-                                  .characters
-                                  .first
-                                  .toUpperCase(),
+                              currentUser?.displayName.trim().isNotEmpty == true
+                                  ? currentUser!.displayName.trim().characters.first.toUpperCase()
+                                  : 'D',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.onPrimaryContainer,
                                 fontWeight: FontWeight.w900,
