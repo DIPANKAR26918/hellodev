@@ -37,11 +37,8 @@ class CodingPlatformConnector {
   };
 }
 
-/// Common lifecycle, provider-specific authorization adapters.
-///
-/// Only providers with a documented, user-authorized identity route are
-/// connectable. Unsupported providers have an explicit reason and no fallback
-/// to pasted URLs, password collection, cookies or scraping.
+/// One connection lifecycle, with a provider-specific authorization adapter
+/// for each platform. No URL pasting, password collection, cookies or scraping.
 const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'codeforces',
@@ -84,15 +81,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
     authorization: CodingPlatformAuthorization.unavailable,
     availabilityReason:
         'GeeksforGeeks has no verified public account OAuth/API contract available to HelloDev yet. Manual profile claims are disabled.',
-  ),
-  CodingPlatformConnector(
-    platform: 'hackerrank',
-    name: 'HackerRank',
-    mark: 'HR',
-    description: 'Skills, challenges and certifications',
-    authorization: CodingPlatformAuthorization.unavailable,
-    availabilityReason:
-        'HackerRank OAuth/API access is for Work and Enterprise organisation integrations, not personal competitive-programming profile linking.',
   ),
 ];
 
