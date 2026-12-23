@@ -69,11 +69,13 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json().catch(() => ({}));
     const platform = String(body?.platform ?? "").toLowerCase();
-    if (platform !== "codeforces" && platform !== "stackoverflow") {
+    if (!["codeforces", "stackoverflow", "codechef"].includes(platform)) {
       return json({ error: "This provider does not have an active account connector yet." }, 400);
     }
 
-    const callbackUrl = (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() || `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
+    const callbackUrl =
+      (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() ||
+      `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
     const state = randomBase64Url(32);
     const stateHash = await sha256Hex(state);
     const nonce = randomBase64Url(24);
@@ -113,7 +115,7 @@ Deno.serve(async (request: Request) => {
         state,
         nonce,
       }).toString();
-    } else {
+    } else if (platform === "stackoverflow") {
       const clientId = Deno.env.get("STACKEXCHANGE_CLIENT_ID") ?? "";
       const apiKey = Deno.env.get("STACKEXCHANGE_API_KEY") ?? "";
       if (!clientId || !apiKey) {
@@ -132,6 +134,25 @@ Deno.serve(async (request: Request) => {
         state,
         code_challenge: challenge,
         code_challenge_method: "S256",
+      }).toString();
+    } else {
+      const clientId = Deno.env.get("CODECHEF_CLIENT_ID") ?? "";
+      const clientSecret = Deno.env.get("CODECHEF_CLIENT_SECRET") ?? "";
+      if (!clientId || !clientSecret) {
+        return json({
+          error: "CodeChef Connect is waiting for the HelloDev CodeChef OAuth app credentials.",
+        }, 503);
+      }
+
+      // CodeChef's sample app uses the authorization-code flow at api.codechef.com.
+      // The public scope is read-only and does not request write permissions.
+      authorizationUrl = new URL("https://api.codechef.com/oauth/authorize");
+      authorizationUrl.search = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        redirect_uri: callbackUrl,
+        scope: "public",
+        state,
       }).toString();
     }
 
