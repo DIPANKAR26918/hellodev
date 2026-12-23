@@ -363,6 +363,34 @@ class BuildRepository {
         .toList(growable: false);
   }
 
+  
+  Future<DailyProblemStatement> fetchDailyProblemStatement(String problemId) async {
+    final row = await _client
+        .from('daily_coding_problems')
+        .select('source,source_problem_id,name')
+        .eq('id', problemId)
+        .single();
+    final response = await _client.functions.invoke(
+      'daily-problem-statement',
+      body: {
+        'source': row['source'],
+        'sourceProblemId': row['source_problem_id'],
+        'name': row['name'],
+      },
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not load this problem statement.');
+    }
+    if (response.data is! Map) {
+      throw const FormatException('The problem statement service returned invalid data.');
+    }
+    return DailyProblemStatement.fromMap(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
   Future<String?> fetchDailyProblemDraft(String problemId) async {
     final userId = currentUserId;
     if (userId == null) return null;

@@ -258,31 +258,30 @@ Deno.serve(async (request) => {
         const normalizedHandle = account.platform === "stackoverflow"
           ? stackOverflowUserId(account.handle)!
           : account.handle;
-        // Fetch and validate the public profile before persisting the handle,
-        // so a typo or unavailable profile never leaves a zero-score account.
+        // The only accepted handle is the one saved by the verified OAuth
+        // callback. The client cannot claim an arbitrary public profile and
+        // then ask this function to award platform points for it.
+        const { data: linkedAccount, error: accountLookupError } = await admin
+          .from("developer_platform_accounts")
+          .select("id,platform,handle,profile_url,ownership_verified")
+          .eq("user_id", userId)
+          .eq("platform", account.platform)
+          .maybeSingle();
+        if (accountLookupError) throw accountLookupError;
+        if (!linkedAccount || linkedAccount.ownership_verified !== true) {
+          throw new Error("Connect this platform with its official sign-in before syncing stats.");
+        }
+        if (linkedAccount.handle !== normalizedHandle) {
+          throw new Error("The requested handle does not match your verified connected account. Reconnect the provider.");
+        }
+
         const snapshot = await fetchSnapshot(account.platform, normalizedHandle);
         const profile = profileUrl(account.platform, normalizedHandle);
-        const { data: savedAccount, error: accountError } = await admin
-          .from("developer_platform_accounts")
-          .upsert(
-            {
-              user_id: userId,
-              platform: account.platform,
-              handle: normalizedHandle,
-              profile_url: profile,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id,platform" },
-          )
-          .select("id,platform,handle,profile_url")
-          .single();
-        if (accountError || !savedAccount) throw accountError ?? new Error("Could not save this account.");
-
         const { error: statsError } = await admin
           .from("developer_platform_stats")
           .upsert(
             {
-              account_id: savedAccount.id,
+              account_id: linkedAccount.id,
               user_id: userId,
               platform: account.platform,
               ...snapshot,
@@ -295,7 +294,7 @@ Deno.serve(async (request) => {
 
         return {
           platform: account.platform,
-          handle: savedAccount.handle,
+          handle: linkedAccount.handle,
           profile_url: profile,
           platform_points: snapshot.platform_points,
           accepted_problems: snapshot.accepted_problems,

@@ -16,3 +16,15 @@ verify_jwt = true
 
 [functions.sync-daily-coding-problems]
 verify_jwt = true
+
+[functions.daily-problem-statement]
+verify_jwt = true
+
+[functions.coding-platform-oauth-start]
+verify_jwt = true
+
+[functions.coding-platform-oauth-callback]
+verify_jwt = false
+
+[functions.coding-platform-oauth-disconnect]
+verify_jwt = true

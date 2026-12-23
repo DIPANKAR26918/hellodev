@@ -1,7 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hellodev/features/ranking/domain/coding_platform_connector.dart';
 import 'package:hellodev/features/ranking/domain/developer_platform.dart';
 
 void main() {
+  group('Coding platform connector registry', () {
+    test('uses provider-specific authorization strategies', () {
+      final codeforces = codingPlatformConnectorFor('codeforces');
+      final stackOverflow = codingPlatformConnectorFor('stackoverflow');
+
+      expect(codeforces?.authorization, CodingPlatformAuthorization.openIdConnect);
+      expect(stackOverflow?.authorization, CodingPlatformAuthorization.authorizationCodePkce);
+      expect(codingPlatformConnectorFor('leetcode'), isNull);
+    });
+
+    test('has no duplicate provider identifiers', () {
+      final ids = codingPlatformConnectors.map((connector) => connector.platform).toList();
+      expect(ids.toSet().length, ids.length);
+    });
+  });
+
   group('Developer rank tiers', () {
     test('maps every threshold to the expected rank', () {
       expect(DeveloperRankTier.fromPoints(0), DeveloperRankTier.rookie);

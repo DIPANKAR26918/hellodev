@@ -121,6 +121,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
 
     Room? pendingRoom;
     EventsListener<RoomEvent>? pendingEvents;
+    var participantPresenceCreated = false;
     try {
       final session = await ref.read(
         developerSessionProvider(widget.sessionId).future,
@@ -129,6 +130,7 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         throw StateError('This Live Studio session has already ended.');
       }
       await repository.joinSession(widget.sessionId);
+      participantPresenceCreated = true;
       final credentials = await repository.createLiveRoomCredentials(
         sessionId: widget.sessionId,
       );
@@ -233,6 +235,13 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
       if (failedRoom != null) {
         await failedRoom.disconnect();
         await failedRoom.dispose();
+      }
+      if (participantPresenceCreated) {
+        try {
+          await repository.leaveSession(widget.sessionId);
+        } catch (_) {
+          // A failed token/connection attempt must not leave stale audience presence.
+        }
       }
       if (!mounted) return;
       setState(() {

@@ -72,3 +72,13 @@ final dailyCodingProblemsProvider =
   if (repository == null) return const [];
   return repository.fetchDailyCodingProblems();
 });
+  
+final dailyProblemStatementProvider =
+    FutureProvider.family<DailyProblemStatement, String>((ref, problemId) async {
+  final repository = ref.watch(buildRepositoryProvider);
+  if (repository == null) {
+    throw StateError('Connect to HelloDev to read this problem.');
+  }
+  return repository.fetchDailyProblemStatement(problemId);
+});
+
