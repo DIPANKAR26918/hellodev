@@ -60,7 +60,7 @@ class CollaborationRepository {
           final rows = await _client
               .from('developer_session_participants')
               .select(
-                'user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
+                'user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
               )
               .eq('session_id', sessionId);
           return rows
@@ -69,6 +69,7 @@ class CollaborationRepository {
                   Map<String, dynamic>.from(row),
                 ),
               )
+              .where((participant) => participant.isCurrentlyActive)
               .toList(growable: false);
         });
   }
