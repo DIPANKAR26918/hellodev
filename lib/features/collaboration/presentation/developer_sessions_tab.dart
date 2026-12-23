@@ -328,6 +328,17 @@ class _LiveSessionTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isPair = session.isPairProgramming;
+    final activeParticipants = ref
+        .watch(developerSessionParticipantsProvider(session.id))
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => session.activeParticipants,
+        );
+    final viewerCount = activeParticipants
+        .where((participant) => participant.role != 'host')
+        .length;
+    final isHostedByYou =
+        ref.watch(collaborationRepositoryProvider)?.currentUserId == session.hostId;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -412,13 +423,30 @@ class _LiveSessionTile extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      session.hostDisplayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.hostDisplayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '@${session.hostUsername}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (isHostedByYou) ...[
+                          const SizedBox(height: 4),
+                          _HostedByYouBadge(),
+                        ],
+                      ],
                     ),
                   ),
                   _SessionMetaChip(
@@ -433,13 +461,13 @@ class _LiveSessionTile extends ConsumerWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.people_outline_rounded,
+                    Icons.visibility_outlined,
                     size: 17,
                     color: colors.onSurfaceVariant,
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${session.participantCount} joined',
+                    '$viewerCount watching',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -457,6 +485,38 @@ class _LiveSessionTile extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class _HostedByYouBadge extends StatelessWidget {
+  const _HostedByYouBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_pin_circle_outlined, size: 12, color: colors.primary),
+          const SizedBox(width: 4),
+          Text(
+            'Hosted by you',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
     );
   }
