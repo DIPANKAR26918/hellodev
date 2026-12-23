@@ -294,8 +294,7 @@ class _CodingPlatformConnectionsScreenState
                     ),
                     const SizedBox(height: 11),
                   ],
-                  const SizedBox(height: 8),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 12),
                   Text(
                     'Only provider-verified accounts can contribute to your HelloDev developer score.',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -340,7 +339,7 @@ class _ConnectorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    final connected = account?.ownershipVerified == true;
+    final connected = connector.canConnect && account?.ownershipVerified == true;
 
     return Container(
       padding: const EdgeInsets.all(14),
