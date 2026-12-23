@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../application/developer_platform_providers.dart';
+import '../data/developer_platform_repository.dart';
+import '../domain/coding_platform_connector.dart';
 import '../domain/developer_platform.dart';
 
 class CodingPlatformConnectionsScreen extends ConsumerStatefulWidget {
@@ -13,77 +18,200 @@ class CodingPlatformConnectionsScreen extends ConsumerStatefulWidget {
 }
 
 class _CodingPlatformConnectionsScreenState
-    extends ConsumerState<CodingPlatformConnectionsScreen> {
-  String? _linkingPlatform;
+    extends ConsumerState<CodingPlatformConnectionsScreen>
+    with WidgetsBindingObserver {
+  String? _pendingPlatform;
+  String? _busyPlatform;
+  bool _checkingPending = false;
 
-  Future<void> _linkPublicProfile({
-    required String platform,
-    required String label,
-    required String hint,
-  }) async {
-    final controller = TextEditingController();
-    final handle = await showDialog<String>(
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _pendingPlatform != null &&
+        !_checkingPending) {
+      unawaited(_completePendingConnection());
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<DeveloperPlatformRepository> _repository() async {
+    final repository = ref.read(developerPlatformRepositoryProvider);
+    if (repository == null) {
+      throw StateError('Sign in to HelloDev before connecting an account.');
+    }
+    return repository;
+  }
+
+  Future<void> _connect(CodingPlatformConnector connector) async {
+    if (_busyPlatform != null) return;
+    setState(() {
+      _busyPlatform = connector.platform;
+      _pendingPlatform = connector.platform;
+    });
+
+    try {
+      final repository = await _repository();
+      final authorizationUri =
+          await repository.startOAuthConnection(connector.platform);
+      final opened = await launchUrl(
+        authorizationUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        throw StateError('Could not open ' + connector.name + ' sign-in.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _pendingPlatform = null;
+          _busyPlatform = null;
+        });
+      }
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
+      return;
+    }
+
+    if (mounted) setState(() => _busyPlatform = null);
+    _showMessage(
+      'Complete sign-in with ' + connector.name + ', then return to HelloDev.',
+    );
+  }
+
+  Future<void> _completePendingConnection() async {
+    final platform = _pendingPlatform;
+    if (platform == null || _checkingPending) return;
+    setState(() => _checkingPending = true);
+
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      final repository = await _repository();
+      final accounts = await repository.fetchMyAccounts();
+      DeveloperPlatformAccount? account;
+      for (final item in accounts) {
+        if (item.platform == platform) {
+          account = item;
+          break;
+        }
+      }
+
+      if (account == null || !account.ownershipVerified) {
+        if (mounted) {
+          setState(() => _pendingPlatform = null);
+          _showMessage(
+            'The provider did not finish authorization. Connect again to retry.',
+          );
+        }
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _pendingPlatform = null;
+          _busyPlatform = platform;
+        });
+      }
+
+      String? syncError;
+      try {
+        await repository.syncAccounts({platform: account.handle});
+      } catch (error) {
+        syncError = error.toString().replaceFirst('Bad state: ', '');
+      }
+
+      ref.invalidate(developerPlatformAccountsProvider);
+      ref.invalidate(developerRankSnapshotProvider);
+      if (!mounted) return;
+      _showMessage(
+        syncError == null
+            ? (codingPlatformConnectorFor(platform)?.name ?? 'Account') +
+                ' connected and stats synced.'
+            : 'Account connected. Stats could not sync: ' + syncError,
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _pendingPlatform = null);
+      }
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _checkingPending = false;
+          _busyPlatform = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshAccount(
+    CodingPlatformConnector connector,
+    DeveloperPlatformAccount account,
+  ) async {
+    if (_busyPlatform != null) return;
+    setState(() => _busyPlatform = connector.platform);
+    try {
+      final repository = await _repository();
+      await repository.syncAccounts({connector.platform: account.handle});
+      ref.invalidate(developerPlatformAccountsProvider);
+      ref.invalidate(developerRankSnapshotProvider);
+      _showMessage(connector.name + ' stats refreshed.');
+    } catch (error) {
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busyPlatform = null);
+    }
+  }
+
+  Future<void> _disconnect(CodingPlatformConnector connector) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Link $label profile'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(
-            labelText: hint,
-            border: const OutlineInputBorder(),
-          ),
-          onSubmitted: (value) =>
-              Navigator.of(dialogContext).pop(value.trim()),
+        title: Text('Disconnect ' + connector.name + '?'),
+        content: const Text(
+          'HelloDev will remove this linked account and its synced platform stats. Your account on the provider will not be affected.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Verify public profile'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Disconnect'),
           ),
         ],
       ),
     );
-    final value = handle?.trim() ?? '';
-    controller.dispose();
-    if (value.isEmpty || !mounted) return;
+    if (confirmed != true || !mounted || _busyPlatform != null) return;
 
-    setState(() => _linkingPlatform = platform);
+    setState(() => _busyPlatform = connector.platform);
     try {
-      final repository = ref.read(developerPlatformRepositoryProvider);
-      if (repository == null) {
-        throw StateError('Sign in to HelloDev before linking an account.');
-      }
-      await repository.syncAccounts({platform: value});
+      final repository = await _repository();
+      await repository.disconnectPlatform(connector.platform);
       ref.invalidate(developerPlatformAccountsProvider);
       ref.invalidate(developerRankSnapshotProvider);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '$label public profile linked. Ownership is not verified yet.',
-          ),
-        ),
-      );
+      _showMessage(connector.name + ' disconnected.');
     } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.toString().replaceFirst('Bad state: ', ''),
-          ),
-        ),
-      );
+      _showMessage(error.toString().replaceFirst('Bad state: ', ''));
     } finally {
-      if (mounted) setState(() => _linkingPlatform = null);
+      if (mounted) setState(() => _busyPlatform = null);
     }
   }
 
@@ -97,163 +225,99 @@ class _CodingPlatformConnectionsScreenState
       appBar: AppBar(title: const Text('Coding account connections')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
-            children: [
-              Text(
-                'Connect your developer work',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.45,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Choose a platform to link its public developer profile. HelloDev never asks for your password on another site.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer.withValues(alpha: .55),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.verified_user_outlined, color: colors.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'A public profile link is not proof that you own the account. HelloDev will not grant verified-contribution rewards from an unverified handle.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          height: 1.4,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Do not have an account yet? Create one on the provider’s official site first, then return here to link it. HelloDev cannot create third-party accounts or reuse another site’s password.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Public profile links',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              accounts.when(
-                loading: () => const LinearProgressIndicator(minHeight: 2),
-                error: (error, stackTrace) => Text(
-                  'Could not load linked profiles. Reopen this screen to retry.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.error,
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: accounts.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(strokeWidth: 2.2),
+            ),
+            error: (error, stackTrace) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Could not load connected accounts.',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                data: (items) {
-                  final linked = {
-                    for (final item in items) item.platform: item,
-                  };
-                  return Column(
-                    children: [
-                      _ProviderCard(
-                        label: 'Codeforces',
-                        mark: 'CF',
-                        description:
-                            'Link a public handle and sync rating, contests, and recent accepted submissions.',
-                        method: 'Public API · read-only',
-                        account: linked['codeforces'],
-                        busy: _linkingPlatform == 'codeforces',
-                        onLink: () => _linkPublicProfile(
-                          platform: 'codeforces',
-                          label: 'Codeforces',
-                          hint: 'Codeforces handle',
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      _ProviderCard(
-                        label: 'Stack Overflow',
-                        mark: 'SO',
-                        description:
-                            'Link your public user ID or profile URL to sync reputation, answers, and questions.',
-                        method: 'Stack Exchange API · public profile',
-                        account: linked['stackoverflow'],
-                        busy: _linkingPlatform == 'stackoverflow',
-                        onLink: () => _linkPublicProfile(
-                          platform: 'stackoverflow',
-                          label: 'Stack Overflow',
-                          hint: 'User ID or profile URL',
-                        ),
-                      ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        ref.invalidate(developerPlatformAccountsProvider),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Retry'),
+                  ),
+                ),
+              ],
+            ),
+            data: (items) {
+              final linked = {
+                for (final item in items) item.platform: item,
+              };
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
+                children: [
+                  Text(
+                    'Connect your accounts',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Sign in with each platform. No profile URLs or passwords are collected by HelloDev.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  for (final connector in codingPlatformConnectors) ...[
+                    _ConnectorCard(
+                      connector: connector,
+                      account: linked[connector.platform],
+                      busy: _busyPlatform == connector.platform,
+                      waiting: _pendingPlatform == connector.platform,
+                      checking: _checkingPending &&
+                          _pendingPlatform == connector.platform,
+                      onConnect: () => _connect(connector),
+                      onRefresh: (account) =>
+                          _refreshAccount(connector, account),
+                      onDisconnect: () => _disconnect(connector),
+                      onCheck: _completePendingConnection,
+                    ),
+                    const SizedBox(height: 11),
+                  ],
+                  const SizedBox(height: 8),
+                  Text(
+                    'More platforms',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      _UpcomingConnectorChip(label: 'CodeChef'),
+                      _UpcomingConnectorChip(label: 'LeetCode'),
+                      _UpcomingConnectorChip(label: 'GeeksforGeeks'),
+                      _UpcomingConnectorChip(label: 'HackerRank'),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'Provider setup required',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const _UnavailableProviderCard(
-                label: 'CodeChef',
-                mark: 'CC',
-                detail:
-                    'CodeChef has an OAuth/API route, but HelloDev still needs a registered provider client and secure callback credentials before users can authorize it.',
-              ),
-              const SizedBox(height: 9),
-              const _UnavailableProviderCard(
-                label: 'LeetCode',
-                mark: 'LC',
-                detail:
-                    'There is no documented public user OAuth/API integration available to HelloDev. An undocumented endpoint is not a reliable or compliant account connection.',
-              ),
-              const SizedBox(height: 9),
-              const _UnavailableProviderCard(
-                label: 'GeeksforGeeks',
-                mark: 'GFG',
-                detail:
-                    'No official public account OAuth/API contract is configured. HelloDev will not scrape private account pages or ask for your password.',
-              ),
-              const SizedBox(height: 9),
-              const _UnavailableProviderCard(
-                label: 'HackerRank',
-                mark: 'HR',
-                detail:
-                    'The published HackerRank for Work API is intended for enterprise/work accounts, not a general personal coding-profile connection.',
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Why is this different from a single “Connect” button?',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'Each provider controls its own authorization system. HelloDev can use OAuth only after that provider issues app credentials and permits the requested data scopes. Where only public APIs exist, the app can link public statistics but cannot prove account ownership.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-            ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Only provider-verified accounts can contribute to your HelloDev developer score.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -261,184 +325,198 @@ class _CodingPlatformConnectionsScreenState
   }
 }
 
-class _ProviderCard extends StatelessWidget {
-  const _ProviderCard({
-    required this.label,
-    required this.mark,
-    required this.description,
-    required this.method,
+class _ConnectorCard extends StatelessWidget {
+  const _ConnectorCard({
+    required this.connector,
     required this.account,
     required this.busy,
-    required this.onLink,
+    required this.waiting,
+    required this.checking,
+    required this.onConnect,
+    required this.onRefresh,
+    required this.onDisconnect,
+    required this.onCheck,
   });
 
-  final String label;
-  final String mark;
-  final String description;
-  final String method;
+  final CodingPlatformConnector connector;
   final DeveloperPlatformAccount? account;
   final bool busy;
-  final VoidCallback onLink;
+  final bool waiting;
+  final bool checking;
+  final VoidCallback onConnect;
+  final ValueChanged<DeveloperPlatformAccount> onRefresh;
+  final VoidCallback onDisconnect;
+  final VoidCallback onCheck;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    final linked = account != null;
+    final connected = account?.ownershipVerified == true;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: connected
+              ? colors.primary.withValues(alpha: .35)
+              : colors.outlineVariant,
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _ProviderMark(mark: mark),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  linked ? '@${account!.handle}' : description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  linked
-                      ? '${account!.metricSummary} · ${account!.ownershipVerified ? 'verified' : 'public profile, not verified'}'
-                      : method,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: linked ? colors.primary : colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Text(
+              connector.mark,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: colors.onPrimaryContainer,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          if (busy)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            OutlinedButton(
-              onPressed: onLink,
-              child: Text(linked ? 'Refresh' : 'Link'),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UnavailableProviderCard extends StatelessWidget {
-  const _UnavailableProviderCard({
-    required this.label,
-    required this.mark,
-    required this.detail,
-  });
-
-  final String label;
-  final String mark;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _ProviderMark(mark: mark),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Expanded(
+                    Flexible(
                       child: Text(
-                        label,
+                        connector.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
-                    Text(
-                      'SETUP REQUIRED',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 9,
-                        letterSpacing: .45,
-                        fontWeight: FontWeight.w900,
+                    if (connected) ...[
+                      const SizedBox(width: 7),
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 15,
+                        color: colors.primary,
                       ),
-                    ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  detail,
+                  connected ? '@' + account!.handle : connector.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
-                    height: 1.4,
+                    height: 1.35,
                   ),
                 ),
+                const SizedBox(height: 5),
+                Text(
+                  connected
+                      ? account!.metricSummary
+                      : connector.authorizationLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: connected ? colors.primary : colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (waiting) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    'Return after approving in your browser.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.primary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          if (busy || checking)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else if (connected)
+            PopupMenuButton<String>(
+              tooltip: 'Manage ' + connector.name,
+              onSelected: (value) {
+                if (value == 'refresh') onRefresh(account!);
+                if (value == 'disconnect') onDisconnect();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'refresh',
+                  child: Text('Refresh stats'),
+                ),
+                PopupMenuItem(
+                  value: 'disconnect',
+                  child: Text('Disconnect'),
+                ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OutlinedButton(
+                  onPressed: waiting ? null : onConnect,
+                  child: Text(account == null ? 'Connect' : 'Verify'),
+                ),
+                if (waiting)
+                  TextButton(
+                    onPressed: onCheck,
+                    child: const Text('Check'),
+                  ),
+              ],
+            ),
         ],
       ),
     );
   }
 }
 
-class _ProviderMark extends StatelessWidget {
-  const _ProviderMark({required this.mark});
+class _UpcomingConnectorChip extends StatelessWidget {
+  const _UpcomingConnectorChip({required this.label});
 
-  final String mark;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      width: 42,
-      height: 42,
-      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        mark,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.onPrimaryContainer,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -.2,
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
