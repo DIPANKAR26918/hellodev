@@ -104,7 +104,7 @@ Deno.serve(async (request: Request) => {
     ).remove();
     statementNode.find("br").replaceWith("\n");
     statementNode.find("p, li").each((_, element) => {
-      $(element).append("\n");
+      root(element).append("\n");
     });
 
     const samples: Array<{ input: string; output: string }> = [];
