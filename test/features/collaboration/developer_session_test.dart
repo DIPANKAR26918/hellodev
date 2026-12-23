@@ -160,4 +160,41 @@ void main() {
       throwsFormatException,
     );
   });
+  test('counts only fresh non-host participants as live viewers', () {
+    final now = DateTime.now().toUtc();
+    final session = DeveloperSession.fromMap({
+      'id': 'session-viewers',
+      'host_id': 'host-1',
+      'host': {'username': 'host', 'display_name': 'Host'},
+      'title': 'Live architecture review',
+      'description': '',
+      'session_kind': 'live_coding',
+      'programming_language': 'Dart',
+      'status': 'live',
+      'code_content': '',
+      'code_version': 0,
+      'created_at': now.toIso8601String(),
+      'participants': [
+        {
+          'user_id': 'host-1',
+          'role': 'host',
+          'last_seen_at': now.toIso8601String(),
+        },
+        {
+          'user_id': 'viewer-1',
+          'role': 'participant',
+          'last_seen_at': now.subtract(const Duration(seconds: 20)).toIso8601String(),
+        },
+        {
+          'user_id': 'viewer-2',
+          'role': 'participant',
+          'last_seen_at': now.subtract(const Duration(minutes: 3)).toIso8601String(),
+        },
+      ],
+    });
+
+    expect(session.activeParticipants.map((p) => p.userId), ['host-1', 'viewer-1']);
+    expect(session.liveViewerCount, 1);
+  });
+
 }
