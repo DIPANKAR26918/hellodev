@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hellodev/features/ranking/domain/developer_platform.dart';
 import 'package:hellodev/features/ranking/domain/coding_platform_connector.dart';
+import 'package:hellodev/features/ranking/domain/developer_platform.dart';
 
 void main() {
   group('Coding platform connector registry', () {
