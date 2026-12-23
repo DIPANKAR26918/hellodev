@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +31,24 @@ class LiveStudioScreen extends ConsumerStatefulWidget {
 
 class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
   String _selectedTopic = 'All';
+  Timer? _presenceRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _presenceRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) ref.invalidate(developerLiveSessionsProvider);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _presenceRefreshTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -309,19 +329,27 @@ class _SignalPainter extends CustomPainter {
   bool shouldRepaint(covariant _SignalPainter oldDelegate) => oldDelegate.color != color;
 }
 
-class _LiveRoomCard extends StatelessWidget {
+class _LiveRoomCard extends ConsumerWidget {
   const _LiveRoomCard({required this.session});
 
   final DeveloperSession session;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final viewers = session.activeParticipants
+        .where((participant) => participant.role != 'host')
+        .toList(growable: false);
+    final isHostedByYou =
+        ref.watch(collaborationRepositoryProvider)?.currentUserId == session.hostId;
     return Material(
       color: colors.surface,
       child: InkWell(
-        onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
+        onTap: () async {
+          await context.push(AppRoutes.codingSessionPath(session.id));
+          if (context.mounted) ref.invalidate(developerLiveSessionsProvider);
+        },
         child: Container(
           padding: const EdgeInsets.fromLTRB(15, 14, 15, 13),
           decoration: BoxDecoration(
@@ -385,16 +413,25 @@ class _LiveRoomCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '${session.hostDisplayName}  @${session.hostUsername}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${session.hostDisplayName}  @${session.hostUsername}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (isHostedByYou) ...[
+                          const SizedBox(height: 4),
+                          const _HostedByYouBadge(),
+                        ],
+                      ],
                     ),
                   ),
-                  _ParticipantFaces(participants: session.participants),
+                  _ParticipantFaces(participants: viewers),
                 ],
               ),
               const SizedBox(height: 12),
@@ -412,10 +449,10 @@ class _LiveRoomCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 13),
-                  Icon(Icons.people_alt_outlined, size: 15, color: colors.onSurfaceVariant),
+                  Icon(Icons.visibility_outlined, size: 15, color: colors.onSurfaceVariant),
                   const SizedBox(width: 5),
                   Text(
-                    '${session.participantCount} joined',
+                    '${viewers.length} watching',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -436,6 +473,37 @@ class _LiveRoomCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HostedByYouBadge extends StatelessWidget {
+  const _HostedByYouBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_pin_circle_outlined, size: 12, color: colors.primary),
+          const SizedBox(width: 4),
+          Text(
+            'Hosted by you',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
     );
   }

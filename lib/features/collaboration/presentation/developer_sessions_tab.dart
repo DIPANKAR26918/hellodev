@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,11 +22,36 @@ Future<void> showCreateDeveloperSessionSheet(
   ref.invalidate(developerLiveSessionsProvider);
 }
 
-class DeveloperSessionsTab extends ConsumerWidget {
+class DeveloperSessionsTab extends ConsumerStatefulWidget {
   const DeveloperSessionsTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeveloperSessionsTab> createState() =>
+      _DeveloperSessionsTabState();
+}
+
+class _DeveloperSessionsTabState extends ConsumerState<DeveloperSessionsTab> {
+  Timer? _presenceRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _presenceRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) ref.invalidate(developerLiveSessionsProvider);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _presenceRefreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sessions = ref.watch(developerLiveSessionsProvider);
     final colors = Theme.of(context).colorScheme;
     return RefreshIndicator(
@@ -318,21 +345,27 @@ class _LiveCountBadge extends StatelessWidget {
   }
 }
 
-class _LiveSessionTile extends StatelessWidget {
+class _LiveSessionTile extends ConsumerWidget {
   const _LiveSessionTile({required this.session});
 
   final DeveloperSession session;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isPair = session.isPairProgramming;
+    final viewerCount = session.liveViewerCount;
+    final isHostedByYou =
+        ref.watch(collaborationRepositoryProvider)?.currentUserId == session.hostId;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => context.push(AppRoutes.codingSessionPath(session.id)),
+        onTap: () async {
+          await context.push(AppRoutes.codingSessionPath(session.id));
+          if (context.mounted) ref.invalidate(developerLiveSessionsProvider);
+        },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -409,13 +442,30 @@ class _LiveSessionTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      session.hostDisplayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.hostDisplayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '@${session.hostUsername}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (isHostedByYou) ...[
+                          const SizedBox(height: 4),
+                          const _HostedByYouBadge(),
+                        ],
+                      ],
                     ),
                   ),
                   _SessionMetaChip(
@@ -430,13 +480,13 @@ class _LiveSessionTile extends StatelessWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.people_outline_rounded,
+                    Icons.visibility_outlined,
                     size: 17,
                     color: colors.onSurfaceVariant,
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${session.participantCount} joined',
+                    '$viewerCount watching',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -444,8 +494,12 @@ class _LiveSessionTile extends StatelessWidget {
                   ),
                   const Spacer(),
                   TextButton.icon(
-                    onPressed: () =>
-                        context.push(AppRoutes.codingSessionPath(session.id)),
+                    onPressed: () async {
+                      await context.push(AppRoutes.codingSessionPath(session.id));
+                      if (context.mounted) {
+                        ref.invalidate(developerLiveSessionsProvider);
+                      }
+                    },
                     icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                     label: const Text('Join room'),
                   ),
@@ -454,6 +508,38 @@ class _LiveSessionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class _HostedByYouBadge extends StatelessWidget {
+  const _HostedByYouBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_pin_circle_outlined, size: 12, color: colors.primary),
+          const SizedBox(width: 4),
+          Text(
+            'Hosted by you',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
     );
   }

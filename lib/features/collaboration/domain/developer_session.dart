@@ -81,6 +81,15 @@ class DeveloperSession {
   bool get isPairProgramming => sessionKind == 'pair_programming';
   bool get isLive => status == 'live';
 
+  List<DeveloperSessionParticipant> get activeParticipants =>
+      participants.where((participant) => participant.isCurrentlyActive).toList(
+        growable: false,
+      );
+
+  int get liveViewerCount => activeParticipants
+      .where((participant) => participant.role != 'host')
+      .length;
+
   factory DeveloperSession.fromMap(Map<String, dynamic> row) {
     final hostRaw = row['host'];
     final host = hostRaw is Map
@@ -126,6 +135,7 @@ class DeveloperSessionParticipant {
     required this.username,
     required this.avatarUrl,
     required this.role,
+    this.lastSeenAt,
   });
 
   final String userId;
@@ -133,6 +143,15 @@ class DeveloperSessionParticipant {
   final String username;
   final String? avatarUrl;
   final String role;
+  final DateTime? lastSeenAt;
+
+  bool get isCurrentlyActive {
+    final seenAt = lastSeenAt;
+    if (seenAt == null) return false;
+    final age = DateTime.now().toUtc().difference(seenAt.toUtc());
+    return age >= const Duration(seconds: -30) &&
+        age <= const Duration(seconds: 90);
+  }
 
   factory DeveloperSessionParticipant.fromMap(Map<String, dynamic> row) {
     final rawProfile = row['profile'];
@@ -145,6 +164,7 @@ class DeveloperSessionParticipant {
       username: profile['username'] as String? ?? 'developer',
       avatarUrl: profile['avatar_url'] as String?,
       role: row['role'] as String? ?? 'participant',
+      lastSeenAt: DateTime.tryParse(row['last_seen_at']?.toString() ?? ''),
     );
   }
 }

@@ -14,7 +14,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
+          'participants:developer_session_participants(user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('visibility', 'public')
         .eq('status', 'live')
@@ -28,7 +28,7 @@ class CollaborationRepository {
         .from('developer_sessions')
         .select(
           '*, host:profiles!developer_sessions_host_id_fkey(username,display_name,avatar_url), '
-          'participants:developer_session_participants(user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
+          'participants:developer_session_participants(user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url))',
         )
         .eq('id', sessionId)
         .single();
@@ -60,7 +60,7 @@ class CollaborationRepository {
           final rows = await _client
               .from('developer_session_participants')
               .select(
-                'user_id,role,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
+                'user_id,role,last_seen_at,profile:profiles!developer_session_participants_user_id_fkey(username,display_name,avatar_url)',
               )
               .eq('session_id', sessionId);
           return rows
@@ -69,6 +69,7 @@ class CollaborationRepository {
                   Map<String, dynamic>.from(row),
                 ),
               )
+              .where((participant) => participant.isCurrentlyActive)
               .toList(growable: false);
         });
   }
@@ -125,6 +126,14 @@ class CollaborationRepository {
       },
       onConflict: 'session_id,user_id',
       ignoreDuplicates: true,
+    );
+    await touchSessionPresence(sessionId);
+  }
+
+  Future<void> touchSessionPresence(String sessionId) async {
+    await _client.rpc<void>(
+      'touch_developer_session_presence',
+      params: {'p_session_id': sessionId},
     );
   }
 
@@ -267,12 +276,50 @@ class CollaborationRepository {
   }
 
   Future<void> endSession(String sessionId) async {
-    await _client
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const AuthException('Sign in to end a live session.');
+    }
+
+    final current = await _client
+        .from('developer_sessions')
+        .select('id,status')
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .maybeSingle();
+    if (current == null) {
+      throw StateError('Only the session host can end this live session.');
+    }
+
+    // Stop the independent LiveKit HLS egress as well as the room itself.
+    // The Edge Function is idempotent and marks the broadcast ended even if
+    // the egress process has already stopped.
+    await stopLiveBroadcast(sessionId: sessionId);
+
+    final endedAt = DateTime.now().toUtc().toIso8601String();
+    final updated = await _client
         .from('developer_sessions')
         .update({
           'status': 'ended',
-          'ended_at': DateTime.now().toUtc().toIso8601String(),
+          'ended_at': endedAt,
         })
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .select('id')
+        .maybeSingle();
+
+    if (updated != null) return;
+
+    // A realtime update or a repeated tap may have ended the session first.
+    // Treat that as success, but never report success for a missing/no-op row.
+    final latest = await _client
+        .from('developer_sessions')
+        .select('status')
+        .eq('id', sessionId)
+        .eq('host_id', userId)
+        .maybeSingle();
+    if (latest?['status'] != 'ended') {
+      throw StateError('HelloDev could not confirm that the live session ended.');
+    }
   }
 }
