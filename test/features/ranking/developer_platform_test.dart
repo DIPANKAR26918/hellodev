@@ -26,8 +26,8 @@ void main() {
       expect(stackOverflow?.canConnect, isTrue);
     });
 
-    test('shows unsupported providers without enabling fake connections', () {
-      for (final provider in ['leetcode', 'geeksforgeeks', 'hackerrank']) {
+    test('shows unsupported requested providers without fake connections', () {
+      for (final provider in ['leetcode', 'geeksforgeeks']) {
         final connector = codingPlatformConnectorFor(provider);
         expect(connector, isNotNull);
         expect(connector!.canConnect, isFalse);
@@ -37,6 +37,7 @@ void main() {
           CodingPlatformAuthorization.unavailable,
         );
       }
+      expect(codingPlatformConnectorFor('hackerrank'), isNull);
     });
 
     test('has no duplicate provider identifiers', () {
@@ -44,7 +45,7 @@ void main() {
           .map((connector) => connector.platform)
           .toList();
       expect(ids.toSet().length, ids.length);
-      expect(ids.length, 6);
+      expect(ids.length, 5);
     });
   });
 
