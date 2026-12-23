@@ -56,6 +56,9 @@ grant execute on function public.consume_coding_platform_oauth_state(text)
 -- verified the identity. The old public-handle form is intentionally removed.
 revoke insert, update, delete on public.developer_platform_accounts
   from anon, authenticated;
+revoke insert (user_id, platform, handle, profile_url),
+       update (handle, profile_url, updated_at)
+  on public.developer_platform_accounts from anon, authenticated;
 grant select on public.developer_platform_accounts to authenticated;
 
 commit;
