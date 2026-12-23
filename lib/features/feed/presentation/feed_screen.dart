@@ -390,9 +390,9 @@ class _HomeComposer extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      color: colors.surface,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
       decoration: BoxDecoration(
+        color: colors.surface,
         border: Border(
           bottom: BorderSide(
             color: colors.outlineVariant.withValues(alpha: 0.48),
