@@ -29,7 +29,7 @@ final developerSessionParticipantsProvider =
       }
       return repository.watchParticipants(sessionId).asyncMap((_) async {
         final session = await repository.fetchSession(sessionId);
-        return session.participants;
+        return session.activeParticipants;
       });
     });
 
