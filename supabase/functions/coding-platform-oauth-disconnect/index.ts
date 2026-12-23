@@ -37,13 +37,25 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json().catch(() => ({}));
     const platform = String(body?.platform ?? "").toLowerCase();
-    if (platform !== "codeforces" && platform !== "stackoverflow") {
+    if (platform !== "codeforces" && platform !== "stackoverflow" && platform !== "codechef") {
       return json({ error: "This provider cannot be disconnected here yet." }, 400);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    if (platform === "codechef") {
+      const { error: credentialError } = await admin
+        .from("developer_platform_oauth_credentials")
+        .delete()
+        .eq("user_id", authData.user.id)
+        .eq("platform", platform);
+      if (credentialError) {
+        console.error("Could not delete encrypted CodeChef credentials:", credentialError.message);
+        return json({ error: "Could not securely remove the CodeChef connection. Try again." }, 500);
+      }
+    }
+
     const { error } = await admin
       .from("developer_platform_accounts")
       .delete()
