@@ -1,6 +1,6 @@
 # Coding platform account connections
 
-HelloDev uses one connection lifecycle for every platform:
+HelloDev uses one connection lifecycle for every requested platform:
 
 `Connect → Authorize → Verify → Sync → Connected`
 
@@ -15,9 +15,8 @@ The interface and account storage are shared. Each provider has its own server-s
 | CodeChef | Connectable after app credentials are configured | OAuth 2.0 authorization-code flow. The callback exchanges the code, calls the authenticated `/users/me` endpoint and verifies the returned username. |
 | LeetCode | Not supported | No documented public OAuth/API contract is available for this integration. HelloDev will not use private endpoints, cookies or scraping; LeetCode's Terms prohibit crawling and scraping. |
 | GeeksforGeeks | Not supported | No official public account OAuth/API contract could be verified for this integration. Profile URLs and manual handle claims are therefore not accepted as proof. |
-| HackerRank | Not supported for personal competitive-programming profiles | HackerRank's documented OAuth/API is for HackerRank for Work organisation integrations, using company clients and scopes. It is not a personal competitive-programming account-linking API. |
 
-Unsupported providers remain visible in the same screen with the reason they cannot currently connect. They do not show a fake Connect action. Their adapters can be enabled later without changing the common lifecycle once an official account-identity route is available.
+Unsupported requested providers remain visible in the same screen with the reason they cannot currently connect. They do not show a fake Connect action. Their adapters can be enabled later without changing the common lifecycle once an official account-identity route is available.
 
 ## Server-side token handling
 
@@ -97,4 +96,3 @@ The callback endpoint is public because the provider calls it directly. It accep
 - CodeChef API client documentation for authenticated `/users/me`: https://github.com/termicoder/codechef-client-lib
 - Stack Exchange authentication: https://api.stackexchange.com/docs/authentication
 - LeetCode Terms of Service: https://leetcode.com/terms/
-- HackerRank for Work API: https://www.hackerrank.com/work/apidocs/v4
