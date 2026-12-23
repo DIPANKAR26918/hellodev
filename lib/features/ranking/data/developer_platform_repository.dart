@@ -56,6 +56,52 @@ class DeveloperPlatformRepository {
       throw StateError((response.data as Map)['error'].toString());
     }
   }
+
+  Future<Uri> startOAuthConnection(String platform) async {
+    const allowed = {'codeforces', 'stackoverflow'};
+    if (!allowed.contains(platform)) {
+      throw ArgumentError('This coding platform does not have a connector yet.');
+    }
+
+    final response = await _client.functions.invoke(
+      'coding-platform-oauth-start',
+      body: {'platform': platform},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not start the account connection.');
+    }
+    if (response.data is! Map) {
+      throw const FormatException('The provider did not return an authorization URL.');
+    }
+
+    final rawUrl = (response.data as Map)['authorizationUrl']?.toString() ?? '';
+    final uri = Uri.tryParse(rawUrl);
+    final allowedHost = platform == 'codeforces'
+        ? 'codeforces.com'
+        : 'stackoverflow.com';
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != allowedHost ||
+        !uri.hasQuery) {
+      throw const FormatException('The provider returned an unsafe authorization URL.');
+    }
+    return uri;
+  }
+
+  Future<void> disconnectPlatform(String platform) async {
+    final response = await _client.functions.invoke(
+      'coding-platform-oauth-disconnect',
+      body: {'platform': platform},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map ? data['error']?.toString() : null;
+      throw StateError(message ?? 'Could not disconnect this coding account.');
+    }
+  }
+
   Future<List<DeveloperContributionEvent>> fetchMyContributionEvents() async {
     final rows = await _client
         .from('builder_contribution_events')
