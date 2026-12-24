@@ -48,7 +48,7 @@ class ProblemStatementHtml extends StatelessWidget {
         html.TagExtension(
           tagsToExtend: const {'tex-inline'},
           builder: (extensionContext) => _formula(
-            extensionContext.innerHtml,
+            extensionContext.element?.text ?? extensionContext.innerHtml,
             style: math.MathStyle.text,
             textStyle: extensionContext.styledElement?.style
                 .generateTextStyle(),
@@ -61,7 +61,7 @@ class ProblemStatementHtml extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: _formula(
-                extensionContext.innerHtml,
+                extensionContext.element?.text ?? extensionContext.innerHtml,
                 style: math.MathStyle.display,
                 textStyle: extensionContext.styledElement?.style
                     .generateTextStyle(),
