@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cross_file/cross_file.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
@@ -302,6 +305,8 @@ class MessagingRepository {
         final row = Map<String, dynamic>.from(rawRow);
         final id = row['id'] as String;
         final receipts = receiptsByMessage[id] ?? const [];
+        Uint8List? mediaBytes;
+        String? mediaLocalPath;
 
         if (row['is_encrypted'] == true) {
           if (row['deleted_at'] != null) {
@@ -325,15 +330,55 @@ class MessagingRepository {
                 ciphertext: ciphertext?['ciphertext'] as String?,
               );
               if (payload == null) {
-                row['body'] = 'This encrypted message is not available on this device.';
+                row['body'] =
+                    'This encrypted message is not available on this device.';
                 row['message_type'] = 'text';
               } else {
+                final contentType =
+                    payload['content_type'] as String? ?? 'text';
                 row['body'] = payload['body'] as String? ?? '';
-                row['message_type'] = payload['content_type'] as String? ?? 'text';
+                row['message_type'] = contentType;
+
+                if ((contentType == 'image' || contentType == 'video') &&
+                    row['media_path'] is String) {
+                  final encryptedMedia = await _client.storage
+                      .from(_mediaBucket)
+                      .download(row['media_path'] as String);
+                  final decryptedMedia = await e2eeClient.decryptMediaPayload(
+                    conversationId: conversationId,
+                    payload: payload,
+                    encryptedBytes: encryptedMedia,
+                  );
+
+                  if (contentType == 'image') {
+                    mediaBytes = decryptedMedia;
+                  } else {
+                    final directory = await getTemporaryDirectory();
+                    final mimeType = payload['mime_type'] as String? ?? '';
+                    final extension = switch (mimeType) {
+                      'video/mp4' => 'mp4',
+                      'video/quicktime' => 'mov',
+                      'video/webm' => 'webm',
+                      _ => 'mp4',
+                    };
+                    final localFile = File(
+                      p.join(
+                        directory.path,
+                        'hellodev_e2ee_${id}_${DateTime.now().microsecondsSinceEpoch}.$extension',
+                      ),
+                    );
+                    await localFile.writeAsBytes(decryptedMedia, flush: true);
+                    decryptedMedia.fillRange(0, decryptedMedia.length, 0);
+                    mediaLocalPath = localFile.path;
+                  }
+                }
               }
             } catch (_) {
-              row['body'] = 'Unable to decrypt this message. Verify the contact key and try again.';
+              row['body'] =
+                  'Unable to decrypt this message or attachment. Verify the contact key and try again.';
               row['message_type'] = 'text';
+              mediaBytes = null;
+              mediaLocalPath = null;
             }
           } else {
             row['body'] = 'Encrypted messages require a secure mobile client.';
@@ -342,7 +387,10 @@ class MessagingRepository {
         }
 
         final mediaPath = row['media_path'] as String?;
+        final isEncryptedMedia = row['is_encrypted'] == true &&
+            (row['message_type'] == 'image' || row['message_type'] == 'video');
         final mediaUrl = row['deleted_at'] != null ||
+                isEncryptedMedia ||
                 mediaPath == null ||
                 mediaPath.isEmpty
             ? null
@@ -351,6 +399,8 @@ class MessagingRepository {
         return ChatMessage.fromMap(
           row,
           mediaUrl: mediaUrl,
+          mediaBytes: mediaBytes,
+          mediaLocalPath: mediaLocalPath,
           reactionCounts: reactionsByMessage[id] ?? const <String, int>{},
           myReaction: myReactionByMessage[id],
           deliveredCount: receipts
