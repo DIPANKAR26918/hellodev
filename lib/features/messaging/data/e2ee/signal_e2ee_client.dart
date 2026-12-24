@@ -154,9 +154,9 @@ class SignalE2eeClient {
 
     return SignalE2eeClient._(
       supabase: supabase,
-      userId: userId,
-      store: store,
-      registration: E2eeDeviceRegistration(
+      accountId: userId,
+      secureStore: store,
+      deviceRegistration: E2eeDeviceRegistration(
         deviceId: deviceId,
         protocolDeviceId: protocolDeviceId,
         installationId: store.installationId,
