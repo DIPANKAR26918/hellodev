@@ -8,7 +8,7 @@ void main() {
       initializeEncryption: () async => throw StateError('secure store unavailable'),
       hasCompleteDeviceCoverage: () async => true,
       sendEncrypted: () async {},
-      sendCompatibilityPlaintext: () async => plaintextCalls++,
+      sendCompatibilityPlaintext: () async { plaintextCalls++; },
       canFallbackAfterEncryptedFailure: (_) => false,
     );
 
@@ -22,7 +22,7 @@ void main() {
       initializeEncryption: () async {},
       hasCompleteDeviceCoverage: () async => false,
       sendEncrypted: () async {},
-      sendCompatibilityPlaintext: () async => plaintextCalls++,
+      sendCompatibilityPlaintext: () async { plaintextCalls++; },
       canFallbackAfterEncryptedFailure: (_) => false,
     );
 
@@ -36,8 +36,8 @@ void main() {
     final encrypted = await sendWithE2eeCompatibilityFallback(
       initializeEncryption: () async {},
       hasCompleteDeviceCoverage: () async => true,
-      sendEncrypted: () async => encryptedCalls++,
-      sendCompatibilityPlaintext: () async => plaintextCalls++,
+      sendEncrypted: () async { encryptedCalls++; },
+      sendCompatibilityPlaintext: () async { plaintextCalls++; },
       canFallbackAfterEncryptedFailure: (_) => false,
     );
 
@@ -53,7 +53,7 @@ void main() {
         initializeEncryption: () async {},
         hasCompleteDeviceCoverage: () async => true,
         sendEncrypted: () async => throw StateError('ciphertext write failed'),
-        sendCompatibilityPlaintext: () async => plaintextCalls++,
+        sendCompatibilityPlaintext: () async { plaintextCalls++; },
         canFallbackAfterEncryptedFailure: (_) => false,
       ),
       throwsA(isA<StateError>()),
@@ -67,7 +67,7 @@ void main() {
       initializeEncryption: () async {},
       hasCompleteDeviceCoverage: () async => true,
       sendEncrypted: () async => throw StateError('missing recipient device'),
-      sendCompatibilityPlaintext: () async => plaintextCalls++,
+      sendCompatibilityPlaintext: () async { plaintextCalls++; },
       canFallbackAfterEncryptedFailure: (error) =>
           error.toString().contains('missing recipient device'),
     );
