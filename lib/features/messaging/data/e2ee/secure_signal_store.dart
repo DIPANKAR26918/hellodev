@@ -165,9 +165,6 @@ class SecureSignalStore
       });
     } finally {
       bytes.fillRange(0, bytes.length, 0);
-      if (value is Uint8List) {
-        value.fillRange(0, value.length, 0);
-      }
     }
   }
 
@@ -656,5 +653,9 @@ class SecureSignalStore
   Future<void> storeSenderKey(
     SenderKeyName senderKeyName,
     Uint8List record,
-  ) => _write('sender_key', _senderKeyId(senderKeyName), record);
+  ) => _writeSensitive(
+    'sender_key',
+    _senderKeyId(senderKeyName),
+    Uint8List.fromList(record),
+  );
 }
