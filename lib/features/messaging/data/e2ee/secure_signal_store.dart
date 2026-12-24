@@ -51,14 +51,14 @@ class SecureSignalStore
       throw ArgumentError.value(userId, 'userId', 'Cannot be empty.');
     }
 
-    final databaseKeyName = '$databaseKeyPrefix$userId';
+    final databaseKeyName = '$_databaseKeyPrefix$userId';
     var databasePassword = await _storage.read(key: databaseKeyName);
     if (databasePassword == null || databasePassword.length < 40) {
       databasePassword = _randomHex(32);
       await _storage.write(key: databaseKeyName, value: databasePassword);
     }
 
-    final installationKeyName = '$installationKeyPrefix$userId';
+    final installationKeyName = '$_installationKeyPrefix$userId';
     var installationId = await _storage.read(key: installationKeyName);
     if (installationId == null || installationId.isEmpty) {
       installationId = _randomHex(16);
