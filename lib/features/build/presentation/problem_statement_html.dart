@@ -104,7 +104,7 @@ class ProblemStatementHtml extends StatelessWidget {
         ),
         'sub': html.Style(
           verticalAlign: html.VerticalAlign.sub,
-          fontSize: html.FontSize.smaller,
+          fontSize: html.FontSize(11),
         ),
       },
     );
