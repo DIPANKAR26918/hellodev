@@ -168,21 +168,6 @@ class SecureSignalStore
     }
   }
 
-  /// Takes ownership of a newly serialized secret buffer and wipes it
-  /// immediately after the SQLCipher transaction has persisted its copy.
-  Future<void> _writeSensitive(
-    String storeName,
-    String key,
-    Uint8List value,
-  ) async {
-    final secureBytes = SecureBytes.wrap(value);
-    try {
-      await _write(storeName, key, secureBytes.bytes);
-    } finally {
-      secureBytes.dispose();
-    }
-  }
-
   /// Persists fresh serialized key material, then wipes the caller's
   /// temporary serialization buffer as well as the database-write copy.
   Future<void> _writeSensitive(
