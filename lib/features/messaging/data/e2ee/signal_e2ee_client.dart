@@ -44,14 +44,11 @@ class EncryptedDeviceEnvelope {
 /// state. Supabase receives public pre-keys and per-device ciphertext envelopes.
 class SignalE2eeClient {
   SignalE2eeClient._({
-    required SupabaseClient supabase,
-    required String userId,
-    required SecureSignalStore store,
-    required E2eeDeviceRegistration registration,
-  }) : _supabase = supabase,
-       userId = userId,
-       store = store,
-       registration = registration {
+    required SupabaseClient this._supabase,
+    required this.userId,
+    required this.store,
+    required this.registration,
+  }) {
     localAddress = ProtocolAddress(
       name: userId,
       deviceId: registration.protocolDeviceId,
@@ -176,11 +173,11 @@ class SignalE2eeClient {
     const signedPreKeyRotation = Duration(days: 7);
     const signedPreKeyRetention = Duration(days: 30);
     final now = DateTime.now().toUtc();
-    var signedIds = await store.getAllSignedPreKeyIds();
-    var latestSignedId = signedIds.isEmpty
+    final signedIds = await store.getAllSignedPreKeyIds();
+    final latestSignedId = signedIds.isEmpty
         ? 0
         : signedIds.reduce((a, b) => a > b ? a : b);
-    SignedPreKeyRecord? latestSignedRecord = latestSignedId == 0
+    final latestSignedRecord = latestSignedId == 0
         ? null
         : await store.loadSignedPreKey(latestSignedId);
 
@@ -190,28 +187,32 @@ class SignalE2eeClient {
             latestSignedRecord.timestamp().toInt(),
             isUtc: true,
           );
-    if (latestSignedAt == null ||
-        now.difference(latestSignedAt) >= signedPreKeyRotation) {
+    final shouldRotateSignedPreKey =
+        latestSignedAt == null ||
+        now.difference(latestSignedAt) >= signedPreKeyRotation;
+    final activeSignedPreKeyId = shouldRotateSignedPreKey
+        ? latestSignedId + 1
+        : latestSignedId;
+
+    if (shouldRotateSignedPreKey) {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
       final signature = identity.sign(
         message: publicKey.serialize().toList(),
       );
-      final nextId = latestSignedId + 1;
       final record = SignedPreKeyRecord(
-        id: nextId,
+        id: activeSignedPreKeyId,
         timestamp: BigInt.from(now.millisecondsSinceEpoch),
         publicKey: publicKey,
         privateKey: privateKey,
         signature: signature.toList(),
       );
-      await store.storeSignedPreKey(nextId, record);
-      latestSignedId = nextId;
-      signedIds = await store.getAllSignedPreKeyIds();
+      await store.storeSignedPreKey(activeSignedPreKeyId, record);
     }
 
-    for (final id in signedIds) {
-      if (id == latestSignedId) continue;
+    final retainedSignedIds = await store.getAllSignedPreKeyIds();
+    for (final id in retainedSignedIds) {
+      if (id == activeSignedPreKeyId) continue;
       final record = await store.loadSignedPreKey(id);
       if (record == null) continue;
       final createdAt = DateTime.fromMillisecondsSinceEpoch(
@@ -296,7 +297,7 @@ class SignalE2eeClient {
       name: recipientUserId,
       deviceId: recipientProtocolDeviceId,
     );
-    final addressKey = recipientUserId + ':' + recipientProtocolId.toString();
+    final addressKey = '$recipientUserId:$recipientProtocolDeviceId';
     final lock = _addressLocks.putIfAbsent(addressKey, Lock.new);
 
     return lock.synchronized(() async {
@@ -452,7 +453,7 @@ class SignalE2eeClient {
 
     final lockKey = hasCachedPayload
         ? 'local-cache:$messageId'
-        : senderUserId! + ':' + senderProtocolDeviceId!.toString();
+        : '${senderUserId!}:${senderProtocolDeviceId!}';
     final lock = _addressLocks.putIfAbsent(lockKey, Lock.new);
 
     return lock.synchronized(() async {
@@ -499,7 +500,7 @@ class SignalE2eeClient {
     required int messageType,
     required String ciphertext,
   }) async {
-    final key = senderUserId + ':' + senderProtocolDeviceId.toString();
+    final key = '$senderUserId:$senderProtocolDeviceId';
     final lock = _addressLocks.putIfAbsent(key, Lock.new);
     return lock.synchronized(
       () => _decryptEnvelopeUnlocked(
