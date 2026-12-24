@@ -248,41 +248,41 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
 
-    // The notification prompt is tied to the send action. A denial never
-    // blocks the encrypted message itself.
-    final notificationsGranted =
-        await PushNotificationService.requestPermissionForMessageSend();
-    if (!notificationsGranted && mounted) {
-      final openSettings = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Turn on message notifications'),
-          content: const Text(
-            'HelloDev can still send this message, but notifications are off. '
-            'Open Settings → Apps → HelloDev → Notifications to receive replies '
-            'when you leave the conversation.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Not now'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Open settings'),
-            ),
-          ],
-        ),
-      );
-      if (openSettings == true) {
-        await AppPermissionService.openAppSettings();
-      }
-    }
-    if (!mounted) return;
-
     _stopTyping();
     setState(() => _sending = true);
     try {
+      // The notification prompt is tied to the send action. A denial never
+      // blocks the encrypted message itself.
+      final notificationsGranted =
+          await PushNotificationService.requestPermissionForMessageSend();
+      if (!notificationsGranted && mounted) {
+        final openSettings = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Turn on message notifications'),
+            content: const Text(
+              'HelloDev can still send this message, but notifications are off. '
+              'Open Settings → Apps → HelloDev → Notifications to receive replies '
+              'when you leave the conversation.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Not now'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Open settings'),
+              ),
+            ],
+          ),
+        );
+        if (openSettings == true) {
+          await AppPermissionService.openAppSettings();
+        }
+      }
+      if (!mounted) return;
+
       await repository.sendTextMessage(
         conversationId: widget.conversationId,
         body: body,
