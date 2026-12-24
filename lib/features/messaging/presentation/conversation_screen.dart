@@ -790,6 +790,17 @@ class _MessageBubble extends StatelessWidget {
                             fontSize: 9,
                           ),
                         ),
+                        if (message.isEncrypted) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'End-to-end encrypted',
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: 11,
+                              color: foreground.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
                         if (isOwn && message.recipientCount > 0) ...[
                           const SizedBox(width: 5),
                           Icon(
