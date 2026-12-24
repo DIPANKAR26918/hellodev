@@ -50,6 +50,11 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+# flutter_html 3.0.0 currently calls a private API removed from html >=0.15.7.
+# Keep the last compatible html release until flutter_html ships a fixed version.
+dependency_overrides:
+  html: 0.15.6
+
 flutter:
   uses-material-design: true
   assets:
