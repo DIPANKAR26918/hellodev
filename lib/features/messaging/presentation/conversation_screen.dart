@@ -649,7 +649,7 @@ class _MessageComposer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const IconButton(
+          IconButton(
             tooltip: 'Encrypted photo and video sharing is coming soon',
             onPressed: null,
             icon: const Icon(Icons.lock_outline_rounded),
