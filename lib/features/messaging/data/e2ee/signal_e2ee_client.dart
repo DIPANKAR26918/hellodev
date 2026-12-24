@@ -102,8 +102,7 @@ class SignalE2eeClient {
     await LibSignal.init();
     final store = await SecureSignalStore.open(userId);
     try {
-    await _ensureReceivingPreKeys(store);
-    try {
+      await _ensureReceivingPreKeys(store);
       final deviceRegistration = await _registerDevice(
         supabase: supabase,
         userId: userId,
@@ -182,10 +181,6 @@ class SignalE2eeClient {
       protocolDeviceId: protocolDeviceId,
       installationId: store.installationId,
     );
-  }    } catch (_) {
-      await store.close();
-      rethrow;
-    }
   }
 
   static Future<void> _ensureReceivingPreKeys(SecureSignalStore store) async {
@@ -726,11 +721,13 @@ class SignalE2eeClient {
       ciphertext: Uint8List.fromList(base64Decode(ciphertext)),
     );
     final plaintext = await _newCipher().decrypt(address, encrypted);
-    unawaited(
-      _replenishReceivingPreKeys().catchError((Object _) {
-        // A later app launch or authenticated send retries pre-key publication.
-      }),
-    );
+    if (encrypted.isPreKeyMessage) {
+      unawaited(
+        _replenishReceivingPreKeys().catchError((Object _) {
+          // A later app launch retries pre-key publication if this refresh fails.
+        }),
+      );
+    }
     return plaintext;
   }
 
