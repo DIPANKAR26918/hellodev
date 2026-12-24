@@ -13,6 +13,7 @@ class InboxScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(inboxRealtimeProvider);
     final conversations = ref.watch(conversationsProvider);
     final currentUserId = ref.watch(messagingRepositoryProvider)?.currentUserId;
     final colors = Theme.of(context).colorScheme;
