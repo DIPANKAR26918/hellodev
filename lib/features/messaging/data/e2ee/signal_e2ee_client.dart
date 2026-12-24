@@ -242,20 +242,13 @@ class SignalE2eeClient {
   Future<EncryptedDeviceEnvelope> encryptForDevice({
     required String conversationId,
     required String recipientDeviceId,
+    required String recipientUserId,
+    required int recipientProtocolDeviceId,
     required Uint8List plaintext,
   }) async {
-    final devices = await fetchConversationDevices(conversationId);
-    final recipient = devices.where(
-      (device) => device['device_id'] == recipientDeviceId,
-    );
-    if (recipient.isEmpty) {
-      throw StateError('This device is no longer a member of the conversation.');
-    }
-    final recipientUserId = recipient.first['user_id'] as String;
-    final recipientProtocolId = recipient.first['protocol_device_id'] as int;
     final address = ProtocolAddress(
       name: recipientUserId,
-      deviceId: recipientProtocolId,
+      deviceId: recipientProtocolDeviceId,
     );
     final addressKey = recipientUserId + ':' + recipientProtocolId.toString();
     final lock = _addressLocks.putIfAbsent(addressKey, Lock.new);
@@ -353,6 +346,8 @@ class SignalE2eeClient {
         await encryptForDevice(
           conversationId: conversationId,
           recipientDeviceId: device['device_id'] as String,
+          recipientUserId: device['user_id'] as String,
+          recipientProtocolDeviceId: device['protocol_device_id'] as int,
           plaintext: plaintext,
         ),
       );
