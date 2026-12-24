@@ -1,10 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/messaging/application/messaging_providers.dart';
 import '../router/app_routes.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({
     required this.navigationShell,
     required this.showHomeHeader,
@@ -24,43 +26,48 @@ class AppShell extends StatelessWidget {
   static const _items = <_NavigationItem>[
     _NavigationItem(
       label: 'Home',
-      icon: CupertinoIcons.house,
-      selectedIcon: CupertinoIcons.house_fill,
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
     ),
     _NavigationItem(
       label: 'Build',
       icon: Icons.handyman_outlined,
-      selectedIcon: Icons.handyman,
+      selectedIcon: Icons.handyman_rounded,
     ),
     _NavigationItem(
       label: 'Live',
-      icon: CupertinoIcons.dot_radiowaves_left_right,
-      selectedIcon: CupertinoIcons.dot_radiowaves_left_right,
+      icon: Icons.sensors_outlined,
+      selectedIcon: Icons.sensors_rounded,
     ),
     _NavigationItem(
       label: 'Search',
-      icon: CupertinoIcons.search,
-      selectedIcon: CupertinoIcons.search,
+      icon: Icons.search_outlined,
+      selectedIcon: Icons.search_rounded,
     ),
     _NavigationItem(
       label: 'Reels',
-      icon: CupertinoIcons.play_rectangle,
-      selectedIcon: CupertinoIcons.play_rectangle_fill,
+      icon: Icons.play_circle_outline_rounded,
+      selectedIcon: Icons.play_circle_fill_rounded,
     ),
     _NavigationItem(
       label: 'Inbox',
-      icon: CupertinoIcons.paperplane,
-      selectedIcon: CupertinoIcons.paperplane_fill,
+      icon: Icons.send_outlined,
+      selectedIcon: Icons.send_rounded,
     ),
     _NavigationItem(
       label: 'Profile',
-      icon: CupertinoIcons.person_crop_circle,
-      selectedIcon: CupertinoIcons.person_crop_circle_fill,
+      icon: Icons.account_circle_outlined,
+      selectedIcon: Icons.account_circle_rounded,
     ),
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Device registration is intentionally watched from the authenticated
+    // app shell, not left as an unused provider. This ensures both peers have
+    // Signal keys available before either starts a conversation.
+    ref.watch(signalDeviceRegistrationProvider);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final immersive =
@@ -237,8 +244,8 @@ class AppShell extends StatelessWidget {
       destinations: [
         for (final item in _items)
           NavigationRailDestination(
-            icon: Icon(item.icon),
-            selectedIcon: Icon(item.selectedIcon),
+            icon: _NavigationGlyph(icon: item.icon, selected: false),
+            selectedIcon: _NavigationGlyph(icon: item.selectedIcon, selected: true),
             label: Text(item.label),
           ),
       ],
@@ -300,8 +307,9 @@ class _NavigationGlyph extends StatelessWidget {
             scale: selected ? 1.06 : 1,
             child: Icon(
               icon,
-              size: selected ? 25 : 23,
-              color: selected ? colors.primary : colors.onSurfaceVariant,
+              size: selected ? 25 : 26,
+              weight: selected ? 600 : 650,
+              color: selected ? colors.primary : colors.onSurface,
             ),
           ),
           const SizedBox(height: 4),
