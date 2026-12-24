@@ -25,6 +25,7 @@ final signalDeviceRegistrationProvider = Provider<void>((ref) {
       SignalE2eeClient.open(client).then<void>(
         (_) {},
         onError: (Object error, StackTrace stackTrace) {
+          debugPrint('HelloDev Signal device registration failed: $error');
           // Registration is best-effort at app startup. Messaging retries
           // registration when the inbox or composer is opened.
         },
