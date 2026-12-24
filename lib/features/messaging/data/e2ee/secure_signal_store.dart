@@ -84,6 +84,18 @@ class SecureSignalStore
             PRIMARY KEY (store_name, record_key)
           )
         ''');
+        await db.execute('''
+          CREATE TABLE signal_local_messages (
+            message_id TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            plaintext_payload BLOB NOT NULL,
+            created_at TEXT NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE INDEX signal_local_messages_conversation_idx
+          ON signal_local_messages(conversation_id, created_at DESC)
+        ''');
       },
     );
 
@@ -191,6 +203,73 @@ class SecureSignalStore
     } else {
       _registrationId = int.parse(utf8.decode(storedRegistrationId));
     }
+  }
+
+  /// Saves plaintext only inside the encrypted SQLCipher database. Supabase
+  /// receives ciphertext; this local cache lets the sending device see its own
+  /// message without sending an extra copy of the message to itself.
+  Future<void> saveLocalMessage({
+    required String messageId,
+    required String conversationId,
+    required Uint8List plaintextPayload,
+    required DateTime createdAt,
+  }) async {
+    await _writeLock.synchronized(() async {
+      await _database.transaction((txn) async {
+        await txn.insert(
+          'signal_local_messages',
+          {
+            'message_id': messageId,
+            'conversation_id': conversationId,
+            'plaintext_payload': Uint8List.fromList(plaintextPayload),
+            'created_at': createdAt.toUtc().toIso8601String(),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      });
+    });
+  }
+
+  Future<Map<String, Uint8List>> loadLocalMessages(
+    List<String> messageIds,
+  ) async {
+    if (messageIds.isEmpty) return const {};
+    final rows = await _database.query(
+      'signal_local_messages',
+      columns: ['message_id', 'plaintext_payload'],
+      where: 'message_id IN (${List<String>.filled(messageIds.length, '?').join(',')})',
+      whereArgs: messageIds,
+    );
+    return {
+      for (final row in rows)
+        row['message_id'] as String: Uint8List.fromList(
+          row['plaintext_payload'] as Uint8List,
+        ),
+    };
+  }
+
+  Future<void> deleteLocalMessage(String messageId) async {
+    await _writeLock.synchronized(() async {
+      await _database.transaction((txn) async {
+        await txn.delete(
+          'signal_local_messages',
+          where: 'message_id = ?',
+          whereArgs: [messageId],
+        );
+      });
+    });
+  }
+
+  Future<void> deleteLocalMessagesForConversation(String conversationId) async {
+    await _writeLock.synchronized(() async {
+      await _database.transaction((txn) async {
+        await txn.delete(
+          'signal_local_messages',
+          where: 'conversation_id = ?',
+          whereArgs: [conversationId],
+        );
+      });
+    });
   }
 
   Future<void> close() async {
