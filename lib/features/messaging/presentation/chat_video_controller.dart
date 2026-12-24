@@ -10,3 +10,18 @@ VideoPlayerController createChatVideoController({
 
 Future<void> deleteChatVideoFile(String path) =>
     platform.deleteChatVideoFile(path);
+
+/// Writes an ephemeral decrypted video into the app-private temp directory.
+Future<String> writeDecryptedChatVideoFile({
+  required String messageId,
+  required String extension,
+  required List<int> bytes,
+}) => platform.writeDecryptedChatVideoFile(
+  messageId: messageId,
+  extension: extension,
+  bytes: bytes,
+);
+
+/// Removes decrypted video files left behind by a previous app process.
+Future<void> clearTemporaryDecryptedVideoFiles() =>
+    platform.clearTemporaryDecryptedVideoFiles();
