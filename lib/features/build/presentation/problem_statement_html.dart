@@ -22,7 +22,7 @@ class ProblemStatementHtml extends StatelessWidget {
       tex,
       mathStyle: style,
       textStyle: textStyle,
-      onErrorFallback: (error) => SelectableText(
+      onErrorFallback: (_) => SelectableText(
         tex,
         style: textStyle,
       ),
@@ -32,7 +32,6 @@ class ProblemStatementHtml extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final textStyle = Theme.of(context).textTheme.bodyMedium;
 
     return html.Html(
       data: data,
@@ -90,20 +89,21 @@ class ProblemStatementHtml extends StatelessWidget {
           color: colors.onSurface,
           backgroundColor: colors.surfaceContainerLow,
           padding: const EdgeInsets.all(12),
-          whiteSpace: html.WhiteSpace.PRE,
+          whiteSpace: html.WhiteSpace.pre,
         ),
         'code': html.Style(
           fontFamily: 'monospace',
           fontSize: html.FontSize(13),
           backgroundColor: colors.surfaceContainerLow,
         ),
-        'strong, b': html.Style(fontWeight: FontWeight.w800),
+        'strong': html.Style(fontWeight: FontWeight.w800),
+        'b': html.Style(fontWeight: FontWeight.w800),
         'sup': html.Style(
-          verticalAlign: html.VerticalAlign.SUPER,
-          fontSize: html.FontSize.smaller,
+          verticalAlign: html.VerticalAlign.sup,
+          fontSize: html.FontSize(11),
         ),
         'sub': html.Style(
-          verticalAlign: html.VerticalAlign.SUB,
+          verticalAlign: html.VerticalAlign.sub,
           fontSize: html.FontSize.smaller,
         ),
       },
