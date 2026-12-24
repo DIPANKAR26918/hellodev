@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class ChatParticipant {
   const ChatParticipant({
     required this.userId,
@@ -73,6 +75,8 @@ class ChatMessage {
     this.isEncrypted = false,
     this.mediaPath,
     this.mediaUrl,
+    this.mediaBytes,
+    this.mediaLocalPath,
     this.reactionCounts = const <String, int>{},
     this.myReaction,
     this.deliveredCount = 0,
@@ -93,6 +97,8 @@ class ChatMessage {
   final bool isEncrypted;
   final String? mediaPath;
   final String? mediaUrl;
+  final Uint8List? mediaBytes;
+  final String? mediaLocalPath;
   final Map<String, int> reactionCounts;
   final String? myReaction;
   final int deliveredCount;
@@ -102,6 +108,8 @@ class ChatMessage {
   factory ChatMessage.fromMap(
     Map<String, dynamic> map, {
     String? mediaUrl,
+    Uint8List? mediaBytes,
+    String? mediaLocalPath,
     Map<String, int> reactionCounts = const <String, int>{},
     String? myReaction,
     int deliveredCount = 0,
@@ -129,6 +137,8 @@ class ChatMessage {
       isEncrypted: map['is_encrypted'] == true,
       mediaPath: map['media_path'] as String?,
       mediaUrl: mediaUrl,
+      mediaBytes: mediaBytes,
+      mediaLocalPath: mediaLocalPath,
       reactionCounts: reactionCounts,
       myReaction: myReaction,
       deliveredCount: deliveredCount,
@@ -137,5 +147,7 @@ class ChatMessage {
     );
   }
 
-  bool get hasMedia => mediaPath != null && mediaUrl != null;
+  bool get hasMedia =>
+      mediaPath != null &&
+      (mediaUrl != null || mediaBytes != null || mediaLocalPath != null);
 }
