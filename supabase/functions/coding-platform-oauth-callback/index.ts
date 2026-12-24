@@ -15,7 +15,7 @@ const html = (title: string, message: string, status = 200) => {
   );
 };
 
-const APP_RETURN_URI = "io.hellodev.app:///profile/connections";
+const APP_RETURN_URI = "io.hellodev.app://coding-platform/profile/connections";
 
 function returnToApp(
   status: "success" | "cancelled" | "failed" | "expired",
