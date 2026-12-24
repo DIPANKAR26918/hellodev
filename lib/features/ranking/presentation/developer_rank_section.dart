@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/router/app_routes.dart';
 import '../application/developer_platform_providers.dart';
 import '../domain/developer_platform.dart';
+import 'coding_platform_logo.dart';
 
 class DeveloperRankSection extends ConsumerWidget {
   const DeveloperRankSection({super.key});
@@ -426,12 +427,6 @@ class _PlatformGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final mark = switch (platform) {
-      'leetcode' => 'LC',
-      'codeforces' => 'CF',
-      'stackoverflow' => 'SO',
-      _ => 'DEV',
-    };
     return Container(
       width: 38,
       height: 38,
@@ -440,13 +435,7 @@ class _PlatformGlyph extends StatelessWidget {
         color: colors.surfaceContainerHighest,
         shape: BoxShape.circle,
       ),
-      child: Text(
-        mark,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          fontWeight: FontWeight.w900,
-          letterSpacing: -.3,
-        ),
-      ),
+      child: CodingPlatformLogo(platform: platform, size: 23),
     );
   }
 }
