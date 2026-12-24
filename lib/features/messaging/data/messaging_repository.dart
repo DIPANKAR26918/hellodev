@@ -100,26 +100,20 @@ class MessagingRepository {
         final latest = latestRows.isEmpty
             ? null
             : Map<String, dynamic>.from(latestRows.first);
-        final lastReadAt = DateTime.tryParse(
-          row['last_read_at'] as String? ?? '',
-        );
         final lastMessageAt = DateTime.tryParse(
           latest?['created_at'] as String? ??
               conversation['last_message_at'] as String? ??
               '',
         )?.toLocal();
         final unreadRows = await _client
-            .from('messages')
-            .select('id')
-            .eq('conversation_id', conversationId)
-            .neq('sender_id', userId)
-            .gt(
-              'created_at',
-              (lastReadAt ??
-                      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true))
-                  .toUtc()
-                  .toIso8601String(),
+            .from('message_receipts')
+            .select(
+              'message_id, message:messages!inner(conversation_id, sender_id)',
             )
+            .eq('user_id', userId)
+            .eq('message.conversation_id', conversationId)
+            .neq('message.sender_id', userId)
+            .isFilter('read_at', null)
             .limit(1);
         final hasUnread = unreadRows.isNotEmpty;
 
@@ -185,48 +179,22 @@ class MessagingRepository {
     if (participants.length < 2) {
       throw ArgumentError('Choose at least one other developer.');
     }
+    if (participants.length > 50) {
+      throw ArgumentError('A conversation can have at most 50 members.');
+    }
 
     final isGroup = participants.length > 2;
     if (isGroup && (title == null || title.trim().isEmpty)) {
       throw ArgumentError('Give your group a name.');
     }
 
-    final directKey = isGroup ? null : 'direct:${participants.join(':')}';
-    if (directKey != null) {
-      final existing = await _client
-          .from('conversations')
-          .select('id')
-          .eq('direct_key', directKey)
-          .maybeSingle();
-      if (existing != null) return existing['id'] as String;
-    }
-
-    final row = await _client
-        .from('conversations')
-        .insert({
-          'conversation_type': isGroup ? 'group' : 'direct',
-          'title': isGroup ? title!.trim() : null,
-          'direct_key': directKey,
-          'created_by': userId,
-        })
-        .select('id')
-        .single();
-
-    final conversationId = row['id'] as String;
-    try {
-      await _client.from('conversation_members').insert([
-        for (final participantId in participants)
-          {
-            'conversation_id': conversationId,
-            'user_id': participantId,
-            'member_role': participantId == userId ? 'admin' : 'member',
-          },
-      ]);
-    } catch (_) {
-      await _client.from('conversations').delete().eq('id', conversationId);
-      rethrow;
-    }
-
+    final conversationId = await _client.rpc<String>(
+      'create_conversation',
+      params: {
+        'p_participant_ids': participants,
+        'p_title': isGroup ? title!.trim() : null,
+      },
+    );
     return conversationId;
   }
 
@@ -293,7 +261,9 @@ class MessagingRepository {
         final id = row['id'] as String;
         final receipts = receiptsByMessage[id] ?? const [];
         final mediaPath = row['media_path'] as String?;
-        final mediaUrl = mediaPath == null || mediaPath.isEmpty
+        final mediaUrl = row['deleted_at'] != null ||
+                mediaPath == null ||
+                mediaPath.isEmpty
             ? null
             : await _signedMediaUrl(mediaPath);
 
@@ -364,6 +334,12 @@ class MessagingRepository {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'message_receipts',
+          callback: refreshForVisibleMessage,
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'message_user_deletions',
           callback: refreshForVisibleMessage,
         )
         .subscribe();
@@ -475,28 +451,80 @@ class MessagingRepository {
     }
   }
 
-  Future<void> markConversationRead(
-    String conversationId, {
-    List<String> messageIds = const [],
-  }) async {
-    final userId = _userId;
-    if (userId == null) return;
+  Future<void> markConversationRead(String conversationId) async {
+    if (_userId == null) return;
 
-    final now = DateTime.now().toUtc().toIso8601String();
-    if (messageIds.isNotEmpty) {
-      await _client
-          .from('message_receipts')
-          .update({'delivered_at': now, 'read_at': now})
-          .eq('user_id', userId)
-          .inFilter('message_id', messageIds)
-          .isFilter('read_at', null);
+    // An empty list tells the database to mark every unread receipt in this
+    // conversation, including messages older than the current 200-message page.
+    await _client.rpc<void>(
+      'mark_conversation_read',
+      params: {
+        'p_conversation_id': conversationId,
+        'p_message_ids': const <String>[],
+      },
+    );
+  }
+
+  Future<void> deleteMessageForMe(String messageId) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before deleting messages.');
     }
 
-    await _client
-        .from('conversation_members')
-        .update({'last_read_at': now})
-        .eq('conversation_id', conversationId)
-        .eq('user_id', userId);
+    await _client.from('message_user_deletions').upsert(
+      {
+        'message_id': messageId,
+        'user_id': userId,
+      },
+      onConflict: 'message_id,user_id',
+      ignoreDuplicates: true,
+    );
+  }
+
+  Future<void> deleteMessageForEveryone(String messageId) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before deleting messages.');
+    }
+
+    final message = await _client
+        .from('messages')
+        .select('media_path')
+        .eq('id', messageId)
+        .eq('sender_id', userId)
+        .maybeSingle();
+    final mediaPath = message?['media_path'] as String?;
+
+    final deleted = await _client.rpc<bool>(
+      'delete_message_for_everyone',
+      params: {'p_message_id': messageId},
+    );
+    if (deleted != true) {
+      throw StateError('Only the sender can delete this message for everyone.');
+    }
+
+    if (mediaPath != null && mediaPath.isNotEmpty) {
+      try {
+        await _client.storage.from(_mediaBucket).remove([mediaPath]);
+      } catch (_) {
+        // The database row is already redacted; a storage cleanup retry is safe.
+      }
+    }
+  }
+
+  Future<void> blockUser(String targetUserId) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in before blocking an account.');
+    }
+    if (targetUserId == userId) {
+      throw ArgumentError('You cannot block your own account.');
+    }
+
+    await _client.from('user_blocks').insert({
+      'blocker_id': userId,
+      'blocked_id': targetUserId,
+    });
   }
 
   Future<void> toggleMessageReaction({

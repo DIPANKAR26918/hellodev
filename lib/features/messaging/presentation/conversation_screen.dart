@@ -29,6 +29,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Timer? _typingTimer;
   String? _lastReadMessageId;
+  bool _initialReadAcknowledged = false;
   bool _sending = false;
   bool _pickingAttachment = false;
   bool _typingAnnounced = false;
@@ -65,9 +66,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
     }
 
+    ChatParticipant? directOtherMember;
+    if (conversation?.isGroup == false) {
+      for (final member in conversation!.members) {
+        if (member.userId != userId) {
+          directOtherMember = member;
+          break;
+        }
+      }
+    }
+
     ref.listen(messagesProvider, (previous, next) {
       final items = next.asData?.value;
       if (items == null || userId == null) return;
+
+      final isFirstMessageSnapshot = !_initialReadAcknowledged;
+      if (isFirstMessageSnapshot) {
+        _initialReadAcknowledged = true;
+        // Acknowledge older unread messages too, even when they fall outside
+        // the current 200-message history page.
+        unawaited(_markMessagesRead(repository));
+      }
 
       final incomingIds = items
           .where((message) => message.senderId != userId)
@@ -78,7 +97,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
 
       _lastReadMessageId = incomingIds.last;
-      unawaited(_markMessagesRead(repository, incomingIds));
+      if (!isFirstMessageSnapshot) {
+        unawaited(_markMessagesRead(repository));
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scrollToBottom();
       });
@@ -93,6 +114,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ? () => _openGroupSettings(conversation!, userId)
               : null,
           onMute: _showMuteOptions,
+          onBlock: directOtherMember == null
+              ? null
+              : () => _blockDeveloper(directOtherMember!),
         ),
         Expanded(
           child: messages.when(
@@ -116,6 +140,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     showSender: conversation?.isGroup ?? false,
                     onReact: (reaction) => _react(message.id, reaction),
                     onReport: (reason) => _report(message.id, reason),
+                    onDeleteForMe: () => _deleteForMe(message.id),
+                    onDeleteForEveryone: () =>
+                        _deleteForEveryone(message.id),
                   );
                 },
               );
@@ -166,14 +193,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Future<void> _markMessagesRead(
     MessagingRepository? repository,
-    List<String> messageIds,
   ) async {
     if (repository == null) return;
     try {
-      await repository.markConversationRead(
-        widget.conversationId,
-        messageIds: messageIds,
-      );
+      await repository.markConversationRead(widget.conversationId);
       ref.invalidate(conversationsProvider);
     } catch (_) {
       // A transient receipts failure must not interrupt an open conversation.
@@ -298,6 +321,88 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
   }
 
+  Future<bool> _confirmChatAction({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> _deleteForMe(String messageId) async {
+    final confirmed = await _confirmChatAction(
+      title: 'Delete this message for you?',
+      message: 'It will disappear from this account only.',
+      confirmLabel: 'Delete for me',
+    );
+    if (!confirmed) return;
+
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.deleteMessageForMe(messageId);
+      ref.invalidate(conversationsProvider);
+    } catch (error) {
+      _showMessage(_friendlyChatError(error));
+    }
+  }
+
+  Future<void> _deleteForEveryone(String messageId) async {
+    final confirmed = await _confirmChatAction(
+      title: 'Delete for everyone?',
+      message: 'This removes the message and its attachment for all members.',
+      confirmLabel: 'Delete for everyone',
+    );
+    if (!confirmed) return;
+
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.deleteMessageForEveryone(messageId);
+      ref.invalidate(conversationsProvider);
+    } catch (error) {
+      _showMessage(_friendlyChatError(error));
+    }
+  }
+
+  Future<void> _blockDeveloper(ChatParticipant member) async {
+    final confirmed = await _confirmChatAction(
+      title: 'Block @${member.username}?',
+      message:
+          'They will no longer be able to start or continue a direct chat with you. '
+          'Your existing direct-message history will be hidden while the block is active.',
+      confirmLabel: 'Block developer',
+    );
+    if (!confirmed) return;
+
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.blockUser(member.userId);
+      ref.invalidate(conversationsProvider);
+      if (mounted) context.go(AppRoutes.inbox);
+    } catch (error) {
+      _showMessage(_friendlyChatError(error));
+    }
+  }
+
   Future<void> _showMuteOptions() async {
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -399,6 +504,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   String _friendlyChatError(Object error) {
     final text = error.toString();
+    if (text.contains('unavailable for direct messages') ||
+        text.contains('Conversation is not available')) {
+      return 'This direct conversation is no longer available.';
+    }
     if (text.contains('sending messages too quickly')) {
       return 'You are sending messages too quickly. Please wait a moment.';
     }
@@ -418,12 +527,14 @@ class _ConversationHeader extends StatelessWidget {
     required this.isMuted,
     required this.onGroupSettings,
     required this.onMute,
+    required this.onBlock,
   });
 
   final ChatConversation? conversation;
   final bool isMuted;
   final VoidCallback? onGroupSettings;
   final VoidCallback onMute;
+  final VoidCallback? onBlock;
 
   @override
   Widget build(BuildContext context) {
@@ -482,6 +593,12 @@ class _ConversationHeader extends StatelessWidget {
               tooltip: 'Group settings',
               onPressed: onGroupSettings,
               icon: const Icon(Icons.group_outlined),
+            ),
+          if (onBlock != null)
+            IconButton(
+              tooltip: 'Block developer',
+              onPressed: onBlock,
+              icon: const Icon(Icons.block_outlined),
             ),
           IconButton(
             tooltip: isMuted ? 'Manage notifications' : 'Mute conversation',
@@ -576,6 +693,8 @@ class _MessageBubble extends StatelessWidget {
     required this.showSender,
     required this.onReact,
     required this.onReport,
+    required this.onDeleteForMe,
+    required this.onDeleteForEveryone,
   });
 
   static const _reactions = ['👍', '❤️', '😂', '🔥', '🎉', '👀'];
@@ -585,6 +704,8 @@ class _MessageBubble extends StatelessWidget {
   final bool showSender;
   final ValueChanged<String> onReact;
   final ValueChanged<String> onReport;
+  final VoidCallback onDeleteForMe;
+  final VoidCallback onDeleteForEveryone;
 
   @override
   Widget build(BuildContext context) {
@@ -634,7 +755,7 @@ class _MessageBubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (message.hasMedia) ...[
+                    if (message.hasMedia && !message.isDeleted) ...[
                       _ChatMediaPreview(
                         url: message.mediaUrl!,
                         isVideo: message.messageType == 'video',
@@ -686,7 +807,9 @@ class _MessageBubble extends StatelessWidget {
                           Text(
                             message.readCount > 0
                                 ? 'Seen ${message.readCount}/${message.recipientCount}'
-                                : 'Delivered ${message.deliveredCount}/${message.recipientCount}',
+                                : message.deliveredCount > 0
+                                ? 'Delivered ${message.deliveredCount}/${message.recipientCount}'
+                                : 'Sent',
                             style: TextStyle(
                               color: foreground.withValues(alpha: 0.7),
                               fontSize: 9,
@@ -698,12 +821,11 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!message.isDeleted)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                       for (final entry in message.reactionCounts.entries)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
@@ -751,38 +873,59 @@ class _MessageBubble extends StatelessWidget {
                               ),
                           ],
                         ),
-                      if (!isOwn && !message.isDeleted)
-                        PopupMenuButton<String>(
-                          tooltip: 'Report message',
-                          padding: EdgeInsets.zero,
-                          iconSize: 18,
-                          icon: Icon(
-                            Icons.more_horiz_rounded,
-                            color: colors.onSurfaceVariant,
+                      PopupMenuButton<String>(
+                        tooltip: 'Message options',
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        onSelected: (action) {
+                          if (action == 'delete_for_me') {
+                            onDeleteForMe();
+                            return;
+                          }
+                          if (action == 'delete_for_everyone') {
+                            onDeleteForEveryone();
+                            return;
+                          }
+                          onReport(action);
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'delete_for_me',
+                            child: Text('Delete for me'),
                           ),
-                          onSelected: onReport,
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(
+                          if (isOwn && !message.isDeleted)
+                            const PopupMenuItem(
+                              value: 'delete_for_everyone',
+                              child: Text('Delete for everyone'),
+                            ),
+                          if (!isOwn && !message.isDeleted) ...[
+                            const PopupMenuDivider(),
+                            const PopupMenuItem(
                               value: 'spam',
                               child: Text('Report spam'),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'harassment',
                               child: Text('Report harassment'),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'hate',
                               child: Text('Report hate'),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'other',
                               child: Text('Other issue'),
                             ),
                           ],
-                        ),
-                    ],
-                  ),
+                        ],
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

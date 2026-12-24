@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/supabase_client_provider.dart';
 import '../data/chat_typing_session.dart';
@@ -18,6 +19,73 @@ final conversationsProvider = FutureProvider<List<ChatConversation>>((
   final repository = ref.watch(messagingRepositoryProvider);
   if (repository == null) return const [];
   return repository.fetchConversations();
+});
+
+
+/// Keeps the inbox fresh while it is open. The database still enforces row
+/// visibility; this channel only asks Riverpod to re-fetch the RLS-filtered
+/// inbox after relevant changes.
+final inboxRealtimeProvider = Provider.autoDispose<void>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  final userId = client?.auth.currentUser?.id;
+  if (client == null || userId == null) return;
+
+  Timer? refreshTimer;
+  void scheduleRefresh() {
+    refreshTimer?.cancel();
+    refreshTimer = Timer(const Duration(milliseconds: 220), () {
+      ref.invalidate(conversationsProvider);
+    });
+  }
+
+  final channel = client
+      .channel('inbox-updates-$userId')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'messages',
+        callback: (_) => scheduleRefresh(),
+      )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.update,
+        schema: 'public',
+        table: 'conversations',
+        callback: (_) => scheduleRefresh(),
+      )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'conversation_members',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: userId,
+        ),
+        callback: (_) => scheduleRefresh(),
+      )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'user_blocks',
+        callback: (_) => scheduleRefresh(),
+      )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'message_user_deletions',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: userId,
+        ),
+        callback: (_) => scheduleRefresh(),
+      )
+      .subscribe();
+
+  ref.onDispose(() {
+    refreshTimer?.cancel();
+    unawaited(client.removeChannel(channel));
+  });
 });
 
 final conversationMessagesProvider =
