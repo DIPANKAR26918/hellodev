@@ -809,10 +809,10 @@ class _MessageBubble extends StatelessWidget {
                 ),
               ),
               Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                       for (final entry in message.reactionCounts.entries)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
@@ -869,14 +869,15 @@ class _MessageBubble extends StatelessWidget {
                           color: colors.onSurfaceVariant,
                         ),
                         onSelected: (action) {
-                          switch (action) {
-                            case 'delete_for_me':
-                              onDeleteForMe();
-                            case 'delete_for_everyone':
-                              onDeleteForEveryone();
-                            default:
-                              onReport(action);
+                          if (action == 'delete_for_me') {
+                            onDeleteForMe();
+                            return;
                           }
+                          if (action == 'delete_for_everyone') {
+                            onDeleteForEveryone();
+                            return;
+                          }
+                          onReport(action);
                         },
                         itemBuilder: (context) => [
                           const PopupMenuItem(
@@ -909,9 +910,9 @@ class _MessageBubble extends StatelessWidget {
                           ],
                         ],
                       ),
-                    ],
-                  ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
