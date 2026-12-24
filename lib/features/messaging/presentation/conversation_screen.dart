@@ -7,13 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
-import 'chat_video_controller.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/messaging_providers.dart';
 import '../data/messaging_repository.dart';
 import '../domain/chat_models.dart';
+import 'chat_video_controller.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({required this.conversationId, super.key});
