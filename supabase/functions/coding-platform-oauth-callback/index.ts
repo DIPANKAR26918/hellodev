@@ -142,10 +142,25 @@ async function stackOverflowIdentity(
     body: tokenBody,
     signal: AbortSignal.timeout(15000),
   });
-  const tokenPayload = await tokenResponse.json().catch(() => ({}));
-  const accessToken = String(tokenPayload?.access_token ?? "");
+  const tokenResponseText = await tokenResponse.text();
+  let tokenPayload: Record<string, unknown> = {};
+  try {
+    tokenPayload = JSON.parse(tokenResponseText);
+  } catch {
+    // Stack Exchange documents the /json endpoint as JSON, but tolerate its
+    // documented form-encoded token representation if a proxy or provider
+    // response does not honor the endpoint suffix.
+    tokenPayload = Object.fromEntries(
+      new URLSearchParams(tokenResponseText).entries(),
+    );
+  }
+  const accessToken = String(tokenPayload.access_token ?? "");
   if (!tokenResponse.ok || !accessToken) {
-    console.error("Stack Exchange token exchange was rejected:", tokenPayload?.error ?? tokenResponse.status);
+    console.error("Stack Exchange token exchange was rejected:", {
+      status: tokenResponse.status,
+      contentType: tokenResponse.headers.get("content-type"),
+      error: String(tokenPayload.error ?? tokenPayload.error_description ?? "unknown"),
+    });
     throw new Error("Stack Overflow could not complete the authorization. Try connecting again.");
   }
 
@@ -262,6 +277,7 @@ Deno.serve(async (request: Request) => {
     return returnToApp("failed");
   }
 
+  let callbackPlatform: string | undefined;
   try {
     const stateHash = await sha256Hex(state);
     const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -281,6 +297,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const platform = String(savedState.platform);
+    callbackPlatform = platform;
     if (providerError) {
       return returnToApp("cancelled", platform);
     }
@@ -354,7 +371,10 @@ Deno.serve(async (request: Request) => {
 
     return returnToApp("success", platform);
   } catch (error) {
-    console.error("Coding-platform OAuth callback failed:", error);
-    return returnToApp("failed");
+    console.error("Coding-platform OAuth callback failed:", {
+      platform: callbackPlatform ?? "unknown",
+      message: error instanceof Error ? error.message : "unknown error",
+    });
+    return returnToApp("failed", callbackPlatform);
   }
 });
