@@ -127,6 +127,10 @@ class DailyProblemStatement {
     required this.output,
     required this.samples,
     required this.note,
+    this.statementHtml = '',
+    this.inputHtml = '',
+    this.outputHtml = '',
+    this.noteHtml = '',
   });
 
   final String name;
@@ -137,6 +141,10 @@ class DailyProblemStatement {
   final String output;
   final List<DailyProblemSample> samples;
   final String note;
+  final String statementHtml;
+  final String inputHtml;
+  final String outputHtml;
+  final String noteHtml;
 
   factory DailyProblemStatement.fromMap(Map<String, dynamic> row) {
     final rawSamples = row['samples'];
@@ -156,6 +164,10 @@ class DailyProblemStatement {
               .toList(growable: false)
           : const <DailyProblemSample>[],
       note: row['note']?.toString() ?? '',
+      statementHtml: row['statementHtml']?.toString() ?? '',
+      inputHtml: row['inputHtml']?.toString() ?? '',
+      outputHtml: row['outputHtml']?.toString() ?? '',
+      noteHtml: row['noteHtml']?.toString() ?? '',
     );
   }
 }
