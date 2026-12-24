@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
-import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
 import 'daily_coding_problem_screen.dart';
