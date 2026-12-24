@@ -10,7 +10,15 @@ import '../domain/coding_platform_connector.dart';
 import '../domain/developer_platform.dart';
 
 class CodingPlatformConnectionsScreen extends ConsumerStatefulWidget {
-  const CodingPlatformConnectionsScreen({super.key});
+  const CodingPlatformConnectionsScreen({
+    super.key,
+    this.oauthStatus,
+    this.oauthPlatform,
+  });
+
+  /// Result supplied by the provider's OAuth callback deep link.
+  final String? oauthStatus;
+  final String? oauthPlatform;
 
   @override
   ConsumerState<CodingPlatformConnectionsScreen> createState() =>
@@ -25,9 +33,50 @@ class _CodingPlatformConnectionsScreenState
   bool _checkingPending = false;
 
   @override
+  String? _handledOAuthReturn;
+
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.oauthStatus != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _handleOAuthReturn());
+    }
+  }
+
+  @override
+  void didUpdateWidget(CodingPlatformConnectionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.oauthStatus != oldWidget.oauthStatus ||
+        widget.oauthPlatform != oldWidget.oauthPlatform) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _handleOAuthReturn());
+    }
+  }
+
+  void _handleOAuthReturn() {
+    if (!mounted) return;
+    final status = widget.oauthStatus;
+    if (status == null || status.isEmpty) return;
+    final platform = widget.oauthPlatform;
+    final resultKey = '$status:${platform ?? ''}';
+    if (_handledOAuthReturn == resultKey) return;
+    _handledOAuthReturn = resultKey;
+
+    if (status == 'success' &&
+        platform != null &&
+        codingPlatformConnectorFor(platform)?.canConnect == true) {
+      setState(() => _pendingPlatform = platform);
+      unawaited(_completePendingConnection());
+      return;
+    }
+
+    setState(() => _pendingPlatform = null);
+    if (status == 'cancelled') {
+      _showMessage('Connection cancelled. No account was linked.');
+    } else if (status == 'expired') {
+      _showMessage('This approval link expired. Start the connection again.');
+    } else {
+      _showMessage('Could not complete this connection. Please try again.');
+    }
   }
 
   @override
@@ -97,7 +146,7 @@ class _CodingPlatformConnectionsScreenState
 
     if (mounted) setState(() => _busyPlatform = null);
     _showMessage(
-      'Complete sign-in with ${connector.name}, then return to HelloDev.',
+      'Approve access in your browser. HelloDev will reopen here automatically.',
     );
   }
 
@@ -271,13 +320,50 @@ class _CodingPlatformConnectionsScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Sign in with each platform. No profile URLs or passwords are collected by HelloDev.',
+                    'Connect through the provider’s own approval page. If you are already signed in there, you can approve without logging in again.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                       height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.shield_outlined, color: colors.primary, size: 21),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Secure, read-only access',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'You approve access on the coding platform itself. HelloDev never receives your password and cannot change anything on your account.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   for (final connector in codingPlatformConnectors) ...[
                     _ConnectorCard(
                       connector: connector,
@@ -290,7 +376,6 @@ class _CodingPlatformConnectionsScreenState
                       onRefresh: (account) =>
                           _refreshAccount(connector, account),
                       onDisconnect: () => _disconnect(connector),
-                      onCheck: _completePendingConnection,
                     ),
                     const SizedBox(height: 11),
                   ],
@@ -322,7 +407,6 @@ class _ConnectorCard extends StatelessWidget {
     required this.onConnect,
     required this.onRefresh,
     required this.onDisconnect,
-    required this.onCheck,
   });
 
   final CodingPlatformConnector connector;
@@ -333,7 +417,6 @@ class _ConnectorCard extends StatelessWidget {
   final VoidCallback onConnect;
   final ValueChanged<DeveloperPlatformAccount> onRefresh;
   final VoidCallback onDisconnect;
-  final VoidCallback onCheck;
 
   @override
   Widget build(BuildContext context) {
@@ -435,7 +518,7 @@ class _ConnectorCard extends StatelessWidget {
                 if (waiting) ...[
                   const SizedBox(height: 7),
                   Text(
-                    'Return after approving in your browser.',
+                    'Approve in browser · automatic return enabled',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.primary,
                     ),
@@ -499,11 +582,6 @@ class _ConnectorCard extends StatelessWidget {
                   onPressed: waiting ? null : onConnect,
                   child: Text(account == null ? 'Connect' : 'Verify'),
                 ),
-                if (waiting)
-                  TextButton(
-                    onPressed: onCheck,
-                    child: const Text('Check'),
-                  ),
               ],
             ),
         ],
