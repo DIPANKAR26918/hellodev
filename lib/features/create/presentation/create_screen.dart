@@ -533,7 +533,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         await openAppSettings();
       }
       return false;
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _showMessage('Could not check media permissions. Please try again.');
       }
@@ -624,7 +624,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           });
           break;
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _showMessage('Could not open media picker. Please try again.');
       }
