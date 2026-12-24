@@ -66,14 +66,34 @@ class SignalE2eeClient {
 
   final Map<String, Lock> _addressLocks = {};
 
-  static Future<SignalE2eeClient> open(SupabaseClient supabase) async {
-    await LibSignal.init();
+  static final Map<String, Future<SignalE2eeClient>> _instances = {};
+
+  static Future<SignalE2eeClient> open(SupabaseClient supabase) {
     final currentUser = supabase.auth.currentUser;
     if (currentUser == null) {
       throw const AuthException('Sign in to enable encrypted messaging.');
     }
+    final existing = _instances[currentUser.id];
+    if (existing != null) return existing;
 
-    final store = await SecureSignalStore.open(currentUser.id);
+    late final Future<SignalE2eeClient> pending;
+    pending = _open(supabase, currentUser.id).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      _instances.remove(currentUser.id);
+      Error.throwWithStackTrace(error, stackTrace);
+    });
+    _instances[currentUser.id] = pending;
+    return pending;
+  }
+
+  static Future<SignalE2eeClient> _open(
+    SupabaseClient supabase,
+    String userId,
+  ) async {
+    await LibSignal.init();
+    final store = await SecureSignalStore.open(userId);
     await _ensureReceivingPreKeys(store);
 
     final identity = await store.getIdentityKeyPair();
@@ -128,7 +148,7 @@ class SignalE2eeClient {
 
     return SignalE2eeClient._(
       supabase: supabase,
-      userId: currentUser.id,
+      userId: userId,
       store: store,
       registration: E2eeDeviceRegistration(
         deviceId: deviceId,
@@ -218,16 +238,15 @@ class SignalE2eeClient {
     required String recipientDeviceId,
     required Uint8List plaintext,
   }) async {
-    final bundleResponse = await _supabase.rpc<Map<String, dynamic>>(
-      'claim_messaging_prekey_bundle',
-      params: {
-        'p_conversation_id': conversationId,
-        'p_device_id': recipientDeviceId,
-      },
+    final devices = await fetchConversationDevices(conversationId);
+    final recipient = devices.where(
+      (device) => device['device_id'] == recipientDeviceId,
     );
-
-    final recipientUserId = bundleResponse['user_id'] as String;
-    final recipientProtocolId = bundleResponse['protocol_device_id'] as int;
+    if (recipient.isEmpty) {
+      throw StateError('This device is no longer a member of the conversation.');
+    }
+    final recipientUserId = recipient.first['user_id'] as String;
+    final recipientProtocolId = recipient.first['protocol_device_id'] as int;
     final address = ProtocolAddress(
       name: recipientUserId,
       deviceId: recipientProtocolId,
@@ -236,46 +255,157 @@ class SignalE2eeClient {
     final lock = _addressLocks.putIfAbsent(addressKey, Lock.new);
 
     return lock.synchronized(() async {
-      final preKeyBundle = PreKeyBundle(
-        registrationId: bundleResponse['registration_id'] as int,
-        deviceId: recipientProtocolId,
-        preKeyId: bundleResponse['one_time_pre_key_id'] as int?,
-        preKeyPublic: _decodeOptional(bundleResponse['one_time_pre_key_public']),
-        signedPreKeyId: bundleResponse['signed_pre_key_id'] as int,
-        signedPreKeyPublic: _decodeRequired(
-          bundleResponse['signed_pre_key_public'],
-        ),
-        signedPreKeySignature: _decodeRequired(
-          bundleResponse['signed_pre_key_signature'],
-        ),
-        identityKey: _decodeRequired(bundleResponse['identity_public_key']),
-        kyberPreKeyId: bundleResponse['kyber_pre_key_id'] as int,
-        kyberPreKeyPublic: _decodeRequired(
-          bundleResponse['kyber_pre_key_public'],
-        ),
-        kyberPreKeySignature: _decodeRequired(
-          bundleResponse['kyber_pre_key_signature'],
-        ),
-      );
-
-      final sessionStore = store;
-      if (!await sessionStore.containsSession(address)) {
-        final builder = SessionBuilder(
-          localAddress: localAddress,
-          sessionStore: sessionStore,
-          identityKeyStore: sessionStore,
+      if (!await store.containsSession(address)) {
+        await _establishSession(
+          conversationId: conversationId,
+          recipientDeviceId: recipientDeviceId,
+          recipientAddress: address,
         );
-        await builder.processPreKeyBundle(address, preKeyBundle);
       }
 
-      final cipher = _newCipher();
-      final message = await cipher.encrypt(address, plaintext);
+      final message = await _newCipher().encrypt(address, plaintext);
       return EncryptedDeviceEnvelope(
         recipientDeviceId: recipientDeviceId,
         messageType: message.type.value,
         ciphertext: base64Encode(message.ciphertext),
       );
     });
+  }
+
+  Future<void> _establishSession({
+    required String conversationId,
+    required String recipientDeviceId,
+    required ProtocolAddress recipientAddress,
+  }) async {
+    final bundleResponse = await _supabase.rpc<Map<String, dynamic>>(
+      'claim_messaging_prekey_bundle',
+      params: {
+        'p_conversation_id': conversationId,
+        'p_device_id': recipientDeviceId,
+      },
+    );
+
+    final preKeyBundle = PreKeyBundle(
+      registrationId: bundleResponse['registration_id'] as int,
+      deviceId: recipientAddress.deviceId(),
+      preKeyId: bundleResponse['one_time_pre_key_id'] as int?,
+      preKeyPublic: _decodeOptional(bundleResponse['one_time_pre_key_public']),
+      signedPreKeyId: bundleResponse['signed_pre_key_id'] as int,
+      signedPreKeyPublic: _decodeRequired(
+        bundleResponse['signed_pre_key_public'],
+      ),
+      signedPreKeySignature: _decodeRequired(
+        bundleResponse['signed_pre_key_signature'],
+      ),
+      identityKey: _decodeRequired(bundleResponse['identity_public_key']),
+      kyberPreKeyId: bundleResponse['kyber_pre_key_id'] as int,
+      kyberPreKeyPublic: _decodeRequired(
+        bundleResponse['kyber_pre_key_public'],
+      ),
+      kyberPreKeySignature: _decodeRequired(
+        bundleResponse['kyber_pre_key_signature'],
+      ),
+    );
+
+    final builder = SessionBuilder(
+      localAddress: localAddress,
+      sessionStore: store,
+      identityKeyStore: store,
+    );
+    await builder.processPreKeyBundle(recipientAddress, preKeyBundle);
+  }
+
+  Future<String> sendEncryptedText({
+    required String conversationId,
+    required String text,
+  }) async {
+    final body = text.trim();
+    if (body.isEmpty || body.length > 4000) {
+      throw ArgumentError('Messages must contain 1–4000 characters.');
+    }
+
+    final devices = await fetchConversationDevices(conversationId);
+    if (devices.isEmpty) {
+      throw StateError(
+        'No active encrypted messaging devices are registered in this conversation.',
+      );
+    }
+
+    final plaintext = Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'version': 1,
+          'content_type': 'text',
+          'body': body,
+        }),
+      ),
+    );
+
+    final envelopes = <EncryptedDeviceEnvelope>[];
+    for (final device in devices) {
+      envelopes.add(
+        await encryptForDevice(
+          conversationId: conversationId,
+          recipientDeviceId: device['device_id'] as String,
+          plaintext: plaintext,
+        ),
+      );
+    }
+
+    final messageId = await _supabase.rpc<String>(
+      'create_encrypted_message',
+      params: {
+        'p_conversation_id': conversationId,
+        'p_sender_device_id': registration.deviceId,
+        'p_recipient_envelopes': [
+          for (final envelope in envelopes) envelope.toMap(),
+        ],
+      },
+    );
+
+    // The sender's current device has no server-readable copy of its own
+    // plaintext. Keep it only in the encrypted local SQLCipher database.
+    await store.saveLocalMessage(
+      messageId: messageId,
+      conversationId: conversationId,
+      plaintextPayload: plaintext,
+      createdAt: DateTime.now().toUtc(),
+    );
+    return messageId;
+  }
+
+  Future<Map<String, dynamic>?> decodeMessagePayload({
+    required String messageId,
+    required String conversationId,
+    required String senderUserId,
+    required int senderProtocolDeviceId,
+    required int messageType,
+    required String ciphertext,
+  }) async {
+    final cached = await store.loadLocalMessages([messageId]);
+    final cachedPayload = cached[messageId];
+    final plaintext = cachedPayload ??
+        await decryptEnvelope(
+          senderUserId: senderUserId,
+          senderProtocolDeviceId: senderProtocolDeviceId,
+          messageType: messageType,
+          ciphertext: ciphertext,
+        );
+
+    if (cachedPayload == null) {
+      await store.saveLocalMessage(
+        messageId: messageId,
+        conversationId: conversationId,
+        plaintextPayload: plaintext,
+        createdAt: DateTime.now().toUtc(),
+      );
+    }
+
+    final decoded = jsonDecode(utf8.decode(plaintext));
+    if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
+      throw const FormatException('Unsupported encrypted message payload.');
+    }
+    return decoded;
   }
 
   Future<Uint8List> decryptEnvelope({
@@ -323,5 +453,8 @@ class SignalE2eeClient {
     return Uint8List.fromList(base64Decode(value));
   }
 
-  Future<void> close() => store.close();
+  Future<void> close() async {
+    _instances.remove(userId);
+    await store.close();
+  }
 }
