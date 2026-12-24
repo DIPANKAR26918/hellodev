@@ -149,209 +149,235 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              _ModeSelector(
-                selected: _mode,
-                onChanged: _publishing
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _mode = value;
-                          _media = const [];
-                          _altTexts = const [];
-                          _transcripts = const [];
-                          _captionTracks = const [];
-                          _coverFile = null;
-                          _videoDurationSeconds = null;
-                          _readingVideoDuration = false;
-                          _selectedTopics = const [];
-                        });
-                      },
-              ),
-              const SizedBox(height: 20),
-              _MediaPickerPanel(
-                mode: _mode,
-                media: _media,
-                onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
-                onRemove: _publishing ? null : _removeMedia,
-              ),
-              if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _VideoFormatNotice(
-                  durationSeconds: _videoDurationSeconds,
-                  loading: _readingVideoDuration,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: EdgeInsets.all(_publishing ? 12 : 0),
+                decoration: BoxDecoration(
+                  color: _publishing
+                      ? colors.surfaceContainerLow.withValues(alpha: .72)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                  border: _publishing
+                      ? Border.all(color: colors.outlineVariant)
+                      : null,
                 ),
-              ],
-              if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
-                const SizedBox(height: 16),
-                Text(
-                  'Accessibility',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                for (var index = 0; index < _media.length; index++) ...[
-                  TextField(
-                    key: ValueKey('alt-text-$index'),
-                    maxLength: 500,
-                    onChanged: (value) => _altTexts[index] = value,
-                    decoration: InputDecoration(
-                      labelText: 'Alt text · ${_media[index].name}',
-                      hintText: 'Describe what appears in this media.',
-                      counterText: '',
-                    ),
-                  ),
-                  if (_isVideo(_media[index])) ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      key: ValueKey('transcript-$index'),
-                      minLines: 2,
-                      maxLines: 5,
-                      maxLength: 10000,
-                      onChanged: (value) => _transcripts[index] = value,
-                      decoration: const InputDecoration(
-                        labelText: 'Video transcript (optional)',
-                        hintText:
-                            'Add the spoken words for people who cannot hear the audio.',
-                        counterText: '',
+                child: IgnorePointer(
+                  ignoring: _publishing,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 180),
+                    opacity: _publishing ? .42 : 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                      _ModeSelector(
+                        selected: _mode,
+                        onChanged: _publishing
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _mode = value;
+                                  _media = const [];
+                                  _altTexts = const [];
+                                  _transcripts = const [];
+                                  _captionTracks = const [];
+                                  _coverFile = null;
+                                  _videoDurationSeconds = null;
+                                  _readingVideoDuration = false;
+                                  _selectedTopics = const [];
+                                });
+                              },
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                ],
-              ],
-              if (_mode == _CreateMode.reel) ...[
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _chooseCover,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(
-                    _coverFile == null
-                        ? 'Choose Reel cover image'
-                        : 'Cover: ${_coverFile!.name}',
-                  ),
-                ),
-                if (_coverFile != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _publishing
-                          ? null
-                          : () => setState(() => _coverFile = null),
-                      child: const Text('Remove cover'),
-                    ),
-                  ),
-              ],
-              if (_mode == _CreateMode.reel && _media.length == 1) ...[
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _editReelVideo,
-                  icon: const Icon(Icons.tune_rounded),
-                  label: const Text('Trim video & add subtitles'),
-                ),
-                if (_captionTracks.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      '${_captionTracks.length} timed subtitle cues added',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 20),
+                      _MediaPickerPanel(
+                        mode: _mode,
+                        media: _media,
+                        onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
+                        onRemove: _publishing ? null : _removeMedia,
                       ),
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 18),
-              if (_mode != _CreateMode.story) ...[
-                TextField(
-                  controller: _titleController,
-                  maxLength: 120,
-                  decoration: const InputDecoration(
-                    labelText: 'Title (optional)',
-                    hintText: 'Give your build a clear name',
-                    counterText: '',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Topics',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                topics.when(
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, stack) => Text(
-                    'Topics unavailable.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
-                  data: (items) => Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
-                    children: [
-                      for (final topic in items)
-                        FilterChip(
-                          label: Text(topic.label),
-                          selected: _selectedTopics.contains(topic.slug),
-                          onSelected: _publishing
+                      if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _VideoFormatNotice(
+                          durationSeconds: _videoDurationSeconds,
+                          loading: _readingVideoDuration,
+                        ),
+                      ],
+                      if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'Accessibility',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        for (var index = 0; index < _media.length; index++) ...[
+                          TextField(
+                            key: ValueKey('alt-text-$index'),
+                            maxLength: 500,
+                            onChanged: (value) => _altTexts[index] = value,
+                            decoration: InputDecoration(
+                              labelText: 'Alt text · ${_media[index].name}',
+                              hintText: 'Describe what appears in this media.',
+                              counterText: '',
+                            ),
+                          ),
+                          if (_isVideo(_media[index])) ...[
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: ValueKey('transcript-$index'),
+                              minLines: 2,
+                              maxLines: 5,
+                              maxLength: 10000,
+                              onChanged: (value) => _transcripts[index] = value,
+                              decoration: const InputDecoration(
+                                labelText: 'Video transcript (optional)',
+                                hintText:
+                                    'Add the spoken words for people who cannot hear the audio.',
+                                counterText: '',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                      if (_mode == _CreateMode.reel) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _chooseCover,
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text(
+                            _coverFile == null
+                                ? 'Choose Reel cover image'
+                                : 'Cover: ${_coverFile!.name}',
+                          ),
+                        ),
+                        if (_coverFile != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: _publishing
+                                  ? null
+                                  : () => setState(() => _coverFile = null),
+                              child: const Text('Remove cover'),
+                            ),
+                          ),
+                      ],
+                      if (_mode == _CreateMode.reel && _media.length == 1) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _editReelVideo,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: const Text('Trim video & add subtitles'),
+                        ),
+                        if (_captionTracks.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              '${_captionTracks.length} timed subtitle cues added',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: 18),
+                      if (_mode != _CreateMode.story) ...[
+                        TextField(
+                          controller: _titleController,
+                          maxLength: 120,
+                          decoration: const InputDecoration(
+                            labelText: 'Title (optional)',
+                            hintText: 'Give your build a clear name',
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Topics',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        topics.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (error, stack) => Text(
+                            'Topics unavailable.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.error,
+                            ),
+                          ),
+                          data: (items) => Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: [
+                              for (final topic in items)
+                                FilterChip(
+                                  label: Text(topic.label),
+                                  selected: _selectedTopics.contains(topic.slug),
+                                  onSelected: _publishing
+                                      ? null
+                                      : (selected) {
+                                          setState(() {
+                                            if (selected &&
+                                                _selectedTopics.length < 5) {
+                                              _selectedTopics = [
+                                                ..._selectedTopics,
+                                                topic.slug,
+                                              ];
+                                            } else {
+                                              _selectedTopics = _selectedTopics
+                                                  .where((slug) => slug != topic.slug)
+                                                  .toList(growable: false);
+                                            }
+                                          });
+                                        },
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _visibility,
+                          decoration: const InputDecoration(labelText: 'Audience'),
+                          items: const [
+                            DropdownMenuItem(value: 'public', child: Text('Public')),
+                            DropdownMenuItem(
+                              value: 'followers',
+                              child: Text('Accepted followers'),
+                            ),
+                          ],
+                          onChanged: _publishing
                               ? null
-                              : (selected) {
-                                  setState(() {
-                                    if (selected &&
-                                        _selectedTopics.length < 5) {
-                                      _selectedTopics = [
-                                        ..._selectedTopics,
-                                        topic.slug,
-                                      ];
-                                    } else {
-                                      _selectedTopics = _selectedTopics
-                                          .where((slug) => slug != topic.slug)
-                                          .toList(growable: false);
-                                    }
-                                  });
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _visibility = value);
+                                  }
                                 },
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _visibility,
-                  decoration: const InputDecoration(labelText: 'Audience'),
-                  items: const [
-                    DropdownMenuItem(value: 'public', child: Text('Public')),
-                    DropdownMenuItem(
-                      value: 'followers',
-                      child: Text('Accepted followers'),
+                        const SizedBox(height: 14),
+                      ],
+                      TextField(
+                        controller: _captionController,
+                        minLines: 3,
+                        maxLines: 7,
+                        maxLength: _mode == _CreateMode.story ? 280 : 3000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: _mode == _CreateMode.story
+                              ? 'Add a story caption'
+                              : 'Write a caption or build update',
+                          hintText: switch (_mode) {
+                            _CreateMode.post => 'Share what you built or learned.',
+                            _CreateMode.reel => 'What should people notice?',
+                            _CreateMode.story => 'A quick update.',
+                          },
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      ],
                     ),
-                  ],
-                  onChanged: _publishing
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _visibility = value);
-                          }
-                        },
-                ),
-                const SizedBox(height: 14),
-              ],
-              TextField(
-                controller: _captionController,
-                minLines: 3,
-                maxLines: 7,
-                maxLength: _mode == _CreateMode.story ? 280 : 3000,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: _mode == _CreateMode.story
-                      ? 'Add a story caption'
-                      : 'Write a caption or build update',
-                  hintText: switch (_mode) {
-                    _CreateMode.post => 'Share what you built or learned.',
-                    _CreateMode.reel => 'What should people notice?',
-                    _CreateMode.story => 'A quick update.',
-                  },
-                  alignLabelWithHint: true,
+                  ),
                 ),
               ),
               if (_publishing) ...[
