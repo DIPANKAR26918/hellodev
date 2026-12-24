@@ -4,8 +4,8 @@ import 'package:cross_file/cross_file.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
-import 'e2ee/signal_e2ee_client.dart';
 import 'chat_typing_session.dart';
+import 'e2ee/signal_e2ee_client.dart';
 
 class MessagingRepository {
   MessagingRepository(this._client);
