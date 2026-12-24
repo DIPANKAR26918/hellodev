@@ -27,7 +27,12 @@ class SecureSignalStore
     required Database database,
   }) : _database = database;
 
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+    ),
+  );
   static const _databaseVersion = 1;
   static const _databasePrefix = 'hellodev_signal_';
   static const _databaseKeyPrefix = 'hellodev_signal_db_key_';
