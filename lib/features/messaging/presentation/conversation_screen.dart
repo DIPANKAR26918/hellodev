@@ -468,6 +468,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   String _friendlyChatError(Object error) {
     final text = error.toString();
+    if (text.contains('End-to-end encrypted sending is currently supported')) {
+      return 'Open HelloDev on Android or iOS to send encrypted messages. Web sending stays disabled until secure browser storage is ready.';
+    }
+    if (text.contains('identity key') && text.contains('changed')) {
+      return 'This developer’s security key changed. Verify their identity before sending messages.';
+    }
     if (text.contains('unavailable for direct messages') ||
         text.contains('Conversation is not available')) {
       return 'This direct conversation is no longer available.';
