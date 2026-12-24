@@ -451,17 +451,16 @@ class MessagingRepository {
     }
   }
 
-  Future<void> markConversationRead(
-    String conversationId, {
-    List<String> messageIds = const [],
-  }) async {
+  Future<void> markConversationRead(String conversationId) async {
     if (_userId == null) return;
 
+    // An empty list tells the database to mark every unread receipt in this
+    // conversation, including messages older than the current 200-message page.
     await _client.rpc<void>(
       'mark_conversation_read',
       params: {
         'p_conversation_id': conversationId,
-        'p_message_ids': messageIds,
+        'p_message_ids': const <String>[],
       },
     );
   }
