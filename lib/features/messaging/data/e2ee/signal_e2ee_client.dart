@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:libsignal/libsignal.dart';
@@ -163,7 +162,7 @@ class SignalE2eeClient {
     const minimumKyberPreKeys = 20;
 
     final identity = await store.getIdentityKeyPair();
-    var signedIds = await store.getAllSignedPreKeyIds();
+    final signedIds = await store.getAllSignedPreKeyIds();
     if (signedIds.isEmpty) {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
@@ -178,7 +177,6 @@ class SignalE2eeClient {
         signature: signature.toList(),
       );
       await store.storeSignedPreKey(1, record);
-      signedIds = [1];
     }
 
     var preKeyIds = await store.getAllPreKeyIds();
