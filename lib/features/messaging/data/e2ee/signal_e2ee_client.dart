@@ -99,6 +99,7 @@ class SignalE2eeClient {
     }
     await LibSignal.init();
     final store = await SecureSignalStore.open(userId);
+    try {
     await _ensureReceivingPreKeys(store);
 
     final identity = await store.getIdentityKeyPair();
@@ -161,6 +162,10 @@ class SignalE2eeClient {
         installationId: store.installationId,
       ),
     );
+    } catch (_) {
+      await store.close();
+      rethrow;
+    }
   }
 
   static Future<void> _ensureReceivingPreKeys(SecureSignalStore store) async {
