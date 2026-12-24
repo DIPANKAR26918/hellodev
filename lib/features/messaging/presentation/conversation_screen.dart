@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
@@ -25,13 +24,11 @@ class ConversationScreen extends ConsumerStatefulWidget {
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  final _picker = ImagePicker();
 
   Timer? _typingTimer;
   String? _lastReadMessageId;
   bool _initialReadAcknowledged = false;
   bool _sending = false;
-  bool _pickingAttachment = false;
   bool _typingAnnounced = false;
   final Set<String> _reactingMessageIds = <String>{};
 
@@ -185,7 +182,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           sending: _sending,
           onChanged: _handleTyping,
           onSend: _send,
-          onAttach: _sendAttachment,
         ),
       ],
     );
@@ -250,39 +246,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         body: body,
       );
       _controller.clear();
-      ref.invalidate(conversationsProvider);
-    } catch (error) {
-      _showMessage(_friendlyChatError(error));
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  Future<void> _sendAttachment() async {
-    if (_sending || _pickingAttachment) return;
-
-    XFile? file;
-    setState(() => _pickingAttachment = true);
-    try {
-      file = await _picker.pickMedia(imageQuality: 88);
-    } catch (_) {
-      _showMessage('Could not open the media picker. Try again.');
-      return;
-    } finally {
-      if (mounted) setState(() => _pickingAttachment = false);
-    }
-    if (file == null || !mounted) return;
-
-    final repository = ref.read(messagingRepositoryProvider);
-    if (repository == null) return;
-
-    _stopTyping();
-    setState(() => _sending = true);
-    try {
-      await repository.sendMediaMessage(
-        conversationId: widget.conversationId,
-        file: file,
-      );
       ref.invalidate(conversationsProvider);
     } catch (error) {
       _showMessage(_friendlyChatError(error));
@@ -621,14 +584,12 @@ class _MessageComposer extends StatelessWidget {
     required this.sending,
     required this.onChanged,
     required this.onSend,
-    required this.onAttach,
   });
 
   final TextEditingController controller;
   final bool sending;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
-  final VoidCallback onAttach;
 
   @override
   Widget build(BuildContext context) {
@@ -648,9 +609,9 @@ class _MessageComposer extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           IconButton(
-            tooltip: 'Attach image or video',
-            onPressed: sending ? null : onAttach,
-            icon: const Icon(Icons.attach_file_rounded),
+            tooltip: 'Encrypted photo and video sharing is coming soon',
+            onPressed: null,
+            icon: const Icon(Icons.lock_outline_rounded),
           ),
           Expanded(
             child: TextField(
