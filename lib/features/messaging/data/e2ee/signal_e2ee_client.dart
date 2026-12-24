@@ -598,8 +598,11 @@ class SignalE2eeClient {
     int? messageType,
     String? ciphertext,
   }) async {
-    final hasCachedPayload =
-        (await store.loadLocalMessages([messageId]))[messageId] != null;
+    final initialCache = await store.loadLocalMessages([messageId]);
+    final initialPayload = initialCache[messageId];
+    final hasCachedPayload = initialPayload != null;
+    initialPayload?.fillRange(0, initialPayload.length, 0);
+
     if (!hasCachedPayload &&
         (senderUserId == null ||
             senderProtocolDeviceId == null ||
@@ -633,21 +636,24 @@ class SignalE2eeClient {
             messageType: messageType!,
             ciphertext: ciphertext!,
           );
+      try {
+        if (cachedPayload == null) {
+          await store.saveLocalMessage(
+            messageId: messageId,
+            conversationId: conversationId,
+            plaintextPayload: plaintext,
+            createdAt: DateTime.now().toUtc(),
+          );
+        }
 
-      if (cachedPayload == null) {
-        await store.saveLocalMessage(
-          messageId: messageId,
-          conversationId: conversationId,
-          plaintextPayload: plaintext,
-          createdAt: DateTime.now().toUtc(),
-        );
+        final decoded = jsonDecode(utf8.decode(plaintext));
+        if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
+          throw const FormatException('Unsupported encrypted message payload.');
+        }
+        return decoded;
+      } finally {
+        plaintext.fillRange(0, plaintext.length, 0);
       }
-
-      final decoded = jsonDecode(utf8.decode(plaintext));
-      if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
-        throw const FormatException('Unsupported encrypted message payload.');
-      }
-      return decoded;
     });
   }
 
