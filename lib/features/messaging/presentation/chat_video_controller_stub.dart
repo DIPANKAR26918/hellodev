@@ -11,3 +11,12 @@ VideoPlayerController createChatVideoController({
 }
 
 Future<void> deleteChatVideoFile(String path) async {}
+
+Future<String> writeDecryptedChatVideoFile({
+  required String messageId,
+  required String extension,
+  required List<int> bytes,
+}) async =>
+    throw UnsupportedError('Local decrypted video playback is not available.');
+
+Future<void> clearTemporaryDecryptedVideoFiles() async {}
