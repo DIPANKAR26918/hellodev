@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
 import 'e2ee/signal_e2ee_client.dart';
-import 'e2ee/secure_signal_store.dart';
 import 'chat_typing_session.dart';
 
 class MessagingRepository {
