@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:libsignal/libsignal.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:synchronized/synchronized.dart';
 
@@ -384,13 +386,6 @@ class SignalE2eeClient {
       throw ArgumentError('Messages must contain 1–4000 characters.');
     }
 
-    final devices = await fetchConversationDevices(conversationId);
-    if (devices.isEmpty) {
-      throw StateError(
-        'No active encrypted messaging devices are registered in this conversation.',
-      );
-    }
-
     final plaintext = Uint8List.fromList(
       utf8.encode(
         jsonEncode({
@@ -400,6 +395,161 @@ class SignalE2eeClient {
         }),
       ),
     );
+    try {
+      final messageId = await _createEncryptedMessage(
+        conversationId: conversationId,
+        plaintext: plaintext,
+      );
+      await store.saveLocalMessage(
+        messageId: messageId,
+        conversationId: conversationId,
+        plaintextPayload: plaintext,
+        createdAt: DateTime.now().toUtc(),
+      );
+      return messageId;
+    } finally {
+      plaintext.fillRange(0, plaintext.length, 0);
+    }
+  }
+
+  /// Encrypts an attachment with a fresh random content key, uploads only the
+  /// authenticated ciphertext, then wraps the content key for every active
+  /// recipient device using that device's Signal session.
+  Future<String> sendEncryptedMedia({
+    required String conversationId,
+    required Uint8List fileBytes,
+    required String contentType,
+    required String mimeType,
+    required String fileName,
+    String caption = '',
+  }) async {
+    if (contentType != 'image' && contentType != 'video') {
+      throw ArgumentError.value(contentType, 'contentType');
+    }
+    if (fileBytes.isEmpty || fileBytes.length > 40 * 1024 * 1024) {
+      throw ArgumentError('Choose a non-empty image or video under 40 MB.');
+    }
+
+    final contentKey = _secureRandomBytes(32);
+    final nonce = _secureRandomBytes(12);
+    final associatedData = Uint8List.fromList(
+      utf8.encode('hellodev-media-v1:$conversationId'),
+    );
+    final cipher = Aes256GcmSiv(key: contentKey);
+    Uint8List? encryptedBytes;
+    String? storagePath;
+    Uint8List? payloadBytes;
+
+    try {
+      encryptedBytes = cipher.encrypt(
+        plaintext: fileBytes,
+        nonce: nonce,
+        associatedData: associatedData,
+      );
+      final objectId = _secureRandomHex(16);
+      storagePath = '$userId/chat/$conversationId/e2ee-$objectId.bin';
+
+      await _supabase.storage
+          .from('hellodev-media')
+          .uploadBinary(
+            storagePath,
+            encryptedBytes,
+            fileOptions: FileOptions(
+              contentType: mimeType,
+              upsert: false,
+            ),
+          );
+
+      payloadBytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'version': 1,
+            'content_type': contentType,
+            'body': caption.trim(),
+            'media_key': base64Encode(contentKey),
+            'media_nonce': base64Encode(nonce),
+            'mime_type': mimeType,
+            'file_name': fileName,
+            'media_size': fileBytes.length,
+          }),
+        ),
+      );
+
+      final messageId = await _createEncryptedMessage(
+        conversationId: conversationId,
+        plaintext: payloadBytes,
+        mediaPath: storagePath,
+      );
+      await store.saveLocalMessage(
+        messageId: messageId,
+        conversationId: conversationId,
+        plaintextPayload: payloadBytes,
+        createdAt: DateTime.now().toUtc(),
+      );
+      return messageId;
+    } catch (_) {
+      if (storagePath != null) {
+        try {
+          await _supabase.storage.from('hellodev-media').remove([storagePath]);
+        } catch (_) {
+          // Preserve the original send error if temporary-object cleanup fails.
+        }
+      }
+      rethrow;
+    } finally {
+      cipher.dispose();
+      contentKey.fillRange(0, contentKey.length, 0);
+      nonce.fillRange(0, nonce.length, 0);
+      associatedData.fillRange(0, associatedData.length, 0);
+      encryptedBytes?.fillRange(0, encryptedBytes.length, 0);
+      payloadBytes?.fillRange(0, payloadBytes.length, 0);
+      fileBytes.fillRange(0, fileBytes.length, 0);
+    }
+  }
+
+  Future<Uint8List> decryptMediaPayload({
+    required String conversationId,
+    required Map<String, dynamic> payload,
+    required Uint8List encryptedBytes,
+  }) async {
+    final keyValue = payload['media_key'];
+    final nonceValue = payload['media_nonce'];
+    if (keyValue is! String || nonceValue is! String) {
+      throw const FormatException('The encrypted attachment key is missing.');
+    }
+
+    final contentKey = Uint8List.fromList(base64Decode(keyValue));
+    final nonce = Uint8List.fromList(base64Decode(nonceValue));
+    final associatedData = Uint8List.fromList(
+      utf8.encode('hellodev-media-v1:$conversationId'),
+    );
+    final cipher = Aes256GcmSiv(key: contentKey);
+    try {
+      return cipher.decrypt(
+        ciphertext: encryptedBytes,
+        nonce: nonce,
+        associatedData: associatedData,
+      );
+    } finally {
+      cipher.dispose();
+      contentKey.fillRange(0, contentKey.length, 0);
+      nonce.fillRange(0, nonce.length, 0);
+      associatedData.fillRange(0, associatedData.length, 0);
+      encryptedBytes.fillRange(0, encryptedBytes.length, 0);
+    }
+  }
+
+  Future<String> _createEncryptedMessage({
+    required String conversationId,
+    required Uint8List plaintext,
+    String? mediaPath,
+  }) async {
+    final devices = await fetchConversationDevices(conversationId);
+    if (devices.isEmpty) {
+      throw StateError(
+        'No active encrypted messaging devices are registered in this conversation.',
+      );
+    }
 
     final envelopes = <EncryptedDeviceEnvelope>[];
     for (final device in devices) {
@@ -414,7 +564,7 @@ class SignalE2eeClient {
       );
     }
 
-    final messageId = await _supabase.rpc<String>(
+    return _supabase.rpc<String>(
       'create_encrypted_message',
       params: {
         'p_conversation_id': conversationId,
@@ -422,19 +572,22 @@ class SignalE2eeClient {
         'p_recipient_envelopes': [
           for (final envelope in envelopes) envelope.toMap(),
         ],
+        'p_media_path': mediaPath,
       },
     );
-
-    // The sender's current device has no server-readable copy of its own
-    // plaintext. Keep it only in the encrypted local SQLCipher database.
-    await store.saveLocalMessage(
-      messageId: messageId,
-      conversationId: conversationId,
-      plaintextPayload: plaintext,
-      createdAt: DateTime.now().toUtc(),
-    );
-    return messageId;
   }
+
+  static Uint8List _secureRandomBytes(int length) {
+    final random = Random.secure();
+    return Uint8List.fromList(
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
+  }
+
+  static String _secureRandomHex(int length) =>
+      _secureRandomBytes(length)
+          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+          .join();
 
   Future<Map<String, dynamic>?> decodeMessagePayload({
     required String messageId,
