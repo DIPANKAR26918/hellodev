@@ -605,6 +605,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _editReelVideo() async {
+    if (_publishing) return;
     if (_media.length != 1 || !_isVideo(_media.single)) {
       _showMessage('Choose one video before opening the Reel editor.');
       return;
@@ -634,12 +635,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _chooseCover() async {
+    if (_publishing) return;
+    if (!await _ensureMediaPermission(camera: false, video: false)) return;
     final file = await _picker.pickImage(source: ImageSource.gallery);
     if (file == null || !mounted) return;
     setState(() => _coverFile = file);
   }
 
   void _removeMedia(int index) {
+    if (_publishing) return;
     setState(() {
       _media = [..._media]..removeAt(index);
       _altTexts = [..._altTexts]..removeAt(index);
@@ -652,6 +656,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _publish() async {
+    if (_publishing) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) {
       _showMessage('Sign in before publishing.');
