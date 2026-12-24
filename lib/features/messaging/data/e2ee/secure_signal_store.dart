@@ -51,9 +51,20 @@ class SecureSignalStore
       throw ArgumentError.value(userId, 'userId', 'Cannot be empty.');
     }
 
+    final databasePath = p.join(
+      await getDatabasesPath(),
+      '$_databasePrefix$userId.db',
+    );
     final databaseKeyName = '$_databaseKeyPrefix$userId';
     var databasePassword = await _storage.read(key: databaseKeyName);
     if (databasePassword == null || databasePassword.length < 40) {
+      // The SQLCipher file may have been restored from a device backup while
+      // this-device-only Keychain/Keystore material was not. Never try opening
+      // that stale ratchet database with a newly generated password: discard
+      // the orphaned copy and establish fresh Signal sessions instead.
+      if (await databaseExists(databasePath)) {
+        await deleteDatabase(databasePath);
+      }
       databasePassword = _randomHex(32);
       await _storage.write(key: databaseKeyName, value: databasePassword);
     }
@@ -64,11 +75,6 @@ class SecureSignalStore
       installationId = _randomHex(16);
       await _storage.write(key: installationKeyName, value: installationId);
     }
-
-    final databasePath = p.join(
-      await getDatabasesPath(),
-      '$_databasePrefix$userId.db',
-    );
 
     final database = await openDatabase(
       databasePath,
