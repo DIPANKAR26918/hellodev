@@ -39,8 +39,13 @@ Future<String> writeDecryptedChatVideoFile({
       'hellodev_e2ee_${messageId}_${DateTime.now().microsecondsSinceEpoch}.$extension',
     ),
   );
-  await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
-  return file.path;
+  final buffer = Uint8List.fromList(bytes);
+  try {
+    await file.writeAsBytes(buffer, flush: true);
+    return file.path;
+  } finally {
+    buffer.fillRange(0, buffer.length, 0);
+  }
 }
 
 Future<void> clearTemporaryDecryptedVideoFiles() async {
