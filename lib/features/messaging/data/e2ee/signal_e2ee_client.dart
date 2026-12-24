@@ -125,6 +125,11 @@ class SignalE2eeClient {
     required String userId,
     required SecureSignalStore store,
   }) async {
+    if (supabase.auth.currentUser?.id != userId) {
+      throw const AuthException(
+        'The signed-in account changed while encrypted messaging was initializing.',
+      );
+    }
     final identity = await store.getIdentityKeyPair();
     final signedPreKeyIds = await store.getAllSignedPreKeyIds();
     if (signedPreKeyIds.isEmpty) {
