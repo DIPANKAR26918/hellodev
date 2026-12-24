@@ -50,7 +50,7 @@ void main() {
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
-    expect(find.byTooltip('Feed order'), findsOneWidget);
+    expect(find.byTooltip('Sort feed'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-live')), findsOneWidget);
