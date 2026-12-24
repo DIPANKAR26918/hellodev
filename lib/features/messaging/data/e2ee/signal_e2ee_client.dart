@@ -223,15 +223,19 @@ class SignalE2eeClient {
         ? 1
         : preKeyIds.reduce((a, b) => a > b ? a : b) + 1;
     while (preKeyIds.length < minimumOneTimePreKeys) {
+      final allocatedId = await store.allocateNextId(
+        'pre_key',
+        minimumNext: nextPreKeyId,
+      );
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
       final record = PreKeyRecord(
-        id: nextPreKeyId,
+        id: allocatedId,
         publicKey: publicKey,
         privateKey: privateKey,
       );
-      await store.storePreKey(nextPreKeyId, record);
-      nextPreKeyId++;
+      await store.storePreKey(allocatedId, record);
+      nextPreKeyId = allocatedId + 1;
       preKeyIds = await store.getAllPreKeyIds();
     }
 
@@ -240,17 +244,21 @@ class SignalE2eeClient {
         ? 1
         : kyberIds.reduce((a, b) => a > b ? a : b) + 1;
     while (kyberIds.length < minimumKyberPreKeys) {
+      final allocatedId = await store.allocateNextId(
+        'kyber_pre_key',
+        minimumNext: nextKyberId,
+      );
       final keyPair = KyberKeyPair.generate();
       final publicKey = keyPair.getPublicKey();
       final signature = identity.sign(message: publicKey.serialize().toList());
       final record = KyberPreKeyRecord.create(
-        id: nextKyberId,
+        id: allocatedId,
         timestamp: BigInt.from(DateTime.now().toUtc().millisecondsSinceEpoch),
         keyPair: keyPair,
         signature: signature.toList(),
       );
-      await store.storeKyberPreKey(nextKyberId, record);
-      nextKyberId++;
+      await store.storeKyberPreKey(allocatedId, record);
+      nextKyberId = allocatedId + 1;
       kyberIds = await store.getAllKyberPreKeyIds();
     }
   }
