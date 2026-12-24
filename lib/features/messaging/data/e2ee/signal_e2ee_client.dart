@@ -453,8 +453,8 @@ class SignalE2eeClient {
           .uploadBinary(
             storagePath,
             encryptedBytes,
-            fileOptions: FileOptions(
-              contentType: mimeType,
+            fileOptions: const FileOptions(
+              contentType: 'application/octet-stream',
               upsert: false,
             ),
           );
