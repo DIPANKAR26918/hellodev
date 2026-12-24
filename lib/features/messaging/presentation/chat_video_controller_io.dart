@@ -1,5 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 VideoPlayerController createChatVideoController({
@@ -21,5 +24,35 @@ Future<void> deleteChatVideoFile(String path) async {
     if (await file.exists()) await file.delete();
   } catch (_) {
     // Temporary plaintext media cleanup is best-effort.
+  }
+}
+
+Future<String> writeDecryptedChatVideoFile({
+  required String messageId,
+  required String extension,
+  required List<int> bytes,
+}) async {
+  final directory = await getTemporaryDirectory();
+  final file = File(
+    p.join(
+      directory.path,
+      'hellodev_e2ee_${messageId}_${DateTime.now().microsecondsSinceEpoch}.$extension',
+    ),
+  );
+  await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
+  return file.path;
+}
+
+Future<void> clearTemporaryDecryptedVideoFiles() async {
+  try {
+    final directory = await getTemporaryDirectory();
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File &&
+          p.basename(entity.path).startsWith('hellodev_e2ee_')) {
+        await entity.delete();
+      }
+    }
+  } catch (_) {
+    // Cleanup is best-effort if the OS has already removed the temp directory.
   }
 }
