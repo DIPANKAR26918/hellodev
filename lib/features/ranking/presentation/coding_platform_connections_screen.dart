@@ -32,9 +32,9 @@ class _CodingPlatformConnectionsScreenState
   String? _busyPlatform;
   bool _checkingPending = false;
 
-  @override
   String? _handledOAuthReturn;
 
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
