@@ -168,21 +168,54 @@ class SignalE2eeClient {
     const minimumKyberPreKeys = 20;
 
     final identity = await store.getIdentityKeyPair();
-    final signedIds = await store.getAllSignedPreKeyIds();
-    if (signedIds.isEmpty) {
+    const signedPreKeyRotation = Duration(days: 7);
+    const signedPreKeyRetention = Duration(days: 30);
+    final now = DateTime.now().toUtc();
+    var signedIds = await store.getAllSignedPreKeyIds();
+    var latestSignedId = signedIds.isEmpty
+        ? 0
+        : signedIds.reduce((a, b) => a > b ? a : b);
+    SignedPreKeyRecord? latestSignedRecord = latestSignedId == 0
+        ? null
+        : await store.loadSignedPreKey(latestSignedId);
+
+    final latestSignedAt = latestSignedRecord == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(
+            latestSignedRecord.timestamp().toInt(),
+            isUtc: true,
+          );
+    if (latestSignedAt == null ||
+        now.difference(latestSignedAt) >= signedPreKeyRotation) {
       final privateKey = PrivateKey.generate();
       final publicKey = privateKey.getPublicKey();
       final signature = identity.sign(
         message: publicKey.serialize().toList(),
       );
+      final nextId = latestSignedId + 1;
       final record = SignedPreKeyRecord(
-        id: 1,
-        timestamp: BigInt.from(DateTime.now().toUtc().millisecondsSinceEpoch),
+        id: nextId,
+        timestamp: BigInt.from(now.millisecondsSinceEpoch),
         publicKey: publicKey,
         privateKey: privateKey,
         signature: signature.toList(),
       );
-      await store.storeSignedPreKey(1, record);
+      await store.storeSignedPreKey(nextId, record);
+      latestSignedId = nextId;
+      signedIds = await store.getAllSignedPreKeyIds();
+    }
+
+    for (final id in signedIds) {
+      if (id == latestSignedId) continue;
+      final record = await store.loadSignedPreKey(id);
+      if (record == null) continue;
+      final createdAt = DateTime.fromMillisecondsSinceEpoch(
+        record.timestamp().toInt(),
+        isUtc: true,
+      );
+      if (now.difference(createdAt) > signedPreKeyRetention) {
+        await store.removeSignedPreKey(id);
+      }
     }
 
     var preKeyIds = await store.getAllPreKeyIds();
