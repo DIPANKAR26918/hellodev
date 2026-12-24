@@ -75,7 +75,7 @@ class ProblemStatementHtml extends StatelessWidget {
           color: colors.onSurface,
           fontFamily: 'Lato',
           fontSize: html.FontSize(15),
-          margin: EdgeInsets.zero,
+          margin: html.Margins.zero,
           padding: EdgeInsets.zero,
         ),
         'p': html.Style(
