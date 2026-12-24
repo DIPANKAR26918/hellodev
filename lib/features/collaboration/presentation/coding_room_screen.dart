@@ -759,8 +759,8 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
         // height. This protects the live chat/composer from being squeezed
         // below the fold on tall devices.
         final mediaHeight = compact
-            ? (constraints.maxWidth * 0.58).clamp(176.0, 232.0)
-            : (constraints.maxHeight * 0.48).clamp(280.0, 520.0);
+            ? (constraints.maxWidth * 0.58).clamp(176.0, 232.0).toDouble()
+            : (constraints.maxHeight * 0.48).clamp(280.0, 520.0).toDouble();
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -1996,7 +1996,7 @@ class _RoomChatState extends State<_RoomChat> {
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 13,
-                            vertical: 11,
+                            vertical: 9,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
