@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
+import '../presentation/chat_video_controller.dart';
 import 'chat_typing_session.dart';
+import 'e2ee/signal_e2ee_client.dart';
 
 class MessagingRepository {
   MessagingRepository(this._client);
@@ -54,6 +57,16 @@ class MessagingRepository {
     final userId = _userId;
     if (userId == null) return const [];
 
+    // Register this installation while the user opens the inbox, not only
+    // after their first outgoing message. That lets other members discover a
+    // recipient's public pre-key bundle before sending an encrypted message.
+    try {
+      await SignalE2eeClient.open(_client);
+    } catch (_) {
+      // Preserve inbox access if secure storage or device registration is
+      // temporarily unavailable. Sending still fails closed without E2EE.
+    }
+
     final rows = await _client
         .from('conversation_members')
         .select(
@@ -92,7 +105,7 @@ class MessagingRepository {
 
         final latestRows = await _client
             .from('messages')
-            .select('body, message_type, sender_id, created_at, deleted_at')
+            .select('body, message_type, sender_id, created_at, deleted_at, is_encrypted')
             .eq('conversation_id', conversationId)
             .order('created_at', ascending: false)
             .limit(1);
@@ -129,6 +142,8 @@ class MessagingRepository {
             ? 'Start the conversation'
             : latest['deleted_at'] != null
             ? 'Message deleted'
+            : latest['is_encrypted'] == true
+            ? '🔒 Encrypted message'
             : messageBody.isNotEmpty
             ? messageBody
             : switch (messageType) {
@@ -203,7 +218,7 @@ class MessagingRepository {
         .from('messages')
         .select(
           'id, conversation_id, sender_id, body, message_type, media_path, '
-          'created_at, deleted_at, '
+          'created_at, deleted_at, is_encrypted, '
           'sender:profiles!messages_sender_id_fkey('
           'username, display_name, avatar_url)',
         )
@@ -219,6 +234,34 @@ class MessagingRepository {
         .reversed
         .toList(growable: false);
     final messageIds = rawMessages.map((row) => row['id'] as String).toList();
+    final encryptedMessageIds = rawMessages
+        .where((row) => row['is_encrypted'] == true)
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
+
+    SignalE2eeClient? e2eeClient;
+    final ciphertextByMessage = <String, Map<String, dynamic>>{};
+    if (encryptedMessageIds.isNotEmpty) {
+      try {
+        e2eeClient = await SignalE2eeClient.open(_client);
+        final ciphertextRows = await _client
+            .from('message_ciphertexts')
+            .select(
+              'message_id, sender_user_id, sender_protocol_device_id, '
+              'message_type, ciphertext',
+            )
+            .eq('recipient_device_id', e2eeClient.registration.deviceId)
+            .inFilter('message_id', encryptedMessageIds);
+        for (final ciphertextRow in ciphertextRows) {
+          final item = Map<String, dynamic>.from(ciphertextRow);
+          ciphertextByMessage[item['message_id'] as String] = item;
+        }
+      } catch (_) {
+        // Do not fall back to plaintext. Encrypted rows remain locked on
+        // platforms without the durable local Signal store.
+        e2eeClient = null;
+      }
+    }
 
     final results = await Future.wait([
       _client
@@ -257,11 +300,102 @@ class MessagingRepository {
     }
 
     return Future.wait(
-      rawMessages.map((row) async {
+      rawMessages.map((rawRow) async {
+        final row = Map<String, dynamic>.from(rawRow);
         final id = row['id'] as String;
         final receipts = receiptsByMessage[id] ?? const [];
+        Uint8List? mediaBytes;
+        String? mediaLocalPath;
+
+        if (row['is_encrypted'] == true) {
+          if (row['deleted_at'] != null) {
+            try {
+              await e2eeClient?.store.deleteLocalMessage(id);
+            } catch (_) {
+              // A failed local cache cleanup must not reveal old plaintext.
+            }
+            row['body'] = 'Message deleted';
+            row['message_type'] = 'text';
+            row['media_path'] = null;
+          } else if (e2eeClient != null) {
+            final ciphertext = ciphertextByMessage[id];
+            try {
+              final payload = await e2eeClient.decodeMessagePayload(
+                messageId: id,
+                conversationId: conversationId,
+                senderUserId: ciphertext?['sender_user_id'] as String?,
+                senderProtocolDeviceId:
+                    ciphertext?['sender_protocol_device_id'] as int?,
+                messageType: ciphertext?['message_type'] as int?,
+                ciphertext: ciphertext?['ciphertext'] as String?,
+              );
+              if (payload == null) {
+                row['body'] =
+                    'This encrypted message is not available on this device.';
+                row['message_type'] = 'text';
+                row['media_path'] = null;
+              } else {
+                final contentType =
+                    payload['content_type'] as String? ?? 'text';
+                row['body'] = payload['body'] as String? ?? '';
+                row['message_type'] = contentType;
+                if (contentType != 'image' && contentType != 'video') {
+                  row['media_path'] = null;
+                }
+
+                if ((contentType == 'image' || contentType == 'video') &&
+                    row['media_path'] is String) {
+                  final encryptedMedia = await _client.storage
+                      .from(_mediaBucket)
+                      .download(row['media_path'] as String);
+                  final decryptedMedia = await e2eeClient.decryptMediaPayload(
+                    conversationId: conversationId,
+                    payload: payload,
+                    encryptedBytes: encryptedMedia,
+                  );
+
+                  if (contentType == 'image') {
+                    mediaBytes = decryptedMedia;
+                  } else {
+                    final mimeType = payload['mime_type'] as String? ?? '';
+                    final extension = switch (mimeType) {
+                      'video/mp4' => 'mp4',
+                      'video/quicktime' => 'mov',
+                      'video/webm' => 'webm',
+                      _ => 'mp4',
+                    };
+                    try {
+                      mediaLocalPath = await writeDecryptedChatVideoFile(
+                        messageId: id,
+                        extension: extension,
+                        bytes: decryptedMedia,
+                      );
+                    } finally {
+                      decryptedMedia.fillRange(0, decryptedMedia.length, 0);
+                    }
+                  }
+                }
+              }
+            } catch (_) {
+              row['body'] =
+                  'Unable to decrypt this message or attachment. Verify the contact key and try again.';
+              row['message_type'] = 'text';
+              row['media_path'] = null;
+              mediaBytes = null;
+              mediaLocalPath = null;
+            }
+          } else {
+            row['body'] = 'Encrypted messages require a secure mobile client.';
+            row['message_type'] = 'text';
+            row['media_path'] = null;
+          }
+        }
+
         final mediaPath = row['media_path'] as String?;
+        final isEncryptedMedia = row['is_encrypted'] == true &&
+            (row['message_type'] == 'image' || row['message_type'] == 'video');
         final mediaUrl = row['deleted_at'] != null ||
+                isEncryptedMedia ||
                 mediaPath == null ||
                 mediaPath.isEmpty
             ? null
@@ -270,6 +404,8 @@ class MessagingRepository {
         return ChatMessage.fromMap(
           row,
           mediaUrl: mediaUrl,
+          mediaBytes: mediaBytes,
+          mediaLocalPath: mediaLocalPath,
           reactionCounts: reactionsByMessage[id] ?? const <String, int>{},
           myReaction: myReactionByMessage[id],
           deliveredCount: receipts
@@ -364,12 +500,11 @@ class MessagingRepository {
       throw ArgumentError('Messages must contain 1–4000 characters.');
     }
 
-    await _client.from('messages').insert({
-      'conversation_id': conversationId,
-      'sender_id': userId,
-      'message_type': 'text',
-      'body': trimmed,
-    });
+    final e2ee = await SignalE2eeClient.open(_client);
+    await e2ee.sendEncryptedText(
+      conversationId: conversationId,
+      text: trimmed,
+    );
   }
 
   Future<void> sendMediaMessage({
@@ -377,8 +512,9 @@ class MessagingRepository {
     required XFile file,
     String caption = '',
   }) async {
-    final userId = _userId;
-    if (userId == null) throw const AuthException('Sign in to send media.');
+    if (_userId == null) {
+      throw const AuthException('Sign in to send media.');
+    }
 
     final size = await file.length();
     if (size == 0 || size > 40 * 1024 * 1024) {
@@ -411,44 +547,15 @@ class MessagingRepository {
       throw ArgumentError('This image or video format is not supported.');
     }
 
-    final messageType = mimeType.startsWith('video/') ? 'video' : 'image';
-    final safeExtension = switch (mimeType) {
-      'image/jpeg' => 'jpg',
-      'image/png' => 'png',
-      'image/webp' => 'webp',
-      'image/gif' => 'gif',
-      'video/mp4' => 'mp4',
-      'video/quicktime' => 'mov',
-      'video/webm' => 'webm',
-      _ => extension,
-    };
-    final fileName = '${DateTime.now().microsecondsSinceEpoch}.$safeExtension';
-    final storagePath = '$userId/chat/$conversationId/$fileName';
-
-    await _client.storage
-        .from(_mediaBucket)
-        .uploadBinary(
-          storagePath,
-          await file.readAsBytes(),
-          fileOptions: FileOptions(contentType: mimeType, upsert: false),
-        );
-
-    try {
-      await _client.from('messages').insert({
-        'conversation_id': conversationId,
-        'sender_id': userId,
-        'message_type': messageType,
-        'body': caption.trim(),
-        'media_path': storagePath,
-      });
-    } catch (_) {
-      try {
-        await _client.storage.from(_mediaBucket).remove([storagePath]);
-      } catch (_) {
-        // Preserve the original database error if cleanup also fails.
-      }
-      rethrow;
-    }
+    final e2ee = await SignalE2eeClient.open(_client);
+    await e2ee.sendEncryptedMedia(
+      conversationId: conversationId,
+      fileBytes: await file.readAsBytes(),
+      contentType: mimeType.startsWith('video/') ? 'video' : 'image',
+      mimeType: mimeType,
+      fileName: file.name,
+      caption: caption,
+    );
   }
 
   Future<void> markConversationRead(String conversationId) async {
@@ -479,6 +586,12 @@ class MessagingRepository {
       onConflict: 'message_id,user_id',
       ignoreDuplicates: true,
     );
+    try {
+      final e2ee = await SignalE2eeClient.open(_client);
+      await e2ee.store.deleteLocalMessage(messageId);
+    } catch (_) {
+      // The server-side hide remains authoritative if the local cache is absent.
+    }
   }
 
   Future<void> deleteMessageForEveryone(String messageId) async {
@@ -501,6 +614,12 @@ class MessagingRepository {
     );
     if (deleted != true) {
       throw StateError('Only the sender can delete this message for everyone.');
+    }
+    try {
+      final e2ee = await SignalE2eeClient.open(_client);
+      await e2ee.store.deleteLocalMessage(messageId);
+    } catch (_) {
+      // The remote delete is already committed.
     }
 
     if (mediaPath != null && mediaPath.isNotEmpty) {

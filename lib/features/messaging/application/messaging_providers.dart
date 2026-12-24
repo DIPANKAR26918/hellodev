@@ -1,12 +1,52 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/supabase_client_provider.dart';
 import '../data/chat_typing_session.dart';
+import '../data/e2ee/signal_e2ee_client.dart';
 import '../data/messaging_repository.dart';
 import '../domain/chat_models.dart';
+
+/// Registers this installation with the Signal pre-key directory as soon
+/// as an authenticated developer opens HelloDev. Without this, the first
+/// sender cannot encrypt to a recipient who has never opened a chat thread.
+final signalDeviceRegistrationProvider = Provider<void>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null || kIsWeb) return;
+
+  String? activeUserId = client.auth.currentUser?.id;
+
+  void registerCurrentDevice(String? userId) {
+    if (userId == null) return;
+    unawaited(
+      SignalE2eeClient.open(client).then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stackTrace) {
+          // Registration is best-effort at app startup. Messaging retries
+          // registration when the inbox or composer is opened.
+        },
+      ),
+    );
+  }
+
+  registerCurrentDevice(activeUserId);
+  final authSubscription = client.auth.onAuthStateChange.listen((event) {
+    final nextUserId = event.session?.user.id;
+    if (nextUserId == activeUserId) return;
+
+    final previousUserId = activeUserId;
+    activeUserId = nextUserId;
+    if (previousUserId != null) {
+      unawaited(SignalE2eeClient.closeForUser(previousUserId));
+    }
+    registerCurrentDevice(nextUserId);
+  });
+
+  ref.onDispose(() => unawaited(authSubscription.cancel()));
+});
 
 final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
@@ -18,6 +58,9 @@ final conversationsProvider = FutureProvider<List<ChatConversation>>((
 ) async {
   final repository = ref.watch(messagingRepositoryProvider);
   if (repository == null) return const [];
+  // Device registration runs best-effort at app startup and again inside
+  // the repository's inbox fetch. A secure-store/network failure must not
+  // turn an otherwise readable inbox into a failed FutureProvider.
   return repository.fetchConversations();
 });
 
