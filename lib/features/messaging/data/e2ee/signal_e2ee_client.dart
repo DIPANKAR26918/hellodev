@@ -44,11 +44,14 @@ class EncryptedDeviceEnvelope {
 /// state. Supabase receives public pre-keys and per-device ciphertext envelopes.
 class SignalE2eeClient {
   SignalE2eeClient._({
-    required SupabaseClient this._supabase,
-    required this.userId,
-    required this.store,
-    required this.registration,
-  }) {
+    required SupabaseClient supabase,
+    required String accountId,
+    required SecureSignalStore secureStore,
+    required E2eeDeviceRegistration deviceRegistration,
+  }) : _supabase = supabase,
+       userId = accountId,
+       store = secureStore,
+       registration = deviceRegistration {
     localAddress = ProtocolAddress(
       name: userId,
       deviceId: registration.protocolDeviceId,
