@@ -850,19 +850,17 @@ class _ProfileOverview extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         stats.when(
-          data: _statsRow,
-          loading: () => _statsRow(null),
-          error: (error, stackTrace) => _statsRow(null),
+          data: (value) => _statsRow(context, value),
+          loading: () => _statsRow(context, null),
+          error: (error, stackTrace) => _statsRow(context, null),
         ),
       ],
     );
   }
 
-  Widget _statsRow(DeveloperProfileStats? value) {
-    return Builder(
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        return Container(
+  Widget _statsRow(BuildContext context, DeveloperProfileStats? value) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
           padding: const EdgeInsets.symmetric(vertical: 13),
           decoration: BoxDecoration(
             border: Border(
@@ -906,8 +904,6 @@ class _ProfileOverview extends StatelessWidget {
               ),
             ],
           ),
-        );
-      },
     );
   }
 }
@@ -1052,7 +1048,7 @@ class _ProfileDetailsSection extends StatelessWidget {
                 onPressed: () =>
                     context.push(AppRoutes.platformConnectionsPath),
                 icon: const Icon(Icons.link_rounded, size: 17),
-                label: const Text('Connect accounts'),
+                label: const Text('Accounts'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 43),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
