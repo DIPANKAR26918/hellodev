@@ -1078,11 +1078,14 @@ class _ChatVideoPreviewState extends State<_ChatVideoPreview> {
 
   @override
   void dispose() {
-    _controller.dispose();
     final localPath = widget.localPath;
-    if (localPath != null) {
-      unawaited(deleteChatVideoFile(localPath));
-    }
+    unawaited(
+      _controller.dispose().then((_) async {
+        if (localPath != null) {
+          await deleteChatVideoFile(localPath);
+        }
+      }),
+    );
     super.dispose();
   }
 
