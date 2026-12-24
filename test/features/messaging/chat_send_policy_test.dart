@@ -48,8 +48,8 @@ void main() {
 
   test('does not downgrade after an unrelated encryption failure', () async {
     var plaintextCalls = 0;
-    expect(
-      () => sendWithE2eeCompatibilityFallback(
+    await expectLater(
+      sendWithE2eeCompatibilityFallback(
         initializeEncryption: () async {},
         hasCompleteDeviceCoverage: () async => true,
         sendEncrypted: () async => throw StateError('ciphertext write failed'),
