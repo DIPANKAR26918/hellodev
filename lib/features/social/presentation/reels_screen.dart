@@ -460,7 +460,9 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   bool _userPaused = false;
   bool _warmingActiveReel = false;
   bool _timelineVisible = true;
+  bool? _playbackFeedbackPaused;
   Timer? _timelineTimer;
+  Timer? _playbackFeedbackTimer;
   Timer? _contentProgressTimer;
   int _controllerGeneration = 0;
   bool _adOverlayVisible = false;
@@ -685,6 +687,9 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       _reposted = widget.post.isReposted;
       _likes = widget.post.likesCount;
       _reposts = widget.post.repostsCount;
+      _userPaused = false;
+      _playbackFeedbackTimer?.cancel();
+      _playbackFeedbackPaused = null;
       _releaseController();
     }
 
@@ -924,6 +929,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     _controller = null;
     _controllerGeneration++;
     _timelineTimer?.cancel();
+    _playbackFeedbackTimer?.cancel();
+    _playbackFeedbackPaused = null;
     _contentProgressTimer?.cancel();
     _contentProgressTimer = null;
     _warmingActiveReel = false;
@@ -961,6 +968,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     WidgetsBinding.instance.removeObserver(this);
     if (widget.active) unawaited(WakelockPlus.disable());
     _timelineTimer?.cancel();
+    _playbackFeedbackTimer?.cancel();
     _contentProgressTimer?.cancel();
     final controller = _controller;
     _controller = null;
@@ -975,14 +983,15 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   Widget build(BuildContext context) {
     final post = widget.post;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          onTap: _togglePlayback,
-          child: ColoredBox(
-            color: const Color(0xFF080A10),
-            child: _ready && _controller != null
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _togglePlayback,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+        ColoredBox(
+          color: const Color(0xFF080A10),
+          child: _ready && _controller != null
                 ? Semantics(
                     label: _video?.transcript?.isNotEmpty == true
                         ? _video!.transcript
@@ -1045,7 +1054,6 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                         ),
                     ],
                   ),
-          ),
         ),
         if (_ready && _playbackError != null)
           Positioned.fill(
@@ -1357,12 +1365,52 @@ class _ReelPageState extends ConsumerState<_ReelPage>
             ],
           ),
         ),
-        if (_controller != null && _ready && !_controller!.value.isPlaying)
+        if (_userPaused && _ready && _controller != null)
           Center(
-            child: Icon(
-              Icons.play_arrow_rounded,
-              color: Colors.white.withValues(alpha: 0.88),
-              size: 70,
+            child: IgnorePointer(
+              child: Container(
+                width: 66,
+                height: 66,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.38),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 43,
+                ),
+              ),
+            ),
+          ),
+        if (_playbackFeedbackPaused != null)
+          Center(
+            child: IgnorePointer(
+              child: AnimatedScale(
+                scale: _playbackFeedbackPaused == null ? 0.82 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: AnimatedOpacity(
+                  opacity: _playbackFeedbackPaused == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 420),
+                  child: Container(
+                    width: 78,
+                    height: 78,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      _playbackFeedbackPaused!
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         if (_ready && _controller != null && widget.active)
@@ -1385,13 +1433,16 @@ class _ReelPageState extends ConsumerState<_ReelPage>
           ),
         if (_busy)
           const Center(child: CircularProgressIndicator(color: Colors.white)),
-      ],
+        ],
+      ),
     );
   }
 
   void _togglePlayback() {
     final controller = _controller;
-    if (!_ready || controller == null || !widget.active) return;
+    if (!_ready || controller == null || !widget.active || _adOverlayVisible) {
+      return;
+    }
 
     final wasPlaying = controller.value.isPlaying;
     _userPaused = wasPlaying;
@@ -1401,9 +1452,19 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       _contentProgressTimer = null;
     }
     _timelineVisible = true;
+    _showPlaybackFeedback(paused: wasPlaying);
     _syncPlayback();
-    if (mounted) setState(() {});
     if (!wasPlaying) _scheduleTimelineHide();
+  }
+
+  void _showPlaybackFeedback({required bool paused}) {
+    _playbackFeedbackTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _playbackFeedbackPaused = paused);
+    _playbackFeedbackTimer = Timer(const Duration(milliseconds: 620), () {
+      if (!mounted) return;
+      setState(() => _playbackFeedbackPaused = null);
+    });
   }
 
   Future<void> _toggleMute() async {
