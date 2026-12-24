@@ -100,9 +100,6 @@ class MessagingRepository {
         final latest = latestRows.isEmpty
             ? null
             : Map<String, dynamic>.from(latestRows.first);
-        final lastReadAt = DateTime.tryParse(
-          row['last_read_at'] as String? ?? '',
-        );
         final lastMessageAt = DateTime.tryParse(
           latest?['created_at'] as String? ??
               conversation['last_message_at'] as String? ??
