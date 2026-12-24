@@ -16,6 +16,11 @@ dependencies:
   flutter_riverpod: ^3.3.2
   go_router: ^17.5.0
   supabase_flutter: ^2.18.5
+  libsignal: ^9.1.0
+  flutter_secure_storage: ^11.2.0
+  sqflite_sqlcipher: ^3.4.1
+  synchronized: ^3.6.1+3
+  path: ^1.9.1
   firebase_core: 4.15.0
   firebase_messaging: 16.7.0
   http: ^1.7.0
