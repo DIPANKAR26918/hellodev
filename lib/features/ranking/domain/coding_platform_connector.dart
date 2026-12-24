@@ -9,7 +9,6 @@ class CodingPlatformConnector {
   const CodingPlatformConnector({
     required this.platform,
     required this.name,
-    required this.mark,
     required this.description,
     required this.authorization,
     required this.scopes,
@@ -18,7 +17,6 @@ class CodingPlatformConnector {
 
   final String platform;
   final String name;
-  final String mark;
   final String description;
   final CodingPlatformAuthorization authorization;
   final String scopes;
@@ -51,7 +49,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'codeforces',
     name: 'Codeforces',
-    mark: 'CF',
     description: 'Rating, contests and accepted submissions',
     authorization: CodingPlatformAuthorization.openIdConnect,
     scopes: 'openid',
@@ -59,7 +56,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'codechef',
     name: 'CodeChef',
-    mark: 'CC',
     description: 'Rating, global rank and solved problems',
     authorization: CodingPlatformAuthorization.authorizationCode,
     scopes: 'public',
@@ -67,7 +63,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'stackoverflow',
     name: 'Stack Overflow',
-    mark: 'SO',
     description: 'Reputation, answers and questions',
     authorization: CodingPlatformAuthorization.authorizationCodePkce,
     scopes: '',
@@ -75,7 +70,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'leetcode',
     name: 'LeetCode',
-    mark: 'LC',
     description: 'Problem-solving profile and contest performance',
     authorization: CodingPlatformAuthorization.unavailable,
     scopes: '',
@@ -85,7 +79,6 @@ const codingPlatformConnectors = <CodingPlatformConnector>[
   CodingPlatformConnector(
     platform: 'geeksforgeeks',
     name: 'GeeksforGeeks',
-    mark: 'GFG',
     description: 'Practice profile and coding scores',
     authorization: CodingPlatformAuthorization.unavailable,
     scopes: '',
