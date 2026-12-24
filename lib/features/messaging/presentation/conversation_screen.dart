@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import 'chat_video_controller.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
@@ -1069,9 +1069,10 @@ class _ChatVideoPreviewState extends State<_ChatVideoPreview> {
   void initState() {
     super.initState();
     final localPath = widget.localPath;
-    _controller = localPath != null
-        ? VideoPlayerController.file(File(localPath))
-        : VideoPlayerController.networkUrl(Uri.parse(widget.url!));
+    _controller = createChatVideoController(
+      url: widget.url,
+      localPath: localPath,
+    );
     _initialization = _controller.initialize();
   }
 
@@ -1080,9 +1081,7 @@ class _ChatVideoPreviewState extends State<_ChatVideoPreview> {
     _controller.dispose();
     final localPath = widget.localPath;
     if (localPath != null) {
-      unawaited(
-        File(localPath).delete().catchError((_) => File(localPath)),
-      );
+      unawaited(deleteChatVideoFile(localPath));
     }
     super.dispose();
   }
