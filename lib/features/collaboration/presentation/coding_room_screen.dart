@@ -7,10 +7,10 @@ import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/widgets/quiet_send_button.dart';
 import '../application/collaboration_providers.dart';
 import '../data/collaboration_repository.dart';
 import '../domain/developer_session.dart';
-import '../../../core/widgets/quiet_send_button.dart';
 
 class CodingRoomScreen extends ConsumerStatefulWidget {
   const CodingRoomScreen({required this.sessionId, super.key});
