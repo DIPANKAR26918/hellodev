@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/widgets/quiet_send_button.dart';
 import '../application/collaboration_providers.dart';
 import '../data/collaboration_repository.dart';
 import '../domain/developer_session.dart';
@@ -19,7 +21,8 @@ class CodingRoomScreen extends ConsumerStatefulWidget {
   ConsumerState<CodingRoomScreen> createState() => _CodingRoomScreenState();
 }
 
-class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
+class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen>
+    with WidgetsBindingObserver {
   final _messageController = TextEditingController();
   final _codeController = TextEditingController();
   final _codeFocus = FocusNode();
@@ -78,12 +81,28 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      unawaited(WakelockPlus.enable());
+    }
     _repository = ref.read(collaborationRepositoryProvider);
     unawaited(_joinRoom());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_sessionEnded) {
+      unawaited(WakelockPlus.enable());
+    } else {
+      unawaited(WakelockPlus.disable());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(WakelockPlus.disable());
     _saveTimer?.cancel();
     _clockTimer?.cancel();
     _presenceTimer?.cancel();
@@ -2010,16 +2029,10 @@ class _RoomChatState extends State<_RoomChat> {
                       ),
                     ),
                     const SizedBox(width: 7),
-                    IconButton.filled(
+                    QuietSendButton(
                       tooltip: 'Send message',
-                      onPressed: widget.sending ? null : widget.onSend,
-                      icon: widget.sending
-                          ? const SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send_rounded, size: 18),
+                      busy: widget.sending,
+                      onPressed: widget.onSend,
                     ),
                   ],
                 ),

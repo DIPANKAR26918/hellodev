@@ -48,6 +48,7 @@ class DeveloperDirectoryEntry {
     this.matchScore = 0,
     this.matchedSkills = const [],
     this.matchedRoles = const [],
+    this.distanceKm,
   });
 
   final String id;
@@ -62,6 +63,7 @@ class DeveloperDirectoryEntry {
   final int matchScore;
   final List<String> matchedSkills;
   final List<String> matchedRoles;
+  final int? distanceKm;
 
   factory DeveloperDirectoryEntry.fromMap(Map<String, dynamic> row) {
     List<String> strings(String key) =>
@@ -82,6 +84,7 @@ class DeveloperDirectoryEntry {
       matchScore: (row['match_score'] as num?)?.toInt() ?? 0,
       matchedSkills: strings('matched_skills'),
       matchedRoles: strings('matched_roles'),
+      distanceKm: (row['distance_km'] as num?)?.round(),
     );
   }
 }

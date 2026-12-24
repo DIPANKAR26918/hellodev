@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
-import '../../social/domain/social_models.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
 import 'daily_coding_problem_screen.dart';
@@ -41,7 +40,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
         constraints: const BoxConstraints(maxWidth: 960),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
-          length: 5,
+          length: 4,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -86,7 +85,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     Tab(text: 'Projects'),
                     Tab(text: 'Questions'),
                     Tab(text: 'Challenges'),
-                    Tab(text: 'Developers'),
                     Tab(text: 'Rankings'),
                   ],
                 ),
@@ -97,7 +95,6 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     _ProjectsTab(onRefresh: _refreshAll),
                     _HelpDeskTab(onRefresh: _refreshAll),
                     _MissionsTab(onRefresh: _refreshAll),
-                    const _PeopleTab(),
                     const _LeaderboardTab(),
                   ],
                 ),
@@ -127,8 +124,7 @@ Future<void> showCreateProjectSheet(
 int _initialTabIndex(String? tab) => switch (tab) {
   'help' || 'questions' || 'community' => 1,
   'missions' || 'problems' => 2,
-  'people' || 'builders' => 3,
-  'ranks' => 4,
+  'ranks' => 3,
   _ => 0,
 };
 
@@ -659,144 +655,6 @@ class _MissionCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PeopleTab extends ConsumerStatefulWidget {
-  const _PeopleTab();
-
-  @override
-  ConsumerState<_PeopleTab> createState() => _PeopleTabState();
-}
-
-class _PeopleTabState extends ConsumerState<_PeopleTab> {
-  final _controller = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final results = _query.isEmpty
-        ? ref.watch(suggestedCreatorsProvider)
-        : ref.watch(creatorSearchProvider(_query));
-    final colors = Theme.of(context).colorScheme;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 16, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _query.isEmpty ? 'Suggested builders' : 'Search results',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => context.go(AppRoutes.topicDiscoveryPath),
-                icon: const Icon(Icons.tag_rounded, size: 16),
-                label: const Text('Topics'),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
-            controller: _controller,
-            onChanged: (value) => setState(() => _query = value.trim()),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Find a developer by username',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        _controller.clear();
-                        setState(() => _query = '');
-                      },
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: results.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) => Center(
-              child: Text(
-                'Could not load developers. Pull to retry.',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ),
-            data: (creators) {
-              if (creators.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Text(
-                      _query.isEmpty
-                          ? 'More builders will appear as the community grows.'
-                          : 'No developer found for “$_query”.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                  ),
-                );
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: creators.length,
-                separatorBuilder: (_, index) =>
-                    Divider(height: 1, color: colors.outlineVariant),
-                itemBuilder: (context, index) =>
-                    _BuilderPersonTile(creator: creators[index]),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BuilderPersonTile extends StatelessWidget {
-  const _BuilderPersonTile({required this.creator});
-
-  final SocialCreator creator;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: 5),
-      leading: _SmallAvatar(
-        name: creator.displayName,
-        imageUrl: creator.avatarUrl,
-        size: 42,
-      ),
-      title: Text(
-        creator.displayName,
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
-      subtitle: Text(
-        '@${creator.username}${creator.bio.isEmpty ? '' : ' · ${creator.bio}'}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Icon(Icons.chevron_right_rounded,
-          color: colors.onSurfaceVariant),
-      onTap: () => context.go(AppRoutes.publicProfilePath(creator.id)),
     );
   }
 }

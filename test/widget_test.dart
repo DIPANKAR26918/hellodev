@@ -62,7 +62,7 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('Builder Space exposes every core destination at the top level', (tester) async {
+  testWidgets('Builder Space keeps its focused workspace tabs', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
@@ -76,9 +76,16 @@ void main() {
     );
 
     final tabs = find.byType(TabBar).first;
-    for (final label in ['Projects', 'Questions', 'Challenges', 'Developers', 'Rankings']) {
-      expect(find.descendant(of: tabs, matching: find.text(label)), findsOneWidget);
+    for (final label in ['Projects', 'Questions', 'Challenges', 'Rankings']) {
+      expect(
+        find.descendant(of: tabs, matching: find.text(label)),
+        findsOneWidget,
+      );
     }
+    expect(
+      find.descendant(of: tabs, matching: find.text('Developers')),
+      findsNothing,
+    );
     expect(find.text('Community'), findsNothing);
     expect(find.text('Grow together.'), findsNothing);
     expect(find.byType(TabBar), findsOneWidget);

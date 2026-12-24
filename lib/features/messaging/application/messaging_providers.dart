@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -25,6 +25,7 @@ final signalDeviceRegistrationProvider = Provider<void>((ref) {
       SignalE2eeClient.open(client).then<void>(
         (_) {},
         onError: (Object error, StackTrace stackTrace) {
+          debugPrint('HelloDev Signal device registration failed: $error');
           // Registration is best-effort at app startup. Messaging retries
           // registration when the inbox or composer is opened.
         },

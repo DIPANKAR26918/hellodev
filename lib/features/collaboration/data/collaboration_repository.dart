@@ -281,37 +281,11 @@ class CollaborationRepository {
       throw const AuthException('Sign in to end a live session.');
     }
 
-    final current = await _client
-        .from('developer_sessions')
-        .select('id,status')
-        .eq('id', sessionId)
-        .eq('host_id', userId)
-        .maybeSingle();
-    if (current == null) {
-      throw StateError('Only the session host can end this live session.');
-    }
-
-    // Stop the independent LiveKit HLS egress as well as the room itself.
-    // The Edge Function is idempotent and marks the broadcast ended even if
-    // the egress process has already stopped.
+    // The Edge Function verifies the signed-in host using the user's JWT,
+    // stops LiveKit egress when it is running, and atomically marks both the
+    // broadcast and the developer session as ended using service_role.
     await stopLiveBroadcast(sessionId: sessionId);
 
-    final endedAt = DateTime.now().toUtc().toIso8601String();
-    final updated = await _client
-        .from('developer_sessions')
-        .update({
-          'status': 'ended',
-          'ended_at': endedAt,
-        })
-        .eq('id', sessionId)
-        .eq('host_id', userId)
-        .select('id')
-        .maybeSingle();
-
-    if (updated != null) return;
-
-    // A realtime update or a repeated tap may have ended the session first.
-    // Treat that as success, but never report success for a missing/no-op row.
     final latest = await _client
         .from('developer_sessions')
         .select('status')

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/widgets/quiet_send_button.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/domain/developer_profile.dart';
@@ -1671,15 +1672,10 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                     ),
                   ),
                   const SizedBox(width: 9),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.arrow_upward_rounded),
+                  QuietSendButton(
+                    onPressed: _send,
+                    busy: _sending,
+                    tooltip: 'Send comment',
                   ),
                 ],
               ),

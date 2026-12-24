@@ -8,6 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/notifications/push_notification_service.dart';
+import '../../../core/permissions/app_permission_service.dart';
+import '../../../core/widgets/quiet_send_button.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
 import '../application/messaging_providers.dart';
@@ -248,6 +251,38 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _stopTyping();
     setState(() => _sending = true);
     try {
+      // The notification prompt is tied to the send action. A denial never
+      // blocks the encrypted message itself.
+      final notificationsGranted =
+          await PushNotificationService.requestPermissionForMessageSend();
+      if (!notificationsGranted && mounted) {
+        final openSettings = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Turn on message notifications'),
+            content: const Text(
+              'HelloDev can still send this message, but notifications are off. '
+              'Open Settings → Apps → HelloDev → Notifications to receive replies '
+              'when you leave the conversation.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Not now'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Open settings'),
+              ),
+            ],
+          ),
+        );
+        if (openSettings == true) {
+          await AppPermissionService.openAppSettings();
+        }
+      }
+      if (!mounted) return;
+
       await repository.sendTextMessage(
         conversationId: widget.conversationId,
         body: body,
@@ -255,10 +290,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       _controller.clear();
       ref.invalidate(conversationsProvider);
     } catch (error) {
-      _showMessage(_friendlyChatError(error));
+      _showMessage(_friendlyE2eeError(error));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  String _friendlyE2eeError(Object error) {
+    final raw = error.toString().toLowerCase();
+    if (raw.contains('no active encrypted messaging devices') ||
+        raw.contains('every conversation member needs an active encrypted messaging device') ||
+        raw.contains('register this installation for encrypted messaging first') ||
+        raw.contains('no active device') ||
+        raw.contains('not registered in this conversation')) {
+      return 'Secure chat is not ready for everyone yet. Ask each participant to open HelloDev once so their encrypted device keys can register, then try again.';
+    }
+    if (raw.contains('post-quantum pre-keys') ||
+        raw.contains('pre-key') ||
+        raw.contains('prekey')) {
+      return 'A participant’s secure keys need refreshing. Ask them to open HelloDev and keep the app updated, then try again.';
+    }
+    return _friendlyChatError(error);
   }
 
   Future<void> _sendAttachment() async {
@@ -712,16 +764,11 @@ class _MessageComposer extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton.filled(
+          QuietSendButton(
             tooltip: 'Send message',
-            onPressed: sending ? null : onSend,
-            icon: sending
-                ? const SizedBox(
-                    width: 17,
-                    height: 17,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.arrow_upward_rounded),
+            busy: sending,
+            onPressed: onSend,
+            icon: Icons.send_outlined,
           ),
         ],
       ),

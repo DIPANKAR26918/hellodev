@@ -83,9 +83,12 @@ Deno.serve(async (request: Request) => {
     const { error: updateError } = await admin
       .from("developer_sessions")
       .update({
+        status: "ended",
+        ended_at: new Date().toISOString(),
         broadcast_status: "ended",
         broadcast_ended_at: new Date().toISOString(),
         playback_url: null,
+        live_egress_id: null,
       })
       .eq("id", sessionId)
       .eq("host_id", authData.user.id);
@@ -93,7 +96,7 @@ Deno.serve(async (request: Request) => {
       console.error("Could not update broadcast status:", updateError.message);
       return json({ error: "The stream stopped, but the session status could not be updated." }, 500);
     }
-    return json({ broadcastStatus: "ended" });
+    return json({ status: "ended", broadcastStatus: "ended" });
   } catch (error) {
     console.error("Live broadcast stop failed:", error);
     return json({

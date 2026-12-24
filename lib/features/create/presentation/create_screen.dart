@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/media/video_duration_reader.dart';
@@ -148,209 +150,235 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              _ModeSelector(
-                selected: _mode,
-                onChanged: _publishing
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _mode = value;
-                          _media = const [];
-                          _altTexts = const [];
-                          _transcripts = const [];
-                          _captionTracks = const [];
-                          _coverFile = null;
-                          _videoDurationSeconds = null;
-                          _readingVideoDuration = false;
-                          _selectedTopics = const [];
-                        });
-                      },
-              ),
-              const SizedBox(height: 20),
-              _MediaPickerPanel(
-                mode: _mode,
-                media: _media,
-                onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
-                onRemove: _publishing ? null : _removeMedia,
-              ),
-              if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _VideoFormatNotice(
-                  durationSeconds: _videoDurationSeconds,
-                  loading: _readingVideoDuration,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: EdgeInsets.all(_publishing ? 12 : 0),
+                decoration: BoxDecoration(
+                  color: _publishing
+                      ? colors.surfaceContainerLow.withValues(alpha: .72)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                  border: _publishing
+                      ? Border.all(color: colors.outlineVariant)
+                      : null,
                 ),
-              ],
-              if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
-                const SizedBox(height: 16),
-                Text(
-                  'Accessibility',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                for (var index = 0; index < _media.length; index++) ...[
-                  TextField(
-                    key: ValueKey('alt-text-$index'),
-                    maxLength: 500,
-                    onChanged: (value) => _altTexts[index] = value,
-                    decoration: InputDecoration(
-                      labelText: 'Alt text · ${_media[index].name}',
-                      hintText: 'Describe what appears in this media.',
-                      counterText: '',
-                    ),
-                  ),
-                  if (_isVideo(_media[index])) ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      key: ValueKey('transcript-$index'),
-                      minLines: 2,
-                      maxLines: 5,
-                      maxLength: 10000,
-                      onChanged: (value) => _transcripts[index] = value,
-                      decoration: const InputDecoration(
-                        labelText: 'Video transcript (optional)',
-                        hintText:
-                            'Add the spoken words for people who cannot hear the audio.',
-                        counterText: '',
+                child: IgnorePointer(
+                  ignoring: _publishing,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 180),
+                    opacity: _publishing ? .42 : 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                      _ModeSelector(
+                        selected: _mode,
+                        onChanged: _publishing
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _mode = value;
+                                  _media = const [];
+                                  _altTexts = const [];
+                                  _transcripts = const [];
+                                  _captionTracks = const [];
+                                  _coverFile = null;
+                                  _videoDurationSeconds = null;
+                                  _readingVideoDuration = false;
+                                  _selectedTopics = const [];
+                                });
+                              },
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                ],
-              ],
-              if (_mode == _CreateMode.reel) ...[
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _chooseCover,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(
-                    _coverFile == null
-                        ? 'Choose Reel cover image'
-                        : 'Cover: ${_coverFile!.name}',
-                  ),
-                ),
-                if (_coverFile != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _publishing
-                          ? null
-                          : () => setState(() => _coverFile = null),
-                      child: const Text('Remove cover'),
-                    ),
-                  ),
-              ],
-              if (_mode == _CreateMode.reel && _media.length == 1) ...[
-                OutlinedButton.icon(
-                  onPressed: _publishing ? null : _editReelVideo,
-                  icon: const Icon(Icons.tune_rounded),
-                  label: const Text('Trim video & add subtitles'),
-                ),
-                if (_captionTracks.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      '${_captionTracks.length} timed subtitle cues added',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 20),
+                      _MediaPickerPanel(
+                        mode: _mode,
+                        media: _media,
+                        onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
+                        onRemove: _publishing ? null : _removeMedia,
                       ),
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 18),
-              if (_mode != _CreateMode.story) ...[
-                TextField(
-                  controller: _titleController,
-                  maxLength: 120,
-                  decoration: const InputDecoration(
-                    labelText: 'Title (optional)',
-                    hintText: 'Give your build a clear name',
-                    counterText: '',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Topics',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                topics.when(
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, stack) => Text(
-                    'Topics unavailable.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
-                  data: (items) => Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
-                    children: [
-                      for (final topic in items)
-                        FilterChip(
-                          label: Text(topic.label),
-                          selected: _selectedTopics.contains(topic.slug),
-                          onSelected: _publishing
+                      if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _VideoFormatNotice(
+                          durationSeconds: _videoDurationSeconds,
+                          loading: _readingVideoDuration,
+                        ),
+                      ],
+                      if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'Accessibility',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        for (var index = 0; index < _media.length; index++) ...[
+                          TextField(
+                            key: ValueKey('alt-text-$index'),
+                            maxLength: 500,
+                            onChanged: (value) => _altTexts[index] = value,
+                            decoration: InputDecoration(
+                              labelText: 'Alt text · ${_media[index].name}',
+                              hintText: 'Describe what appears in this media.',
+                              counterText: '',
+                            ),
+                          ),
+                          if (_isVideo(_media[index])) ...[
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: ValueKey('transcript-$index'),
+                              minLines: 2,
+                              maxLines: 5,
+                              maxLength: 10000,
+                              onChanged: (value) => _transcripts[index] = value,
+                              decoration: const InputDecoration(
+                                labelText: 'Video transcript (optional)',
+                                hintText:
+                                    'Add the spoken words for people who cannot hear the audio.',
+                                counterText: '',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                      if (_mode == _CreateMode.reel) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _chooseCover,
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text(
+                            _coverFile == null
+                                ? 'Choose Reel cover image'
+                                : 'Cover: ${_coverFile!.name}',
+                          ),
+                        ),
+                        if (_coverFile != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: _publishing
+                                  ? null
+                                  : () => setState(() => _coverFile = null),
+                              child: const Text('Remove cover'),
+                            ),
+                          ),
+                      ],
+                      if (_mode == _CreateMode.reel && _media.length == 1) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _editReelVideo,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: const Text('Trim video & add subtitles'),
+                        ),
+                        if (_captionTracks.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              '${_captionTracks.length} timed subtitle cues added',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: 18),
+                      if (_mode != _CreateMode.story) ...[
+                        TextField(
+                          controller: _titleController,
+                          maxLength: 120,
+                          decoration: const InputDecoration(
+                            labelText: 'Title (optional)',
+                            hintText: 'Give your build a clear name',
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Topics',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        topics.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (error, stack) => Text(
+                            'Topics unavailable.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.error,
+                            ),
+                          ),
+                          data: (items) => Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: [
+                              for (final topic in items)
+                                FilterChip(
+                                  label: Text(topic.label),
+                                  selected: _selectedTopics.contains(topic.slug),
+                                  onSelected: _publishing
+                                      ? null
+                                      : (selected) {
+                                          setState(() {
+                                            if (selected &&
+                                                _selectedTopics.length < 5) {
+                                              _selectedTopics = [
+                                                ..._selectedTopics,
+                                                topic.slug,
+                                              ];
+                                            } else {
+                                              _selectedTopics = _selectedTopics
+                                                  .where((slug) => slug != topic.slug)
+                                                  .toList(growable: false);
+                                            }
+                                          });
+                                        },
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _visibility,
+                          decoration: const InputDecoration(labelText: 'Audience'),
+                          items: const [
+                            DropdownMenuItem(value: 'public', child: Text('Public')),
+                            DropdownMenuItem(
+                              value: 'followers',
+                              child: Text('Accepted followers'),
+                            ),
+                          ],
+                          onChanged: _publishing
                               ? null
-                              : (selected) {
-                                  setState(() {
-                                    if (selected &&
-                                        _selectedTopics.length < 5) {
-                                      _selectedTopics = [
-                                        ..._selectedTopics,
-                                        topic.slug,
-                                      ];
-                                    } else {
-                                      _selectedTopics = _selectedTopics
-                                          .where((slug) => slug != topic.slug)
-                                          .toList(growable: false);
-                                    }
-                                  });
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _visibility = value);
+                                  }
                                 },
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _visibility,
-                  decoration: const InputDecoration(labelText: 'Audience'),
-                  items: const [
-                    DropdownMenuItem(value: 'public', child: Text('Public')),
-                    DropdownMenuItem(
-                      value: 'followers',
-                      child: Text('Accepted followers'),
+                        const SizedBox(height: 14),
+                      ],
+                      TextField(
+                        controller: _captionController,
+                        minLines: 3,
+                        maxLines: 7,
+                        maxLength: _mode == _CreateMode.story ? 280 : 3000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: _mode == _CreateMode.story
+                              ? 'Add a story caption'
+                              : 'Write a caption or build update',
+                          hintText: switch (_mode) {
+                            _CreateMode.post => 'Share what you built or learned.',
+                            _CreateMode.reel => 'What should people notice?',
+                            _CreateMode.story => 'A quick update.',
+                          },
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      ],
                     ),
-                  ],
-                  onChanged: _publishing
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _visibility = value);
-                          }
-                        },
-                ),
-                const SizedBox(height: 14),
-              ],
-              TextField(
-                controller: _captionController,
-                minLines: 3,
-                maxLines: 7,
-                maxLength: _mode == _CreateMode.story ? 280 : 3000,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: _mode == _CreateMode.story
-                      ? 'Add a story caption'
-                      : 'Write a caption or build update',
-                  hintText: switch (_mode) {
-                    _CreateMode.post => 'Share what you built or learned.',
-                    _CreateMode.reel => 'What should people notice?',
-                    _CreateMode.story => 'A quick update.',
-                  },
-                  alignLabelWithHint: true,
+                  ),
                 ),
               ),
               if (_publishing) ...[
@@ -432,20 +460,129 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     );
   }
 
+  Future<ImageSource?> _chooseMediaSource() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Use camera'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _ensureMediaPermission({
+    required bool camera,
+    required bool video,
+  }) async {
+    final permissions = camera
+        ? <Permission>[
+            Permission.camera,
+            if (video) Permission.microphone,
+          ]
+        : <Permission>[
+            Permission.photos,
+            if (video && defaultTargetPlatform == TargetPlatform.android)
+              Permission.videos,
+          ];
+
+    try {
+      final statuses = await permissions.request();
+      final granted = statuses.values.every(
+        (status) => status.isGranted || status.isLimited,
+      );
+      if (granted) return true;
+      if (!mounted) return false;
+
+      final openSettings = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(camera ? 'Camera permission needed' : 'Gallery permission needed'),
+          content: Text(
+            camera
+                ? 'Allow camera access for HelloDev in Settings → Apps → HelloDev → Permissions → Camera. Video recording also needs microphone access.'
+                : 'Allow photo and video access for HelloDev in Settings → Apps → HelloDev → Permissions → Photos and videos.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Open settings'),
+            ),
+          ],
+        ),
+      );
+      if (openSettings == true) {
+        await openAppSettings();
+      }
+      return false;
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Could not check media permissions. Please try again.');
+      }
+      return false;
+    }
+  }
+
   Future<void> _pickMedia() async {
+    if (_publishing || _readingVideoDuration) return;
+    final source = await _chooseMediaSource();
+    if (source == null || !mounted) return;
+    final usingCamera = source == ImageSource.camera;
+
     try {
       switch (_mode) {
         case _CreateMode.post:
-          final files = await _picker.pickMultiImage(limit: 10);
-          if (!mounted || files.isEmpty) return;
-          setState(() {
-            _media = files;
-            _altTexts = List<String>.filled(files.length, '');
-            _transcripts = List<String>.filled(files.length, '');
-          });
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: false,
+          )) {
+            return;
+          }
+          if (usingCamera) {
+            final file = await _picker.pickImage(source: ImageSource.camera);
+            if (!mounted || file == null) return;
+            setState(() {
+              _media = [file];
+              _altTexts = [''];
+              _transcripts = [''];
+            });
+          } else {
+            final files = await _picker.pickMultiImage(limit: 10);
+            if (!mounted || files.isEmpty) return;
+            setState(() {
+              _media = files;
+              _altTexts = List<String>.filled(files.length, '');
+              _transcripts = List<String>.filled(files.length, '');
+            });
+          }
           break;
         case _CreateMode.reel:
-          final file = await _picker.pickVideo(source: ImageSource.gallery);
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: true,
+          )) {
+            return;
+          }
+          final file = await _picker.pickVideo(source: source);
           if (!mounted || file == null) return;
           setState(() {
             _readingVideoDuration = true;
@@ -455,7 +592,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           if (!mounted) return;
           if (duration == null || duration <= 0) {
             setState(() => _readingVideoDuration = false);
-            _showMessage('Could not read this video duration. Choose another video format and try again.');
+            _showMessage(
+              'Could not read this video duration. Choose another video format and try again.',
+            );
             return;
           }
           setState(() {
@@ -469,7 +608,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           });
           break;
         case _CreateMode.story:
-          final file = await _picker.pickMedia();
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: !usingCamera,
+          )) {
+            return;
+          }
+          final file = usingCamera
+              ? await _picker.pickImage(source: ImageSource.camera)
+              : await _picker.pickMedia();
           if (!mounted || file == null) return;
           setState(() {
             _media = [file];
@@ -486,6 +633,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _editReelVideo() async {
+    if (_publishing) return;
     if (_media.length != 1 || !_isVideo(_media.single)) {
       _showMessage('Choose one video before opening the Reel editor.');
       return;
@@ -515,12 +663,20 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _chooseCover() async {
-    final file = await _picker.pickImage(source: ImageSource.gallery);
+    if (_publishing) return;
+    final source = await _chooseMediaSource();
+    if (source == null || !mounted) return;
+    final usingCamera = source == ImageSource.camera;
+    if (!await _ensureMediaPermission(camera: usingCamera, video: false)) {
+      return;
+    }
+    final file = await _picker.pickImage(source: source);
     if (file == null || !mounted) return;
     setState(() => _coverFile = file);
   }
 
   void _removeMedia(int index) {
+    if (_publishing) return;
     setState(() {
       _media = [..._media]..removeAt(index);
       _altTexts = [..._altTexts]..removeAt(index);
@@ -533,6 +689,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<void> _publish() async {
+    if (_publishing) return;
     final repository = ref.read(socialRepositoryProvider);
     if (repository == null) {
       _showMessage('Sign in before publishing.');
@@ -560,6 +717,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _publishing = true;
       _progress = 0;

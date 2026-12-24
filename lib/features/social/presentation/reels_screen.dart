@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:interactive_media_ads/interactive_media_ads.dart';
 import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../application/social_providers.dart';
@@ -618,6 +619,9 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     WidgetsBinding.instance.addObserver(this);
     _lifecycleResumed = WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (widget.active && _lifecycleResumed) {
+      unawaited(WakelockPlus.enable());
+    }
     _liked = widget.post.isLiked;
     _saved = widget.post.isSaved;
     _following = widget.post.isFollowing;
@@ -643,6 +647,11 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycleResumed = state == AppLifecycleState.resumed;
+    if (_lifecycleResumed && widget.active) {
+      unawaited(WakelockPlus.enable());
+    } else {
+      unawaited(WakelockPlus.disable());
+    }
     if (_lifecycleResumed) {
       unawaited(_ensureProxyAndSyncPlayback());
     } else {
@@ -661,6 +670,13 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   void didUpdateWidget(covariant _ReelPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) {
+      if (widget.active && _lifecycleResumed) {
+        unawaited(WakelockPlus.enable());
+      } else {
+        unawaited(WakelockPlus.disable());
+      }
+    }
     final postChanged = oldWidget.post.id != widget.post.id;
     if (postChanged) {
       _liked = widget.post.isLiked;
@@ -943,6 +959,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (widget.active) unawaited(WakelockPlus.disable());
     _timelineTimer?.cancel();
     _contentProgressTimer?.cancel();
     final controller = _controller;
