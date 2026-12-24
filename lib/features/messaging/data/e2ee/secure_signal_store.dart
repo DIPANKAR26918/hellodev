@@ -170,6 +170,41 @@ class SecureSignalStore
     });
   }
 
+  /// Allocates a monotonically increasing key ID. Consumed pre-key
+  /// records are deleted, so deriving the next ID only from live records can
+  /// reuse IDs that the server has already marked as claimed.
+  Future<int> allocateNextId(
+    String namespace, {
+    required int minimumNext,
+  }) async {
+    return _writeLock.synchronized(() async {
+      return _database.transaction((txn) async {
+        final rows = await txn.query(
+          'signal_records',
+          columns: ['record_value'],
+          where: 'store_name = ? AND record_key = ?',
+          whereArgs: ['counter', namespace],
+          limit: 1,
+        );
+        final savedNext = rows.isEmpty
+            ? minimumNext
+            : int.tryParse(utf8.decode(rows.first['record_value'] as Uint8List)) ??
+                  minimumNext;
+        final allocated = savedNext < minimumNext ? minimumNext : savedNext;
+        await txn.insert(
+          'signal_records',
+          {
+            'store_name': 'counter',
+            'record_key': namespace,
+            'record_value': _utf8((allocated + 1).toString()),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        return allocated;
+      });
+    });
+  }
+
   Future<List<int>> _keys(String storeName) async {
     final rows = await _database.query(
       'signal_records',
