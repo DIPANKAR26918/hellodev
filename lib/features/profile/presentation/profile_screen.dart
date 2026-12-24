@@ -264,7 +264,63 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   );
                 },
               ),
-              const SliverToBoxAdapter(child: DeveloperRankSection()),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: colors.outlineVariant.withValues(alpha: 0.72),
+                      ),
+                    ),
+                    child: Theme(
+                      data: theme.copyWith(dividerColor: Colors.transparent),
+                      child: ExpansionTile(
+                        initiallyExpanded: false,
+                        tilePadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        childrenPadding: EdgeInsets.zero,
+                        collapsedShape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        leading: Icon(
+                          Icons.military_tech_outlined,
+                          color: colors.primary,
+                          size: 23,
+                        ),
+                        title: Text(
+                          'Developer standing',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Rank and contribution history',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        children: const [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
+                            child: DeveloperRankSection(
+                              showHeading: false,
+                              compact: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
