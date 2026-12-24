@@ -645,7 +645,7 @@ class _EncryptionNotice extends StatelessWidget {
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              'New text messages are end-to-end encrypted',
+              'New messages, photos and videos are end-to-end encrypted',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: colors.onSurfaceVariant,
