@@ -88,7 +88,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
 
       _lastReadMessageId = incomingIds.last;
-      unawaited(_markMessagesRead(repository, incomingIds));
+      unawaited(_markMessagesRead(repository));
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scrollToBottom();
       });
@@ -182,14 +182,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Future<void> _markMessagesRead(
     MessagingRepository? repository,
-    List<String> messageIds,
   ) async {
     if (repository == null) return;
     try {
-      await repository.markConversationRead(
-        widget.conversationId,
-        messageIds: messageIds,
-      );
+      await repository.markConversationRead(widget.conversationId);
       ref.invalidate(conversationsProvider);
     } catch (_) {
       // A transient receipts failure must not interrupt an open conversation.
