@@ -15,6 +15,27 @@ const html = (title: string, message: string, status = 200) => {
   );
 };
 
+const APP_RETURN_URI = "io.hellodev.app:///profile/connections";
+
+function returnToApp(
+  status: "success" | "cancelled" | "failed" | "expired",
+  platform?: string,
+): Response {
+  const target = new URL(APP_RETURN_URI);
+  target.searchParams.set("oauth", status);
+  if (platform && ["codeforces", "stackoverflow", "codechef"].includes(platform)) {
+    target.searchParams.set("platform", platform);
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.toString(),
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -239,22 +260,14 @@ Deno.serve(async (request: Request) => {
     return html("Invalid callback", "Return to HelloDev and start the connection again.", 405);
   }
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return html("Connection unavailable", "HelloDev's account connection service is not configured.", 503);
+    return returnToApp("failed");
   }
 
   const url = new URL(request.url);
   const providerError = url.searchParams.get("error");
-  if (providerError) {
-    return html(
-      "Connection cancelled",
-      "The provider did not authorize HelloDev. Return to the app to try again.",
-      400,
-    );
-  }
-
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
-  if (!code || !state) {
+  if (!state || (!code && !providerError)) {
     return html("Invalid callback", "The provider response was incomplete. Return to HelloDev and try again.", 400);
   }
 
@@ -269,17 +282,21 @@ Deno.serve(async (request: Request) => {
     );
     if (stateError) {
       console.error("Could not consume coding-platform OAuth state:", stateError.message);
-      return html("Connection unavailable", "HelloDev could not verify this sign-in. Start again from the app.", 503);
+      return returnToApp("failed");
     }
     const savedState = Array.isArray(states) ? states[0] : null;
     if (!savedState) {
-      return html("Sign-in expired", "This connection request has expired or was already used. Return to HelloDev and start again.", 400);
+      return returnToApp("expired");
+    }
+
+    const platform = String(savedState.platform);
+    if (providerError) {
+      return returnToApp("cancelled", platform);
     }
 
     const callbackUrl =
       (Deno.env.get("CODING_PLATFORM_OAUTH_CALLBACK_URL") ?? "").trim() ||
       `${supabaseUrl.replace(/\/$/, "")}/functions/v1/coding-platform-oauth-callback`;
-    const platform = String(savedState.platform);
     let identity: ProviderIdentity;
 
     if (platform === "codeforces") {
@@ -325,7 +342,7 @@ Deno.serve(async (request: Request) => {
         throw new Error("CodeChef verified the account, but HelloDev could not securely save its connection. Try again.");
       }
     } else {
-      return html("Provider unavailable", "This provider does not have an active connector yet.", 400);
+      return returnToApp("failed", platform);
     }
 
     const { error: accountError } = await admin
@@ -341,26 +358,12 @@ Deno.serve(async (request: Request) => {
       }, { onConflict: "user_id,platform" });
     if (accountError) {
       console.error("Could not save verified coding account:", accountError.message);
-      return html("Could not save account", "The provider verified your account, but HelloDev could not save it. Return to the app and try again.", 500);
+      return returnToApp("failed", platform);
     }
 
-    const label = platform === "codeforces"
-      ? "Codeforces"
-      : platform === "stackoverflow"
-        ? "Stack Overflow"
-        : "CodeChef";
-    return html(
-      `${label} connected`,
-      "Your account is verified and linked to HelloDev. Close this tab and return to the app; your developer stats will sync there.",
-    );
+    return returnToApp("success", platform);
   } catch (error) {
     console.error("Coding-platform OAuth callback failed:", error);
-    return html(
-      "Connection failed",
-      error instanceof Error
-        ? error.message
-        : "HelloDev could not complete this provider connection. Return to the app and try again.",
-      500,
-    );
+    return returnToApp("failed");
   }
 });
