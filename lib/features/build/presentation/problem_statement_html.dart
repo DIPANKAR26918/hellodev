@@ -76,7 +76,7 @@ class ProblemStatementHtml extends StatelessWidget {
           fontFamily: 'Lato',
           fontSize: html.FontSize(15),
           margin: html.Margins.zero,
-          padding: EdgeInsets.zero,
+          padding: html.HtmlPaddings.zero,
         ),
         'p': html.Style(
           fontFamily: 'Lato',
@@ -88,7 +88,7 @@ class ProblemStatementHtml extends StatelessWidget {
           fontSize: html.FontSize(13),
           color: colors.onSurface,
           backgroundColor: colors.surfaceContainerLow,
-          padding: const EdgeInsets.all(12),
+          padding: const html.HtmlPaddings.all(12),
           whiteSpace: html.WhiteSpace.pre,
         ),
         'code': html.Style(
