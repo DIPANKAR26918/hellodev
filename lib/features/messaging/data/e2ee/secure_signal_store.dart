@@ -183,6 +183,20 @@ class SecureSignalStore
     }
   }
 
+  /// Persists fresh serialized key material, then wipes the caller's
+  /// temporary serialization buffer as well as the database-write copy.
+  Future<void> _writeSensitive(
+    String storeName,
+    String key,
+    Uint8List value,
+  ) async {
+    try {
+      await _write(storeName, key, value);
+    } finally {
+      value.fillRange(0, value.length, 0);
+    }
+  }
+
   Future<bool> _has(String storeName, String key) async {
     final rows = await _database.query(
       'signal_records',
