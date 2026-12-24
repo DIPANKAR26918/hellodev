@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
@@ -64,7 +65,8 @@ class MessagingRepository {
       await SignalE2eeClient.open(_client);
     } catch (_) {
       // Preserve inbox access if secure storage or device registration is
-      // temporarily unavailable. Sending still fails closed without E2EE.
+      // temporarily unavailable. The compatibility send path is separately
+      // gated by the database to legacy conversations with missing devices.
     }
 
     final rows = await _client
@@ -489,7 +491,10 @@ class MessagingRepository {
     return controller.stream;
   }
 
-  Future<void> sendTextMessage({
+  /// Sends E2EE when every conversation member has an active Signal device.
+  /// If any member is still on a legacy build, it sends a clearly unencrypted
+  /// compatibility message. Database RLS independently enforces this downgrade.
+  Future<bool> sendTextMessage({
     required String conversationId,
     required String body,
   }) async {
@@ -501,13 +506,135 @@ class MessagingRepository {
     }
 
     final e2ee = await SignalE2eeClient.open(_client);
-    await e2ee.sendEncryptedText(
-      conversationId: conversationId,
-      text: trimmed,
+    if (!await e2ee.hasCompleteConversationDeviceCoverage(conversationId)) {
+      await _insertCompatibilityPlaintextMessage(
+        conversationId: conversationId,
+        messageType: 'text',
+        body: trimmed,
+      );
+      return false;
+    }
+
+    try {
+      await e2ee.sendEncryptedText(
+        conversationId: conversationId,
+        text: trimmed,
+      );
+      return true;
+    } catch (error) {
+      if (!_isMissingConversationDeviceError(error)) rethrow;
+      await _insertCompatibilityPlaintextMessage(
+        conversationId: conversationId,
+        messageType: 'text',
+        body: trimmed,
+      );
+      return false;
+    }
+  }
+
+  /// Reports the current conversation's encryption capability for the UI.
+  Future<bool> isEndToEndEncryptionReady(String conversationId) async {
+    final e2ee = await SignalE2eeClient.open(_client);
+    return e2ee.hasCompleteConversationDeviceCoverage(conversationId);
+  }
+
+  bool _isMissingConversationDeviceError(Object error) {
+    return error.toString().contains(
+      'Every conversation member needs an active encrypted messaging device',
     );
   }
 
-  Future<void> sendMediaMessage({
+  Future<void> _insertCompatibilityPlaintextMessage({
+    required String conversationId,
+    required String messageType,
+    String body = '',
+    String? mediaPath,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in to send messages.');
+    }
+    if (messageType == 'encrypted' ||
+        (body.trim().isEmpty && mediaPath == null) ||
+        body.length > 4000) {
+      throw ArgumentError('The compatibility message payload is invalid.');
+    }
+
+    await _client.from('messages').insert({
+      'conversation_id': conversationId,
+      'sender_id': userId,
+      'message_type': messageType,
+      'body': body,
+      'media_path': mediaPath,
+      'is_encrypted': false,
+    });
+  }
+
+  Future<void> _sendCompatibilityPlaintextMedia({
+    required String conversationId,
+    required XFile file,
+    required String mimeType,
+    required String contentType,
+    required String caption,
+  }) async {
+    final userId = _userId;
+    if (userId == null) {
+      throw const AuthException('Sign in to send media.');
+    }
+
+    final extension = switch (mimeType) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      'image/gif' => 'gif',
+      'video/mp4' => 'mp4',
+      'video/quicktime' => 'mov',
+      'video/webm' => 'webm',
+      _ => throw ArgumentError('This image or video format is not supported.'),
+    };
+    final storagePath =
+        '$userId/chat/$conversationId/legacy-${_secureRandomToken()}.$extension';
+    final bytes = await file.readAsBytes();
+
+    try {
+      await _client.storage.from(_mediaBucket).uploadBinary(
+        storagePath,
+        bytes,
+        fileOptions: FileOptions(
+          contentType: mimeType,
+          upsert: false,
+        ),
+      );
+      await _insertCompatibilityPlaintextMessage(
+        conversationId: conversationId,
+        messageType: contentType,
+        body: caption.trim(),
+        mediaPath: storagePath,
+      );
+    } catch (_) {
+      try {
+        await _client.storage.from(_mediaBucket).remove([storagePath]);
+      } catch (_) {
+        // Keep the original send failure; an orphan cleanup can be retried.
+      }
+      rethrow;
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
+  }
+
+  static String _secureRandomToken() {
+    final random = math.Random.secure();
+    return List.generate(
+      24,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
+  }
+
+  /// Sends encrypted attachments when all participants have current secure
+  /// devices. Otherwise, preserves old-client compatibility with a plaintext
+  /// storage object and a message row that is explicitly marked unencrypted.
+  Future<bool> sendMediaMessage({
     required String conversationId,
     required XFile file,
     String caption = '',
@@ -547,15 +674,40 @@ class MessagingRepository {
       throw ArgumentError('This image or video format is not supported.');
     }
 
+    final contentType = mimeType.startsWith('video/') ? 'video' : 'image';
     final e2ee = await SignalE2eeClient.open(_client);
-    await e2ee.sendEncryptedMedia(
-      conversationId: conversationId,
-      fileBytes: await file.readAsBytes(),
-      contentType: mimeType.startsWith('video/') ? 'video' : 'image',
-      mimeType: mimeType,
-      fileName: file.name,
-      caption: caption,
-    );
+    if (!await e2ee.hasCompleteConversationDeviceCoverage(conversationId)) {
+      await _sendCompatibilityPlaintextMedia(
+        conversationId: conversationId,
+        file: file,
+        mimeType: mimeType,
+        contentType: contentType,
+        caption: caption,
+      );
+      return false;
+    }
+
+    try {
+      await e2ee.sendEncryptedMedia(
+        conversationId: conversationId,
+        fileBytes: await file.readAsBytes(),
+        contentType: contentType,
+        mimeType: mimeType,
+        fileName: file.name,
+        caption: caption,
+      );
+      return true;
+    } catch (error) {
+      if (!_isMissingConversationDeviceError(error)) rethrow;
+      await _sendCompatibilityPlaintextMedia(
+        conversationId: conversationId,
+        file: file,
+        mimeType: mimeType,
+        contentType: contentType,
+        caption: caption,
+      );
+      return false;
+    }
   }
 
   Future<void> markConversationRead(String conversationId) async {

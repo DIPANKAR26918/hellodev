@@ -55,6 +55,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
     final messages = ref.watch(messagesProvider);
     final conversations = ref.watch(conversationsProvider);
+    final encryptionAvailability = ref.watch(
+      conversationEncryptionAvailabilityProvider(widget.conversationId),
+    );
     final typingSession = ref.watch(
       chatTypingSessionProvider(widget.conversationId),
     );
@@ -123,7 +126,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ? null
               : () => _blockDeveloper(directOtherMember!),
         ),
-        const _EncryptionNotice(),
+        _EncryptionNotice(status: encryptionAvailability),
         Expanded(
           child: messages.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -283,12 +286,20 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       if (!mounted) return;
 
-      await repository.sendTextMessage(
+      final encrypted = await repository.sendTextMessage(
         conversationId: widget.conversationId,
         body: body,
       );
       _controller.clear();
       ref.invalidate(conversationsProvider);
+      ref.invalidate(
+        conversationEncryptionAvailabilityProvider(widget.conversationId),
+      );
+      if (!encrypted) {
+        _showMessage(
+          'Sent without end-to-end encryption. Everyone must update HelloDev to enable secure chat.',
+        );
+      }
     } catch (error) {
       _showMessage(_friendlyE2eeError(error));
     } finally {
@@ -334,11 +345,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _stopTyping();
     setState(() => _sending = true);
     try {
-      await repository.sendMediaMessage(
+      final encrypted = await repository.sendMediaMessage(
         conversationId: widget.conversationId,
         file: file,
       );
       ref.invalidate(conversationsProvider);
+      ref.invalidate(
+        conversationEncryptionAvailabilityProvider(widget.conversationId),
+      );
+      if (!encrypted) {
+        _showMessage(
+          'Attachment sent without end-to-end encryption. Everyone must update HelloDev to enable secure chat.',
+        );
+      }
     } catch (error) {
       _showMessage(_friendlyChatError(error));
     } finally {
@@ -677,30 +696,57 @@ class _ConversationHeader extends StatelessWidget {
 }
 
 class _EncryptionNotice extends StatelessWidget {
-  const _EncryptionNotice();
+  const _EncryptionNotice({required this.status});
+
+  final AsyncValue<bool> status;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final ready = status.asData?.value;
+    final checking = ready == null && status.isLoading;
+    final hasError = status.hasError;
+    final encrypted = ready == true;
+    final message = checking
+        ? 'Checking secure chat status…'
+        : hasError
+        ? 'Could not verify secure chat. Try again before sending.'
+        : encrypted
+        ? 'End-to-end encryption is active for every participant'
+        : 'A participant needs to update HelloDev. Messages will send without end-to-end encryption until everyone is updated.';
+    final icon = checking
+        ? Icons.lock_clock_outlined
+        : encrypted
+        ? Icons.lock_outline_rounded
+        : Icons.lock_open_rounded;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-      color: colors.surfaceContainerLow,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      color: encrypted || checking
+          ? colors.surfaceContainerLow
+          : colors.errorContainer.withValues(alpha: .55),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.lock_outline_rounded,
-            size: 13,
-            color: colors.onSurfaceVariant,
+            icon,
+            size: 14,
+            color: encrypted || checking
+                ? colors.onSurfaceVariant
+                : colors.onErrorContainer,
           ),
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              'New messages, photos and videos are end-to-end encrypted',
+              message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: encrypted || checking
+                    ? colors.onSurfaceVariant
+                    : colors.onErrorContainer,
+                height: 1.35,
               ),
             ),
           ),
@@ -743,7 +789,7 @@ class _MessageComposer extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           IconButton(
-            tooltip: 'Attach encrypted photo or video',
+            tooltip: 'Attach photo or video',
             onPressed: sending ? null : onAttach,
             icon: const Icon(Icons.attach_file_rounded),
           ),
