@@ -4,7 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:libsignal/libsignal.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:synchronized/synchronized.dart';
 
@@ -707,6 +708,23 @@ class SignalE2eeClient {
       throw const FormatException('The optional pre-key is malformed.');
     }
     return Uint8List.fromList(base64Decode(value));
+  }
+
+  /// Removes any decrypted video files left in the app temp directory by
+  /// a prior process. Active playback files are removed by their widgets.
+  static Future<void> clearTemporaryDecryptedMedia() async {
+    if (kIsWeb) return;
+    try {
+      final directory = await getTemporaryDirectory();
+      await for (final entity in directory.list(followLinks: false)) {
+        if (entity is File &&
+            p.basename(entity.path).startsWith('hellodev_e2ee_')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Temp cleanup is best-effort; no ciphertext or keys are stored here.
+    }
   }
 
   Future<void> close() async {
