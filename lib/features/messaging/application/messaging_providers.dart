@@ -58,10 +58,9 @@ final conversationsProvider = FutureProvider<List<ChatConversation>>((
 ) async {
   final repository = ref.watch(messagingRepositoryProvider);
   if (repository == null) return const [];
-  final client = ref.read(supabaseClientProvider);
-  if (client != null && !kIsWeb && client.auth.currentUser != null) {
-    await SignalE2eeClient.open(client);
-  }
+  // Device registration runs best-effort at app startup and again inside
+  // the repository's inbox fetch. A secure-store/network failure must not
+  // turn an otherwise readable inbox into a failed FutureProvider.
   return repository.fetchConversations();
 });
 
