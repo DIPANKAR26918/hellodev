@@ -338,6 +338,9 @@ class MessagingRepository {
                     payload['content_type'] as String? ?? 'text';
                 row['body'] = payload['body'] as String? ?? '';
                 row['message_type'] = contentType;
+                if (contentType != 'image' && contentType != 'video') {
+                  row['media_path'] = null;
+                }
 
                 if ((contentType == 'image' || contentType == 'video') &&
                     row['media_path'] is String) {
