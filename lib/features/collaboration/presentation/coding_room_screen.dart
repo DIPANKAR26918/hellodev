@@ -1623,7 +1623,7 @@ class _RoomChatState extends State<_RoomChat> {
               if (messages.isEmpty) {
                 return Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1922,7 +1922,7 @@ class _RoomChatState extends State<_RoomChat> {
         ),
         if (!widget.ended)
           Container(
-            padding: const EdgeInsets.fromLTRB(7, 8, 7, 5),
+            padding: const EdgeInsets.fromLTRB(7, 5, 7, 5),
             decoration: BoxDecoration(
               color: colors.surface,
               border: Border(
@@ -1931,36 +1931,31 @@ class _RoomChatState extends State<_RoomChat> {
             ),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'QUICK REACTIONS',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .45,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    for (final emoji in _quickReactions)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: InkWell(
-                          onTap: () => _insertReaction(emoji),
-                          borderRadius: BorderRadius.circular(18),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              emoji,
-                              style: const TextStyle(fontSize: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final emoji in _quickReactions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: InkWell(
+                            onTap: () => _insertReaction(emoji),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              child: Text(
+                                emoji,
+                                style: const TextStyle(fontSize: 16),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Row(
@@ -2027,17 +2022,6 @@ class _RoomChatState extends State<_RoomChat> {
                           : const Icon(Icons.send_rounded, size: 18),
                     ),
                   ],
-                ),
-                const SizedBox(height: 3),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Messages are visible to everyone in this live room.',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 10,
-                    ),
-                  ),
                 ),
               ],
             ),
