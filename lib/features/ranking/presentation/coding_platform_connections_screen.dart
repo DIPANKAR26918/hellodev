@@ -344,14 +344,14 @@ class _CodingPlatformConnectionsScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Secure, read-only access',
+                                'What HelloDev can access',
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                'You approve access on the coding platform itself. HelloDev never receives your password and cannot change anything on your account.',
+                                'Only your account identity and public coding activity are shared. HelloDev cannot publish, edit or change anything on your provider account, and never receives your password.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.onSurfaceVariant,
                                   height: 1.4,
@@ -495,7 +495,7 @@ class _ConnectorCard extends StatelessWidget {
                 Text(
                   connected
                       ? account!.metricSummary
-                      : connector.authorizationLabel,
+                      : connector.permissionSummary,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
