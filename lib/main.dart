@@ -13,6 +13,7 @@ import 'core/bootstrap/app_bootstrap.dart';
 import 'core/config/app_config.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'features/social/data/reel_video_cache.dart';
+import 'features/messaging/presentation/chat_video_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,7 @@ Future<void> main() async {
     await MobileAds.instance.initialize();
   }
   await ReelVideoCache.initialize();
+  await clearTemporaryDecryptedVideoFiles();
   await AppBootstrap.initialize();
 
   runApp(
