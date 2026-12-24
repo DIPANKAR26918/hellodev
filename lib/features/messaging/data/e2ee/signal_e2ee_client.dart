@@ -295,7 +295,18 @@ class SignalE2eeClient {
     final lock = _addressLocks.putIfAbsent(addressKey, Lock.new);
 
     return lock.synchronized(() async {
-      if (!await store.containsSession(address)) {
+      final existingSession = await store.loadSession(address);
+      final nowMillis = BigInt.from(
+        DateTime.now().toUtc().millisecondsSinceEpoch,
+      );
+      final sessionIsUsable =
+          existingSession?.hasUsableSenderChain(nowMillis: nowMillis) ?? false;
+
+      if (!sessionIsUsable) {
+        if (existingSession != null) {
+          existingSession.archiveCurrentState();
+          await store.storeSession(address, existingSession);
+        }
         await _establishSession(
           conversationId: conversationId,
           recipientDeviceId: recipientDeviceId,
