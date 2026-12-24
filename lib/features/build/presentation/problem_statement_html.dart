@@ -81,7 +81,7 @@ class ProblemStatementHtml extends StatelessWidget {
         'p': html.Style(
           fontFamily: 'Lato',
           fontSize: html.FontSize(15),
-          margin: const html.Margins.only(bottom: 10),
+          margin: html.Margins.only(bottom: 10),
         ),
         'pre': html.Style(
           fontFamily: 'monospace',
