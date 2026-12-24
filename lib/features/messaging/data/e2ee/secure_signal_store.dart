@@ -51,14 +51,14 @@ class SecureSignalStore
       throw ArgumentError.value(userId, 'userId', 'Cannot be empty.');
     }
 
-    final databaseKeyName = _databaseKeyPrefix + userId;
+    final databaseKeyName = '${_databaseKeyPrefix}$userId';
     var databasePassword = await _storage.read(key: databaseKeyName);
     if (databasePassword == null || databasePassword.length < 40) {
       databasePassword = _randomHex(32);
       await _storage.write(key: databaseKeyName, value: databasePassword);
     }
 
-    final installationKeyName = _installationKeyPrefix + userId;
+    final installationKeyName = '${_installationKeyPrefix}$userId';
     var installationId = await _storage.read(key: installationKeyName);
     if (installationId == null || installationId.isEmpty) {
       installationId = _randomHex(16);
@@ -67,7 +67,7 @@ class SecureSignalStore
 
     final databasePath = p.join(
       await getDatabasesPath(),
-      _databasePrefix + userId + '.db',
+      '$_databasePrefix$userId.db',
     );
 
     final database = await openDatabase(
@@ -123,7 +123,7 @@ class SecureSignalStore
   static Uint8List _utf8(String value) => Uint8List.fromList(utf8.encode(value));
 
   static String _sessionKey(ProtocolAddress address) =>
-      address.name() + ':' + address.deviceId().toString();
+      '${address.name()}:${address.deviceId()}';
 
   Future<Uint8List?> _read(String storeName, String key) async {
     final rows = await _database.query(
@@ -346,7 +346,7 @@ class SecureSignalStore
         await txn.delete(
           'signal_records',
           where: 'store_name = ? AND record_key LIKE ?',
-          whereArgs: ['session', name + ':%'],
+          whereArgs: ['session', '$name:%'],
         );
       });
     });
@@ -354,12 +354,12 @@ class SecureSignalStore
 
   @override
   Future<List<int>> getSubDeviceSessions(String name) async {
-    final prefix = name + ':';
+    final prefix = '$name:';
     final rows = await _database.query(
       'signal_records',
       columns: ['record_key'],
       where: 'store_name = ? AND record_key LIKE ?',
-      whereArgs: ['session', prefix + '%'],
+      whereArgs: ['session', '$prefix%'],
     );
     return rows
         .map(
@@ -414,8 +414,7 @@ class SecureSignalStore
       // Never replace an existing identity silently. The UI must make a
       // changed-key event visible and require a separate verification action.
       throw StateError(
-        'The identity key for ' + address.name() +
-        ' changed. Verify this contact.',
+        'The identity key for ${address.name()} changed. Verify this contact.',
       );
     }
     return false;
@@ -523,8 +522,7 @@ class SecureSignalStore
     PublicKey baseKey,
   ) async {
     final base = base64Encode(baseKey.serialize());
-    final agreementKey = kyberPreKeyId.toString() + '/' +
-        signedPreKeyId.toString() + '/' + base;
+    final agreementKey = '$kyberPreKeyId/$signedPreKeyId/$base';
     if (await _read('kyber_agreement', agreementKey) != null) return false;
 
     await _write('kyber_agreement', agreementKey, [1]);
@@ -548,9 +546,7 @@ class SecureSignalStore
   Future<List<int>> getAllKyberPreKeyIds() => _keys('kyber_pre_key');
 
   String _senderKeyId(SenderKeyName senderKeyName) =>
-      senderKeyName.sender.name() + ':' +
-      senderKeyName.sender.deviceId().toString() + ':' +
-      senderKeyName.distributionId;
+      '${senderKeyName.sender.name()}:${senderKeyName.sender.deviceId()}:${senderKeyName.distributionId}';
 
   @override
   Future<Uint8List?> loadSenderKey(SenderKeyName senderKeyName) =>
