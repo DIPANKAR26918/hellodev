@@ -55,6 +55,16 @@ class MessagingRepository {
     final userId = _userId;
     if (userId == null) return const [];
 
+    // Register this installation while the user opens the inbox, not only
+    // after their first outgoing message. That lets other members discover a
+    // recipient's public pre-key bundle before sending an encrypted message.
+    try {
+      await SignalE2eeClient.open(_client);
+    } catch (_) {
+      // Preserve inbox access if secure storage or device registration is
+      // temporarily unavailable. Sending still fails closed without E2EE.
+    }
+
     final rows = await _client
         .from('conversation_members')
         .select(
