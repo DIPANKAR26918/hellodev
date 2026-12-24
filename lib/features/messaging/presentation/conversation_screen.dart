@@ -812,8 +812,7 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!message.isDeleted)
-                Padding(
+              Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
