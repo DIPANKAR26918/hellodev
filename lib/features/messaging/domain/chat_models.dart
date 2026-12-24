@@ -70,6 +70,7 @@ class ChatMessage {
     required this.messageType,
     required this.createdAt,
     required this.isDeleted,
+    this.isEncrypted = false,
     this.mediaPath,
     this.mediaUrl,
     this.reactionCounts = const <String, int>{},
@@ -89,6 +90,7 @@ class ChatMessage {
   final String messageType;
   final DateTime createdAt;
   final bool isDeleted;
+  final bool isEncrypted;
   final String? mediaPath;
   final String? mediaUrl;
   final Map<String, int> reactionCounts;
@@ -124,6 +126,7 @@ class ChatMessage {
           DateTime.tryParse(map['created_at'] as String? ?? '')?.toLocal() ??
           DateTime.now(),
       isDeleted: map['deleted_at'] != null,
+      isEncrypted: map['is_encrypted'] == true,
       mediaPath: map['media_path'] as String?,
       mediaUrl: mediaUrl,
       reactionCounts: reactionCounts,
