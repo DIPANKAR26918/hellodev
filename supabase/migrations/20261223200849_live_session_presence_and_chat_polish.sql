@@ -1,7 +1,5 @@
 begin;
 
--- Presence is a live heartbeat, not a lifetime join record. Cards count only
--- members whose room connection has refreshed this timestamp recently.
 alter table public.developer_session_participants
   add column if not exists last_seen_at timestamptz not null default now();
 
@@ -54,4 +52,4 @@ grant execute on function public.touch_developer_session_presence(uuid)
 comment on column public.developer_session_participants.last_seen_at is
   'Last live-room heartbeat. Cards count viewers active within the last 90 seconds.';
 
-commit;
+commit;;

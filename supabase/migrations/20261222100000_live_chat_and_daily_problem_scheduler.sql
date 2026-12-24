@@ -1,15 +1,12 @@
 begin;
-
 alter table public.developer_session_messages
   add column if not exists like_count integer not null default 0,
   add column if not exists is_pinned boolean not null default false,
   add column if not exists pinned_at timestamptz,
   add column if not exists pinned_by uuid references public.profiles(id) on delete set null;
-
 create index if not exists developer_session_messages_pinned_idx
   on public.developer_session_messages(session_id, created_at desc)
   where is_pinned = true;
-
 create table if not exists public.developer_session_message_reactions (
   message_id uuid not null references public.developer_session_messages(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -18,7 +15,6 @@ create table if not exists public.developer_session_message_reactions (
 );
 alter table public.developer_session_message_reactions enable row level security;
 revoke all on public.developer_session_message_reactions from anon, authenticated;
-
 create or replace function public.toggle_developer_session_message_like(p_message_id uuid)
 returns jsonb
 language plpgsql
@@ -86,7 +82,6 @@ revoke all on function public.toggle_developer_session_message_like(uuid)
   from public, anon;
 grant execute on function public.toggle_developer_session_message_like(uuid)
   to authenticated;
-
 create or replace function public.get_my_developer_session_message_likes(
   p_session_id uuid
 )
@@ -106,12 +101,10 @@ as $function$
     and r.user_id = (select auth.uid())
     and public.is_developer_session_participant(p_session_id);
 $function$;
-
 revoke all on function public.get_my_developer_session_message_likes(uuid)
   from public, anon;
 grant execute on function public.get_my_developer_session_message_likes(uuid)
   to authenticated;
-
 create or replace function public.set_developer_session_message_pinned(
   p_message_id uuid,
   p_is_pinned boolean
@@ -159,7 +152,6 @@ revoke all on function public.set_developer_session_message_pinned(uuid, boolean
   from public, anon;
 grant execute on function public.set_developer_session_message_pinned(uuid, boolean)
   to authenticated;
-
 drop policy if exists "Authors can delete their session messages"
   on public.developer_session_messages;
 create policy "Authors or hosts can delete session messages"
@@ -172,7 +164,6 @@ create policy "Authors or hosts can delete session messages"
       where s.id = session_id and s.host_id = (select auth.uid())
     )
   );
-
 -- Supabase Cron is already enabled on the linked production project.
 -- Re-running CREATE EXTENSION pg_cron can re-fire Supabase's extension
 -- privilege hook and fail when the existing cron grants have dependants.
@@ -189,12 +180,10 @@ begin
   end if;
 end;
 $require_existing_cron$;
-
 -- pg_net is available but not yet installed in the linked production project.
 create extension if not exists pg_net;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
-
 create or replace function private.invoke_hellodev_daily_problem_sync()
 returns void
 language plpgsql
@@ -228,7 +217,6 @@ end;
 $function$;
 revoke all on function private.invoke_hellodev_daily_problem_sync()
   from public, anon, authenticated;
-
 do $schedule$
 begin
   if not exists (
@@ -242,5 +230,4 @@ begin
   end if;
 end;
 $schedule$;
-
 commit;

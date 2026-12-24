@@ -73,4 +73,4 @@ create trigger conversation_admin_handoff_apply
   after insert on public.conversation_admin_handoffs
   for each row execute function public.apply_conversation_admin_handoff();
 
-commit;
+commit;;

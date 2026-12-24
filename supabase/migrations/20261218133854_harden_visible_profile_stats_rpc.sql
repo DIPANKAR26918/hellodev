@@ -1,3 +1,4 @@
+
 begin;
 
 -- Keep the SECURITY DEFINER implementation in the private schema. The public
@@ -105,3 +106,4 @@ grant execute on function public.get_visible_profile_stats(uuid)
   to authenticated;
 
 commit;
+;

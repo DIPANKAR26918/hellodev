@@ -12,4 +12,4 @@ create policy "Conversation members can read their conversations"
     or app_private.can_access_conversation(id)
   );
 
-commit;
+commit;;

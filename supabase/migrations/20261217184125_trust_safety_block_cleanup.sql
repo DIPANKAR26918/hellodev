@@ -20,4 +20,4 @@ create trigger remove_follow_relationships_on_block
   after insert on public.user_blocks
   for each row execute function app_private.remove_follow_relationships_on_block();
 
-commit;
+commit;;

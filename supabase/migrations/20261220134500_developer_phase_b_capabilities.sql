@@ -1,16 +1,13 @@
 begin;
-
 -- Developer identity, discovery, portfolio and live collaboration capabilities.
 alter table public.profiles
   add column if not exists collaboration_roles text[] not null default '{}'::text[],
   add column if not exists availability_status text not null default 'open'
     check (availability_status in ('open', 'selective', 'unavailable'));
-
 create index if not exists profiles_tech_stack_gin_idx
   on public.profiles using gin (tech_stack);
 create index if not exists profiles_collaboration_roles_gin_idx
   on public.profiles using gin (collaboration_roles);
-
 -- Verification is intentionally split into a private request and a public,
 -- admin-managed badge. A user can request verification but cannot grant it.
 create table if not exists public.developer_verification_requests (
@@ -40,7 +37,6 @@ create policy "Developers submit their own verification requests"
     and reviewed_by is null
     and reviewed_at is null
   );
-
 create table if not exists public.verified_developer_badges (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   verification_type text not null default 'work'
@@ -54,7 +50,6 @@ grant select on public.verified_developer_badges to authenticated;
 create policy "Verified developer badges are publicly readable"
   on public.verified_developer_badges for select to authenticated
   using (true);
-
 -- Curated work items give each developer a portfolio independent of their feed.
 create table if not exists public.developer_portfolio_items (
   id uuid primary key default gen_random_uuid(),
@@ -109,7 +104,6 @@ create policy "Developers update their own portfolio items"
 create policy "Developers delete their own portfolio items"
   on public.developer_portfolio_items for delete to authenticated
   using (user_id = (select auth.uid()));
-
 -- Advanced directory search is executed in SQL so skill and role matching is
 -- case-insensitive and block visibility is enforced before rows are returned.
 create or replace function public.search_public_developers(
@@ -196,7 +190,6 @@ revoke all on function public.search_public_developers(text, text[], text[], tex
   from public, anon;
 grant execute on function public.search_public_developers(text, text[], text[], text, boolean, integer)
   to authenticated;
-
 -- The match endpoint returns only public profiles and suppresses either side
 -- of a block relationship. It ranks skill overlap and requested project roles.
 create or replace function public.get_developer_collaboration_matches(
@@ -303,7 +296,6 @@ as $function$
 $function$;
 revoke all on function public.get_developer_collaboration_matches(uuid, integer) from public, anon;
 grant execute on function public.get_developer_collaboration_matches(uuid, integer) to authenticated;
-
 -- Public live sessions support pair-programming and hosted coding demos.
 create table if not exists public.developer_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -327,7 +319,6 @@ create index if not exists developer_sessions_discovery_idx
   where visibility = 'public';
 create index if not exists developer_sessions_host_idx
   on public.developer_sessions(host_id, created_at desc);
-
 create table if not exists public.developer_session_participants (
   session_id uuid not null references public.developer_sessions(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -337,7 +328,6 @@ create table if not exists public.developer_session_participants (
 );
 create index if not exists developer_session_participants_user_idx
   on public.developer_session_participants(user_id, joined_at desc);
-
 create table if not exists public.developer_session_messages (
   id uuid primary key default gen_random_uuid(),
   session_id uuid not null references public.developer_sessions(id) on delete cascade,
@@ -347,7 +337,6 @@ create table if not exists public.developer_session_messages (
 );
 create index if not exists developer_session_messages_timeline_idx
   on public.developer_session_messages(session_id, created_at desc);
-
 create or replace function public.is_developer_session_participant(p_session_id uuid)
 returns boolean
 language sql
@@ -364,7 +353,6 @@ as $function$
 $function$;
 revoke all on function public.is_developer_session_participant(uuid) from public, anon;
 grant execute on function public.is_developer_session_participant(uuid) to authenticated;
-
 create or replace function public.add_developer_session_host()
 returns trigger
 language plpgsql
@@ -383,7 +371,6 @@ drop trigger if exists add_developer_session_host on public.developer_sessions;
 create trigger add_developer_session_host
   after insert on public.developer_sessions
   for each row execute function public.add_developer_session_host();
-
 create or replace function public.set_developer_session_updated_at()
 returns trigger language plpgsql set search_path = ''
 as $function$
@@ -397,7 +384,6 @@ drop trigger if exists set_developer_session_updated_at on public.developer_sess
 create trigger set_developer_session_updated_at
   before update on public.developer_sessions
   for each row execute function public.set_developer_session_updated_at();
-
 alter table public.developer_sessions enable row level security;
 revoke all on public.developer_sessions from anon, authenticated;
 grant select, insert on public.developer_sessions to authenticated;
@@ -416,7 +402,6 @@ create policy "Hosts manage their coding sessions"
   on public.developer_sessions for update to authenticated
   using (host_id = (select auth.uid()))
   with check (host_id = (select auth.uid()));
-
 alter table public.developer_session_participants enable row level security;
 revoke all on public.developer_session_participants from anon, authenticated;
 grant select, insert, delete on public.developer_session_participants to authenticated;
@@ -443,7 +428,6 @@ create policy "Developers join public live sessions"
 create policy "Participants can leave a session"
   on public.developer_session_participants for delete to authenticated
   using (user_id = (select auth.uid()) and role = 'participant');
-
 alter table public.developer_session_messages enable row level security;
 revoke all on public.developer_session_messages from anon, authenticated;
 grant select, insert, delete on public.developer_session_messages to authenticated;
@@ -466,7 +450,6 @@ create policy "Authors can delete their session messages"
     sender_id = (select auth.uid())
     and public.is_developer_session_participant(session_id)
   );
-
 create or replace function public.update_developer_session_code(
   p_session_id uuid,
   p_code text,
@@ -515,7 +498,6 @@ end;
 $function$;
 revoke all on function public.update_developer_session_code(uuid, text, integer) from public, anon;
 grant execute on function public.update_developer_session_code(uuid, text, integer) to authenticated;
-
 -- Enable database-change feeds for real-time room updates when the publication
 -- is available in this Supabase project. This is idempotent on re-application.
 do $publication$
@@ -542,5 +524,4 @@ begin
   end loop;
 end;
 $publication$;
-
 commit;

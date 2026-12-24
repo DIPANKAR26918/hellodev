@@ -30,4 +30,4 @@ create policy "Users can hide messages in conversations they can access"
     and app_private.can_hide_message(message_id)
   );
 
-commit;
+commit;;

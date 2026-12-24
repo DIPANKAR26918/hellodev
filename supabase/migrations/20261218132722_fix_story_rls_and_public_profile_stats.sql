@@ -1,3 +1,4 @@
+
 begin;
 
 -- Do not query storage.objects directly from the Story INSERT policy.
@@ -130,3 +131,4 @@ grant execute on function public.get_visible_profile_stats(uuid)
   to authenticated;
 
 commit;
+;

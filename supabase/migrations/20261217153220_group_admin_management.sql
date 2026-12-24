@@ -9,4 +9,4 @@ create policy "Conversation admins can manage member roles"
   using (public.can_manage_conversation_members(conversation_id))
   with check (public.can_manage_conversation_members(conversation_id));
 
-commit;
+commit;;

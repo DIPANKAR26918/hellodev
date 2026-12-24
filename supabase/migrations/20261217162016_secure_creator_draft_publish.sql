@@ -137,4 +137,4 @@ $$;
 revoke all on function public.publish_creator_draft(uuid) from public, anon;
 grant execute on function public.publish_creator_draft(uuid) to authenticated;
 
-commit;
+commit;;

@@ -91,4 +91,4 @@ create trigger set_posts_updated_at
   before update on public.posts
   for each row execute function public.set_profile_updated_at();
 
-commit;
+commit;;

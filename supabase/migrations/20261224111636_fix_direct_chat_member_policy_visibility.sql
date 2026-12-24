@@ -37,4 +37,4 @@ create policy "Conversation creators or admins can add members"
     or app_private.can_add_direct_chat_member(conversation_id, user_id)
   );
 
-commit;
+commit;;

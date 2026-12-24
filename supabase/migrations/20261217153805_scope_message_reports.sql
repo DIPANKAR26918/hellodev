@@ -20,4 +20,4 @@ create policy "Users can submit reports"
     )
   );
 
-commit;
+commit;;

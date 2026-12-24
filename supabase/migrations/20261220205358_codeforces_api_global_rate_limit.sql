@@ -25,7 +25,6 @@ declare
   reserved_at timestamptz;
 begin
   if p_provider is distinct from 'codeforces'
-    or p_interval_milliseconds is null
     or p_interval_milliseconds not between 2000 and 10000 then
     raise exception using
       errcode = '22023',
@@ -59,3 +58,4 @@ revoke all on function public.reserve_developer_platform_api_slot(text, integer)
   from public, anon, authenticated;
 grant execute on function public.reserve_developer_platform_api_slot(text, integer)
   to service_role;
+;

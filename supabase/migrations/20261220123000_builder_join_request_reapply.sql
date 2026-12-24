@@ -1,13 +1,10 @@
 begin;
-
 -- A declined request should not permanently prevent a developer from trying again.
 alter table public.project_join_requests
   drop constraint if exists project_join_requests_project_id_requester_id_key;
-
 create unique index if not exists project_join_requests_one_pending_idx
   on public.project_join_requests (project_id, requester_id)
   where status = 'pending';
-
 create or replace function public.request_to_join_builder_project(
   p_project_id uuid,
   p_requested_role text,
@@ -72,10 +69,8 @@ begin
   do nothing;
 end;
 $$;
-
 revoke all on function public.request_to_join_builder_project(uuid, text, text)
   from public, anon;
 grant execute on function public.request_to_join_builder_project(uuid, text, text)
   to authenticated;
-
 commit;

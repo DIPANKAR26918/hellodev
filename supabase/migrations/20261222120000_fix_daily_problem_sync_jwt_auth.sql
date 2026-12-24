@@ -1,10 +1,8 @@
 begin;
-
 -- The Edge Function uses the service_role client to upsert curated
 -- problem metadata. service_role bypasses RLS, but still needs SQL table
 -- privileges explicitly granted.
 grant select, insert, update on public.daily_coding_problems to service_role;
-
 -- The Edge Function now uses Supabase's gateway JWT verification. The
 -- service_role JWT must therefore be sent as a Bearer token, not as a
 -- function-specific shared header.
@@ -39,8 +37,6 @@ begin
   );
 end;
 $function$;
-
 revoke all on function private.invoke_hellodev_daily_problem_sync()
   from public, anon, authenticated;
-
 commit;

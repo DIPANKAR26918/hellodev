@@ -136,8 +136,6 @@ create index if not exists creator_drafts_author_status_updated_idx
   on public.creator_drafts (author_id, status, updated_at desc);
 create index if not exists creator_drafts_due_idx
   on public.creator_drafts (scheduled_at) where status = 'scheduled';
-create index if not exists creator_drafts_published_post_idx
-  on public.creator_drafts (published_post_id) where published_post_id is not null;
 
 alter table public.creator_drafts enable row level security;
 revoke all on table public.creator_drafts from anon, authenticated;
@@ -383,4 +381,4 @@ select cron.schedule(
   'select app_private.publish_due_creator_drafts();'
 );
 
-commit;
+commit;;

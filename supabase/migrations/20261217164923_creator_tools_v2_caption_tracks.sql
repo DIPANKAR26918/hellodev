@@ -1,6 +1,3 @@
--- Creator Tools v2: persist validated, time-coded subtitle cues with Reel media.
--- Existing media rows receive an empty track; no user content is rewritten.
-
 CREATE OR REPLACE FUNCTION app_private.is_valid_caption_tracks(p_tracks jsonb)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -201,4 +198,4 @@ $function$;
 REVOKE ALL ON FUNCTION app_private.publish_creator_draft(uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION app_private.publish_creator_draft(uuid)
-  TO authenticated, service_role;
+  TO authenticated, service_role;;

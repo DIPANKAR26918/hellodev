@@ -2,7 +2,6 @@
 -- Read access is public so profile photos can be rendered in feeds and public profiles.
 -- Writes remain restricted to the authenticated user's own folder.
 begin;
-
 insert into storage.buckets (
   id,
   name,
@@ -23,7 +22,6 @@ set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
-
 drop policy if exists "Users can read their own HelloDev avatars" on storage.objects;
 create policy "Users can read their own HelloDev avatars"
   on storage.objects
@@ -33,7 +31,6 @@ create policy "Users can read their own HelloDev avatars"
     bucket_id = 'hellodev-avatars'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
-
 drop policy if exists "Users can upload their own HelloDev avatars" on storage.objects;
 create policy "Users can upload their own HelloDev avatars"
   on storage.objects
@@ -43,7 +40,6 @@ create policy "Users can upload their own HelloDev avatars"
     bucket_id = 'hellodev-avatars'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
-
 drop policy if exists "Users can update their own HelloDev avatars" on storage.objects;
 create policy "Users can update their own HelloDev avatars"
   on storage.objects
@@ -57,7 +53,6 @@ create policy "Users can update their own HelloDev avatars"
     bucket_id = 'hellodev-avatars'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
-
 drop policy if exists "Users can delete their own HelloDev avatars" on storage.objects;
 create policy "Users can delete their own HelloDev avatars"
   on storage.objects
@@ -67,5 +62,4 @@ create policy "Users can delete their own HelloDev avatars"
     bucket_id = 'hellodev-avatars'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
-
 commit;

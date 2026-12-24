@@ -1,5 +1,4 @@
--- Normalize paths returned by the Storage upload API before they are
--- passed back to Bucket APIs. The bucket name is not part of an object name.
+-- Normalize previously persisted paths and prevent bucket-prefixed paths.
 begin;
 
 update public.post_media
@@ -26,4 +25,4 @@ alter table public.stories
   add constraint stories_storage_path_is_bucket_relative
   check (storage_path not like 'hellodev-media/%');
 
-commit;
+commit;;

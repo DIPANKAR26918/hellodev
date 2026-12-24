@@ -1,11 +1,9 @@
 begin;
-
 -- Public handles and public API snapshots are not proof of account ownership.
 -- Only a trusted server-side provider verification flow may set this flag.
 alter table public.developer_platform_accounts
   add column if not exists ownership_verified boolean not null default false,
   add column if not exists ownership_verified_at timestamptz;
-
 -- Keep ordinary clients from setting ownership_verified. Profile linking remains
 -- possible, but the verification columns are service-role-only.
 revoke insert, update on public.developer_platform_accounts
@@ -14,7 +12,6 @@ grant insert (user_id, platform, handle, profile_url)
   on public.developer_platform_accounts to authenticated;
 grant update (handle, profile_url, updated_at)
   on public.developer_platform_accounts to authenticated;
-
 -- Re-linking a different handle must revoke any earlier ownership proof.
 create or replace function public.reset_developer_platform_verification_on_identity_change()
 returns trigger
@@ -31,14 +28,12 @@ begin
   return new;
 end;
 $function$;
-
 drop trigger if exists reset_developer_platform_verification_on_identity_change
   on public.developer_platform_accounts;
 create trigger reset_developer_platform_verification_on_identity_change
 before update of handle, platform on public.developer_platform_accounts
 for each row
 execute function public.reset_developer_platform_verification_on_identity_change();
-
 create or replace function public.get_developer_rank(p_user_id uuid default null)
 returns table (
   app_points integer,
@@ -96,10 +91,8 @@ begin
   from contribution cross join platform;
 end;
 $function$;
-
 revoke all on function public.get_developer_rank(uuid) from public, anon;
 grant execute on function public.get_developer_rank(uuid) to authenticated;
-
 create or replace function public.get_builder_leaderboard(p_limit integer default 10)
 returns table(
   user_id uuid,
@@ -150,8 +143,6 @@ as $function$
     p.username asc
   limit greatest(1, least(coalesce(p_limit, 10), 20));
 $function$;
-
 revoke all on function public.get_builder_leaderboard(integer) from public, anon;
 grant execute on function public.get_builder_leaderboard(integer) to authenticated;
-
 commit;

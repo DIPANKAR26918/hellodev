@@ -18,7 +18,7 @@ create index if not exists message_receipts_user_read_idx
 alter table public.message_receipts enable row level security;
 revoke all on table public.message_receipts from anon, authenticated;
 grant select, update (delivered_at, read_at)
-  on table public.message_receipts to authenticated;
+  on public.message_receipts to authenticated;
 
 create policy "Conversation members can read message receipts"
   on public.message_receipts for select to authenticated
@@ -178,7 +178,7 @@ create index if not exists post_comments_parent_idx
   where parent_id is not null;
 create index if not exists user_blocks_blocked_idx
   on public.user_blocks (blocked_id);
- 
+
 -- The new realtime tables are safe to add only if the publication exists and
 -- does not already contain them.
 do $$
@@ -204,4 +204,4 @@ begin
 end;
 $$;
 
-commit;
+commit;;

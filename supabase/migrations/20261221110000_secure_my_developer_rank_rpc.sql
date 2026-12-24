@@ -54,6 +54,5 @@ begin
   from contribution cross join platform;
 end;
 $function$;
-
 revoke all on function public.get_developer_rank(uuid) from public, anon;
 grant execute on function public.get_developer_rank(uuid) to authenticated;

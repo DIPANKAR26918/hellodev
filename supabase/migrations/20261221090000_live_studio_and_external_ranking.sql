@@ -1,12 +1,10 @@
 begin;
-
 -- Live Studio: organize discovery by topic and let hosts attach a real VS Code
 -- Live Share invitation. Media calls are launched through the configured
 -- meeting provider; this schema never pretends the shared text editor is video.
 alter table public.developer_sessions
   add column if not exists topic text not null default 'General',
   add column if not exists vscode_live_share_url text;
-
 alter table public.developer_sessions
   drop constraint if exists developer_sessions_topic_check;
 alter table public.developer_sessions
@@ -15,7 +13,6 @@ alter table public.developer_sessions
     'General', 'Web development', 'Mobile development', 'AI / ML',
     'Data structures', 'Open source', 'Backend', 'DevOps', 'UI / UX'
   ));
-
 alter table public.developer_sessions
   drop constraint if exists developer_sessions_vscode_live_share_url_check;
 alter table public.developer_sessions
@@ -24,9 +21,7 @@ alter table public.developer_sessions
     vscode_live_share_url is null
     or vscode_live_share_url ~* '^https://[^[:space:]]+$'
   );
-
 grant update (vscode_live_share_url) on public.developer_sessions to authenticated;
-
 -- External developer identities. Handles are user-managed; the score snapshots
 -- are written only by the authenticated Supabase Edge Function using service role.
 create table if not exists public.developer_platform_accounts (
@@ -40,10 +35,8 @@ create table if not exists public.developer_platform_accounts (
   updated_at timestamptz not null default now(),
   unique (user_id, platform)
 );
-
 create unique index if not exists developer_platform_accounts_handle_idx
   on public.developer_platform_accounts(platform, lower(handle));
-
 create table if not exists public.developer_platform_stats (
   account_id uuid primary key references public.developer_platform_accounts(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -66,16 +59,12 @@ create table if not exists public.developer_platform_stats (
   sync_error text,
   raw_stats jsonb not null default '{}'::jsonb
 );
-
 create index if not exists developer_platform_stats_user_idx
   on public.developer_platform_stats(user_id, platform);
-
 alter table public.developer_platform_accounts enable row level security;
 alter table public.developer_platform_stats enable row level security;
-
 revoke all on public.developer_platform_accounts from anon, authenticated;
 grant select, insert, update, delete on public.developer_platform_accounts to authenticated;
-
 create policy "Developers read their own or visible platform accounts"
   on public.developer_platform_accounts for select to authenticated
   using (
@@ -85,23 +74,18 @@ create policy "Developers read their own or visible platform accounts"
       where p.id = user_id and p.is_private = false
     )
   );
-
 create policy "Developers manage their own platform accounts"
   on public.developer_platform_accounts for insert to authenticated
   with check (user_id = (select auth.uid()));
-
 create policy "Developers update their own platform accounts"
   on public.developer_platform_accounts for update to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
-
 create policy "Developers remove their own platform accounts"
   on public.developer_platform_accounts for delete to authenticated
   using (user_id = (select auth.uid()));
-
 revoke all on public.developer_platform_stats from anon, authenticated;
 grant select on public.developer_platform_stats to authenticated;
-
 create policy "Platform statistics follow profile visibility"
   on public.developer_platform_stats for select to authenticated
   using (
@@ -111,7 +95,6 @@ create policy "Platform statistics follow profile visibility"
       where p.id = user_id and p.is_private = false
     )
   );
-
 -- A single scorecard powers the profile and ranking surfaces. External points
 -- complement, rather than replace, reputation earned by contributing in HelloDev.
 create or replace function public.get_developer_rank(p_user_id uuid default null)
@@ -175,10 +158,8 @@ begin
   from contribution cross join platform;
 end;
 $function$;
-
 revoke all on function public.get_developer_rank(uuid) from public, anon;
 grant execute on function public.get_developer_rank(uuid) to authenticated;
-
 -- Keep the existing leaderboard contract for callers, but rank by combined
 -- HelloDev contributions and public external-platform performance.
 create or replace function public.get_builder_leaderboard(p_limit integer default 10)
@@ -222,15 +203,11 @@ as $function$
     where s.user_id = p.id
   ) platform on true
   where p.is_private = false
-    and coalesce(contribution.points, 0) + coalesce(platform.points, 0) > 0
   order by
     coalesce(contribution.points, 0) + coalesce(platform.points, 0) desc,
     p.username asc
   limit greatest(1, least(coalesce(p_limit, 10), 20));
 $function$;
-
 revoke all on function public.get_builder_leaderboard(integer) from public, anon;
 grant execute on function public.get_builder_leaderboard(integer) to authenticated;
-
-
 commit;

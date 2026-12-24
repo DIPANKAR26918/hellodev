@@ -1,3 +1,4 @@
+
 begin;
 
 drop policy if exists "Conversation creators or admins can add members"
@@ -20,3 +21,4 @@ create policy "Conversation creators or admins can add members"
   );
 
 commit;
+;

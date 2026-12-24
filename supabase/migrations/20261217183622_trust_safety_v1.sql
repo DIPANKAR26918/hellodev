@@ -982,3 +982,4 @@ create policy "Active stories are visible to the author and allowed audience"
 -- The queue exposes only content snippets and the identifiers needed to review.
 -- Internal reporter identity and moderator notes remain in privileged SQL.
 commit;
+;

@@ -1,5 +1,7 @@
+
 begin;
 
+-- Curated topic interests used by the For You ranking model.
 create table public.user_topic_follows (
   user_id uuid not null references public.profiles(id) on delete cascade,
   topic_id uuid not null references public.creator_topics(id) on delete cascade,
@@ -29,6 +31,7 @@ create policy "Users can unfollow their topics"
   on public.user_topic_follows for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- Explicit feedback suppresses a post from the account's discovery surfaces.
 create table public.user_post_feedback (
   user_id uuid not null references public.profiles(id) on delete cascade,
   post_id uuid not null references public.posts(id) on delete cascade,
@@ -65,6 +68,7 @@ create policy "Users can remove their own feed feedback"
   on public.user_post_feedback for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- Stable 15% chronological holdout makes the first ranking iteration measurable.
 create table public.feed_experiment_assignments (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   variant text not null default 'balanced_v1',
@@ -133,6 +137,7 @@ select
 from public.profiles p
 on conflict (user_id) do nothing;
 
+-- Log feed items served with their rank and version, not a fabricated view count.
 create table public.feed_delivery_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -178,6 +183,7 @@ create policy "Users can record only their own feed deliveries"
     and exists (select 1 from public.posts p where p.id = post_id)
   );
 
+-- Engagement is linked to the most recent matching feed delivery within seven days.
 create table public.feed_engagement_events (
   id uuid primary key default gen_random_uuid(),
   delivery_id uuid not null references public.feed_delivery_events(id) on delete cascade,
@@ -282,6 +288,7 @@ create trigger feed_engagement_after_feedback
   after insert on public.user_post_feedback
   for each row execute function app_private.capture_feed_engagement_event();
 
+-- Retain only 45 days of delivery and linked engagement analytics.
 select cron.schedule(
   'hellodev-cleanup-feed-ranking-events',
   '23 4 * * *',
@@ -289,3 +296,4 @@ select cron.schedule(
 );
 
 commit;
+;

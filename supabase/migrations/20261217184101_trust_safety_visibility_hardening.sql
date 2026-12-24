@@ -119,4 +119,4 @@ create trigger sync_account_restriction_visibility
   after insert or update of lifted_at on app_private.account_restrictions
   for each row execute function app_private.sync_account_restriction_visibility();
 
-commit;
+commit;;

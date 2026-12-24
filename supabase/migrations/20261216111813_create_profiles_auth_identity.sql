@@ -105,4 +105,4 @@ create trigger set_profiles_updated_at
   before update on public.profiles
   for each row execute procedure public.set_profile_updated_at();
 
-commit;
+commit;;

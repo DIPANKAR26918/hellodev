@@ -1,5 +1,4 @@
 begin;
-
 create table public.conversations (
   id uuid primary key default gen_random_uuid(),
   conversation_type text not null,
@@ -18,10 +17,8 @@ create table public.conversations (
       or (conversation_type = 'group' and direct_key is null)
     )
 );
-
 create index conversations_last_message_idx
   on public.conversations (last_message_at desc);
-
 create table public.conversation_members (
   conversation_id uuid not null references public.conversations(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -34,10 +31,8 @@ create table public.conversation_members (
   constraint conversation_members_role_allowed
     check (member_role in ('admin', 'member'))
 );
-
 create index conversation_members_user_idx
   on public.conversation_members (user_id, joined_at desc);
-
 create table public.messages (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null references public.conversations(id) on delete cascade,
@@ -59,13 +54,10 @@ create table public.messages (
       or media_path is not null
     )
 );
-
 create index messages_conversation_created_idx
   on public.messages (conversation_id, created_at desc);
-
 create index messages_sender_created_idx
   on public.messages (sender_id, created_at desc);
-
 create table public.message_reactions (
   message_id uuid not null references public.messages(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -75,7 +67,6 @@ create table public.message_reactions (
   constraint message_reactions_allowed
     check (reaction in ('👍', '❤️', '😂', '🔥', '🎉', '👀'))
 );
-
 create table public.notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id) on delete cascade,
@@ -96,14 +87,11 @@ create table public.notifications (
       entity_type in ('profile', 'post', 'conversation')
     )
 );
-
 create index notifications_recipient_created_idx
   on public.notifications (recipient_id, created_at desc);
-
 create index notifications_unread_idx
   on public.notifications (recipient_id, created_at desc)
   where is_read = false;
-
 -- These definer helpers intentionally accept no arbitrary user id: they only
 -- answer membership questions for the currently authenticated account.
 create or replace function public.is_conversation_member(target_conversation_id uuid)
@@ -120,7 +108,6 @@ as $$
       and cm.user_id = (select auth.uid())
   );
 $$;
-
 create or replace function public.is_conversation_admin(target_conversation_id uuid)
 returns boolean
 language sql
@@ -136,7 +123,6 @@ as $$
       and cm.member_role = 'admin'
   );
 $$;
-
 revoke all on function public.is_conversation_member(uuid) from public, anon;
 create or replace function public.can_send_to_conversation(
   target_conversation_id uuid
@@ -166,7 +152,6 @@ as $$
       and other_member.user_id <> (select auth.uid())
   );
 $$;
-
 create or replace function public.can_manage_conversation_members(
   target_conversation_id uuid
 )
@@ -183,7 +168,6 @@ as $$
       and c.created_by = (select auth.uid())
   ) or public.is_conversation_admin(target_conversation_id);
 $$;
-
 revoke all on function public.is_conversation_admin(uuid) from public, anon;
 revoke all on function public.can_manage_conversation_members(uuid) from public, anon;
 revoke all on function public.can_send_to_conversation(uuid) from public, anon;
@@ -191,22 +175,18 @@ grant execute on function public.is_conversation_member(uuid) to authenticated;
 grant execute on function public.is_conversation_admin(uuid) to authenticated;
 grant execute on function public.can_manage_conversation_members(uuid) to authenticated;
 grant execute on function public.can_send_to_conversation(uuid) to authenticated;
-
 alter table public.conversations enable row level security;
 revoke all on table public.conversations from anon, authenticated;
 grant select, insert, update, delete on table public.conversations to authenticated;
-
 create policy "Conversation members can read their conversations"
   on public.conversations for select to authenticated
   using (
     created_by = (select auth.uid())
     or public.is_conversation_member(id)
   );
-
 create policy "Signed in users can create conversations"
   on public.conversations for insert to authenticated
   with check (created_by = (select auth.uid()));
-
 create policy "Conversation admins can update group details"
   on public.conversations for update to authenticated
   using (
@@ -217,52 +197,42 @@ create policy "Conversation admins can update group details"
     created_by = (select auth.uid())
     or public.is_conversation_admin(id)
   );
-
 create policy "Conversation creators can delete conversations"
   on public.conversations for delete to authenticated
   using (created_by = (select auth.uid()));
-
 alter table public.conversation_members enable row level security;
 revoke all on table public.conversation_members from anon, authenticated;
 grant select, insert, delete on table public.conversation_members to authenticated;
 grant update (last_read_at, muted_until, is_archived)
   on table public.conversation_members to authenticated;
-
 create policy "Members can read their conversation membership"
   on public.conversation_members for select to authenticated
   using (public.is_conversation_member(conversation_id));
-
 create policy "Conversation creators or admins can add members"
   on public.conversation_members for insert to authenticated
   with check (public.can_manage_conversation_members(conversation_id));
-
 create policy "Members can update their own chat preferences"
   on public.conversation_members for update to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
-
 create policy "Members can leave and admins can remove members"
   on public.conversation_members for delete to authenticated
   using (
     user_id = (select auth.uid())
     or public.is_conversation_admin(conversation_id)
   );
-
 alter table public.messages enable row level security;
 revoke all on table public.messages from anon, authenticated;
 grant select, insert, update, delete on table public.messages to authenticated;
-
 create policy "Conversation members can read messages"
   on public.messages for select to authenticated
   using (public.is_conversation_member(conversation_id));
-
 create policy "Conversation members can send messages as themselves"
   on public.messages for insert to authenticated
   with check (
     sender_id = (select auth.uid())
     and public.can_send_to_conversation(conversation_id)
   );
-
 create policy "Senders can edit their own messages"
   on public.messages for update to authenticated
   using (
@@ -273,18 +243,15 @@ create policy "Senders can edit their own messages"
     sender_id = (select auth.uid())
     and public.can_send_to_conversation(conversation_id)
   );
-
 create policy "Senders or conversation admins can delete messages"
   on public.messages for delete to authenticated
   using (
     sender_id = (select auth.uid())
     or public.is_conversation_admin(conversation_id)
   );
-
 alter table public.message_reactions enable row level security;
 revoke all on table public.message_reactions from anon, authenticated;
 grant select, insert, delete on table public.message_reactions to authenticated;
-
 create policy "Conversation members can read message reactions"
   on public.message_reactions for select to authenticated
   using (
@@ -294,7 +261,6 @@ create policy "Conversation members can read message reactions"
         and public.is_conversation_member(m.conversation_id)
     )
   );
-
 create policy "Users can react as themselves"
   on public.message_reactions for insert to authenticated
   with check (
@@ -305,29 +271,23 @@ create policy "Users can react as themselves"
         and public.is_conversation_member(m.conversation_id)
     )
   );
-
 create policy "Users can remove their own reactions"
   on public.message_reactions for delete to authenticated
   using (user_id = (select auth.uid()));
-
 alter table public.notifications enable row level security;
 revoke all on table public.notifications from anon, authenticated;
 grant select, delete on table public.notifications to authenticated;
 grant update (is_read) on table public.notifications to authenticated;
-
 create policy "Users can read their own notifications"
   on public.notifications for select to authenticated
   using (recipient_id = (select auth.uid()));
-
 create policy "Users can mark their own notifications read"
   on public.notifications for update to authenticated
   using (recipient_id = (select auth.uid()))
   with check (recipient_id = (select auth.uid()));
-
 create policy "Users can clear their own notifications"
   on public.notifications for delete to authenticated
   using (recipient_id = (select auth.uid()));
-
 -- Update conversation ordering when a new message arrives.
 create or replace function public.touch_conversation_last_message()
 returns trigger
@@ -342,13 +302,10 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.touch_conversation_last_message() from public, anon, authenticated;
-
 create trigger messages_touch_conversation
   after insert on public.messages
   for each row execute function public.touch_conversation_last_message();
-
 -- Notification writers are trigger-only; the client never writes notifications.
 create or replace function public.notify_follow_event()
 returns trigger
@@ -370,7 +327,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.notify_follow_accepted()
 returns trigger
 language plpgsql
@@ -388,7 +344,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.notify_post_like()
 returns trigger
 language plpgsql
@@ -412,7 +367,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.notify_post_comment()
 returns trigger
 language plpgsql
@@ -436,7 +390,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.notify_post_repost()
 returns trigger
 language plpgsql
@@ -460,7 +413,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.notify_new_message()
 returns trigger
 language plpgsql
@@ -483,38 +435,30 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.notify_follow_event() from public, anon, authenticated;
 revoke all on function public.notify_follow_accepted() from public, anon, authenticated;
 revoke all on function public.notify_post_like() from public, anon, authenticated;
 revoke all on function public.notify_post_comment() from public, anon, authenticated;
 revoke all on function public.notify_post_repost() from public, anon, authenticated;
 revoke all on function public.notify_new_message() from public, anon, authenticated;
-
 create trigger follows_notify_insert
   after insert on public.follows
   for each row execute function public.notify_follow_event();
-
 create trigger follows_notify_accept
   after update of status on public.follows
   for each row execute function public.notify_follow_accepted();
-
 create trigger likes_notify_insert
   after insert on public.post_likes
   for each row execute function public.notify_post_like();
-
 create trigger comments_notify_insert
   after insert on public.post_comments
   for each row execute function public.notify_post_comment();
-
 create trigger reposts_notify_insert
   after insert on public.post_reposts
   for each row execute function public.notify_post_repost();
-
 create trigger messages_notify_insert
   after insert on public.messages
   for each row execute function public.notify_new_message();
-
 -- Chat attachments stay in the private bucket and are readable only by members.
 create policy "Conversation members can read chat attachments"
   on storage.objects for select to authenticated
@@ -527,7 +471,6 @@ create policy "Conversation members can read chat attachments"
         and public.is_conversation_member(m.conversation_id)
     )
   );
-
 -- Keep frequently changing conversation lists and chat messages live.
 do $$
 begin
@@ -567,5 +510,4 @@ begin
   end if;
 end;
 $$;
-
 commit;

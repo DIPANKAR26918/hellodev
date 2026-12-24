@@ -41,4 +41,4 @@ create policy "Conversation members can publish chat typing presence"
     end
   );
 
-commit;
+commit;;

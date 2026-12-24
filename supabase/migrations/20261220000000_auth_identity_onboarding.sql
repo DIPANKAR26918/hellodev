@@ -1,5 +1,4 @@
 begin;
-
 -- Keep birth dates out of the publicly readable profiles table.
 create table if not exists public.profile_private_details (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -9,30 +8,25 @@ create table if not exists public.profile_private_details (
   constraint profile_private_details_birth_date_range
     check (date_of_birth >= date '1900-01-01')
 );
-
 alter table public.profile_private_details enable row level security;
 revoke all on table public.profile_private_details from anon, authenticated;
 grant select, insert, update on table public.profile_private_details to authenticated;
-
 drop policy if exists "Users can read their own private profile details"
   on public.profile_private_details;
 create policy "Users can read their own private profile details"
   on public.profile_private_details for select to authenticated
   using (user_id = (select auth.uid()));
-
 drop policy if exists "Users can create their own private profile details"
   on public.profile_private_details;
 create policy "Users can create their own private profile details"
   on public.profile_private_details for insert to authenticated
   with check (user_id = (select auth.uid()));
-
 drop policy if exists "Users can update their own private profile details"
   on public.profile_private_details;
 create policy "Users can update their own private profile details"
   on public.profile_private_details for update to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
-
 create or replace function public.validate_profile_private_birth_date()
 returns trigger
 language plpgsql
@@ -48,25 +42,20 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.validate_profile_private_birth_date()
   from public, anon, authenticated;
-
 drop trigger if exists validate_profile_private_birth_date
   on public.profile_private_details;
 create trigger validate_profile_private_birth_date
   before insert or update on public.profile_private_details
   for each row execute function public.validate_profile_private_birth_date();
-
 -- New users must finish the account setup flow. Existing accounts are preserved
 -- as complete so this rollout does not interrupt established users.
 update public.profiles
 set onboarding_completed = true
 where onboarding_completed = false;
-
 grant update (username, display_name, onboarding_completed)
   on table public.profiles to authenticated;
-
 -- OAuth providers use different metadata keys for the display name.
 -- Keep a stable private fallback handle until the user chooses their own ID.
 create or replace function public.handle_new_user_profile()
@@ -106,8 +95,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.handle_new_user_profile()
   from public, anon, authenticated;
-
 commit;
