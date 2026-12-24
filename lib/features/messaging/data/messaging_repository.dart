@@ -65,7 +65,8 @@ class MessagingRepository {
       await SignalE2eeClient.open(_client);
     } catch (_) {
       // Preserve inbox access if secure storage or device registration is
-      // temporarily unavailable. Sending still fails closed without E2EE.
+      // temporarily unavailable. The compatibility send path is separately
+      // gated by the database to legacy conversations with missing devices.
     }
 
     final rows = await _client
