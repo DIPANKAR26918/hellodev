@@ -143,19 +143,37 @@ class SecureSignalStore
     List<int> value,
   ) async {
     final bytes = Uint8List.fromList(value);
-    await _writeLock.synchronized(() async {
-      await _database.transaction((txn) async {
-        await txn.insert(
-          'signal_records',
-          {
-            'store_name': storeName,
-            'record_key': key,
-            'record_value': bytes,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+    try {
+      await _writeLock.synchronized(() async {
+        await _database.transaction((txn) async {
+          await txn.insert(
+            'signal_records',
+            {
+              'store_name': storeName,
+              'record_key': key,
+              'record_value': bytes,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        });
       });
-    });
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+      if (value is Uint8List) {
+        value.fillRange(0, value.length, 0);
+      }
+    }
+  }
+
+  Future<bool> _has(String storeName, String key) async {
+    final rows = await _database.query(
+      'signal_records',
+      columns: ['record_key'],
+      where: 'store_name = ? AND record_key = ?',
+      whereArgs: [storeName, key],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
   }
 
   Future<void> _remove(String storeName, String key) async {
@@ -254,20 +272,25 @@ class SecureSignalStore
     required Uint8List plaintextPayload,
     required DateTime createdAt,
   }) async {
-    await _writeLock.synchronized(() async {
-      await _database.transaction((txn) async {
-        await txn.insert(
-          'signal_local_messages',
-          {
-            'message_id': messageId,
-            'conversation_id': conversationId,
-            'plaintext_payload': Uint8List.fromList(plaintextPayload),
-            'created_at': createdAt.toUtc().toIso8601String(),
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+    final bytes = Uint8List.fromList(plaintextPayload);
+    try {
+      await _writeLock.synchronized(() async {
+        await _database.transaction((txn) async {
+          await txn.insert(
+            'signal_local_messages',
+            {
+              'message_id': messageId,
+              'conversation_id': conversationId,
+              'plaintext_payload': bytes,
+              'created_at': createdAt.toUtc().toIso8601String(),
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        });
       });
-    });
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   Future<Map<String, Uint8List>> loadLocalMessages(
@@ -322,7 +345,7 @@ class SecureSignalStore
   Future<SessionRecord?> loadSession(ProtocolAddress address) async {
     final bytes = await _read('session', _sessionKey(address));
     if (bytes == null) return null;
-    return SessionRecord.deserialize(bytes: bytes.toList());
+    return SessionRecord.deserialize(bytes: bytes);
   }
 
   @override
@@ -332,8 +355,8 @@ class SecureSignalStore
   ) => _write('session', _sessionKey(address), record.serialize());
 
   @override
-  Future<bool> containsSession(ProtocolAddress address) async =>
-      await _read('session', _sessionKey(address)) != null;
+  Future<bool> containsSession(ProtocolAddress address) =>
+      _has('session', _sessionKey(address));
 
   @override
   Future<void> deleteSession(ProtocolAddress address) =>
@@ -378,7 +401,7 @@ class SecureSignalStore
     if (bytes == null) {
       throw StateError('The local Signal identity key is missing.');
     }
-    final restored = IdentityKeyPair.deserialize(bytes: bytes.toList());
+    final restored = IdentityKeyPair.deserialize(bytes: bytes);
     _identityKeyPair = restored;
     return restored;
   }
@@ -424,7 +447,7 @@ class SecureSignalStore
   Future<PublicKey?> getIdentity(ProtocolAddress address) async {
     final bytes = await _read('remote_identity', _sessionKey(address));
     if (bytes == null) return null;
-    return PublicKey.deserialize(bytes: bytes.toList());
+    return PublicKey.deserialize(bytes: bytes);
   }
 
   @override
@@ -444,7 +467,7 @@ class SecureSignalStore
   Future<PreKeyRecord?> loadPreKey(int preKeyId) async {
     final bytes = await _read('pre_key', preKeyId.toString());
     if (bytes == null) return null;
-    return PreKeyRecord.deserialize(bytes: bytes.toList());
+    return PreKeyRecord.deserialize(bytes: bytes);
   }
 
   @override
@@ -452,8 +475,8 @@ class SecureSignalStore
       _write('pre_key', preKeyId.toString(), record.serialize());
 
   @override
-  Future<bool> containsPreKey(int preKeyId) async =>
-      await _read('pre_key', preKeyId.toString()) != null;
+  Future<bool> containsPreKey(int preKeyId) =>
+      _has('pre_key', preKeyId.toString());
 
   @override
   Future<void> removePreKey(int preKeyId) =>
@@ -466,7 +489,7 @@ class SecureSignalStore
   Future<SignedPreKeyRecord?> loadSignedPreKey(int signedPreKeyId) async {
     final bytes = await _read('signed_pre_key', signedPreKeyId.toString());
     if (bytes == null) return null;
-    return SignedPreKeyRecord.deserialize(bytes: bytes.toList());
+    return SignedPreKeyRecord.deserialize(bytes: bytes);
   }
 
   @override
@@ -476,8 +499,8 @@ class SecureSignalStore
   ) => _write('signed_pre_key', signedPreKeyId.toString(), record.serialize());
 
   @override
-  Future<bool> containsSignedPreKey(int signedPreKeyId) async =>
-      await _read('signed_pre_key', signedPreKeyId.toString()) != null;
+  Future<bool> containsSignedPreKey(int signedPreKeyId) =>
+      _has('signed_pre_key', signedPreKeyId.toString());
 
   @override
   Future<void> removeSignedPreKey(int signedPreKeyId) =>
@@ -494,7 +517,7 @@ class SecureSignalStore
     if (used != null && !lastResort) return null;
     final bytes = await _read('kyber_pre_key', kyberPreKeyId.toString());
     if (bytes == null) return null;
-    return KyberPreKeyRecord.deserialize(bytes: bytes.toList());
+    return KyberPreKeyRecord.deserialize(bytes: bytes);
   }
 
   @override
@@ -512,8 +535,8 @@ class SecureSignalStore
   }
 
   @override
-  Future<bool> containsKyberPreKey(int kyberPreKeyId) async =>
-      await _read('kyber_pre_key', kyberPreKeyId.toString()) != null;
+  Future<bool> containsKyberPreKey(int kyberPreKeyId) =>
+      _has('kyber_pre_key', kyberPreKeyId.toString());
 
   @override
   Future<bool> markKyberPreKeyUsed(
