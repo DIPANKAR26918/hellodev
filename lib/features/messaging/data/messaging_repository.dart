@@ -315,6 +315,7 @@ class MessagingRepository {
             }
             row['body'] = 'Message deleted';
             row['message_type'] = 'text';
+            row['media_path'] = null;
           } else if (e2eeClient != null) {
             final ciphertext = ciphertextByMessage[id];
             try {
@@ -331,6 +332,7 @@ class MessagingRepository {
                 row['body'] =
                     'This encrypted message is not available on this device.';
                 row['message_type'] = 'text';
+                row['media_path'] = null;
               } else {
                 final contentType =
                     payload['content_type'] as String? ?? 'text';
@@ -374,12 +376,14 @@ class MessagingRepository {
               row['body'] =
                   'Unable to decrypt this message or attachment. Verify the contact key and try again.';
               row['message_type'] = 'text';
+              row['media_path'] = null;
               mediaBytes = null;
               mediaLocalPath = null;
             }
           } else {
             row['body'] = 'Encrypted messages require a secure mobile client.';
             row['message_type'] = 'text';
+            row['media_path'] = null;
           }
         }
 
