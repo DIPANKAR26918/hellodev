@@ -35,6 +35,14 @@ class CodingPlatformConnector {
     CodingPlatformAuthorization.authorizationCode => 'OAuth 2.0 · Authorization Code',
     CodingPlatformAuthorization.unavailable => 'Official connection unavailable',
   };
+
+  /// Plain-language access description shown before the provider approval page.
+  String get permissionSummary => switch (platform) {
+    'codeforces' => 'Read-only · identity, rating and submissions',
+    'codechef' => 'Read-only · identity, rating and solved problems',
+    'stackoverflow' => 'Read-only · identity, reputation and posts',
+    _ => 'Official connection unavailable',
+  };
 }
 
 /// One connection lifecycle, with a provider-specific authorization adapter

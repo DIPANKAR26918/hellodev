@@ -34,6 +34,18 @@ $tokenKey = [Convert]::ToBase64String($bytes)
 
 Never place this key or provider credentials in Flutter, the repository, a `--dart-define`, or client-visible configuration.
 
+## Browser approval and automatic app return
+
+The user starts the flow from HelloDev, which opens the provider's HTTPS authorization page in the external browser. The browser keeps its existing provider session: users who are already signed in can go straight to the provider's approval screen. HelloDev does not collect provider passwords or render a fake authorization page. The actual permission/approval UI is owned by the provider and is shown by its official OAuth endpoint.
+
+After the provider approves the request, the callback verifies the one-time OAuth state, validates the provider identity, and saves the account server-side. It then responds with an HTTP redirect to:
+
+```text
+io.hellodev.app://coding-platform/profile/connections?oauth=success&platform=<provider>
+```
+
+The Android manifest registers the `coding-platform` callback host, and the existing iOS URL scheme registration accepts the same URI. Flutter routes the user back to Coding account connections and syncs the verified account automatically. Cancellation, expiry and callback failures return to the same screen with a status only. No access token, authorization code, provider password or other credential is placed in the deep link.
+
 ## Supabase callback
 
 Default callback URL:

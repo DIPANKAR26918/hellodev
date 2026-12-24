@@ -334,7 +334,10 @@ GoRouter buildAppRouter({
                   GoRoute(
                     path: AppRoutes.platformConnections,
                     name: 'coding-platform-connections',
-                    builder: (context, state) => const CodingPlatformConnectionsScreen(),
+                    builder: (context, state) => CodingPlatformConnectionsScreen(
+                      oauthStatus: state.uri.queryParameters['oauth'],
+                      oauthPlatform: state.uri.queryParameters['platform'],
+                    ),
                   ),
                   GoRoute(
                     path: 'edit',

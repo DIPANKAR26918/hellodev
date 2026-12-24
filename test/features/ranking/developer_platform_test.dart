@@ -24,6 +24,9 @@ void main() {
       expect(codeforces?.canConnect, isTrue);
       expect(codechef?.canConnect, isTrue);
       expect(stackOverflow?.canConnect, isTrue);
+      expect(codeforces?.permissionSummary, contains('Read-only'));
+      expect(codechef?.permissionSummary, contains('Read-only'));
+      expect(stackOverflow?.permissionSummary, contains('Read-only'));
     });
 
     test('shows unsupported requested providers without fake connections', () {
