@@ -55,14 +55,14 @@ begin
         select 1 from public.verified_developer_badges badge
         where badge.user_id = p.id
       ) as is_verified,
-      (round((
-        6371.0 * acos(
+      (round(
+        (6371.0 * acos(
           greatest(-1.0, least(1.0,
             sin(radians(v_lat)) * sin(radians(location.latitude))
             + cos(radians(v_lat)) * cos(radians(location.latitude))
             * cos(radians(location.longitude - v_lon))
           ))
-        ) / 5.0
+        )) / 5.0
       ) * 5)::integer as distance_km
     from public.developer_location_presence location
     join public.profiles p on p.id = location.user_id
