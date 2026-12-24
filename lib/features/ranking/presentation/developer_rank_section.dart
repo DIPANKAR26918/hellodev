@@ -11,7 +11,14 @@ import '../domain/developer_platform.dart';
 import 'coding_platform_logo.dart';
 
 class DeveloperRankSection extends ConsumerWidget {
-  const DeveloperRankSection({super.key});
+  const DeveloperRankSection({
+    super.key,
+    this.showHeading = true,
+    this.compact = false,
+  });
+
+  final bool showHeading;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,12 +29,15 @@ class DeveloperRankSection extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      padding: compact
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(20, 18, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          if (showHeading)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
@@ -53,7 +63,7 @@ class DeveloperRankSection extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 15),
+          if (showHeading) const SizedBox(height: 15),
           rank.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
