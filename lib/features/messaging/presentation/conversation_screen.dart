@@ -115,6 +115,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ? null
               : () => _blockDeveloper(directOtherMember!),
         ),
+        const _EncryptionNotice(),
         Expanded(
           child: messages.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -570,6 +571,40 @@ class _ConversationHeader extends StatelessWidget {
               isMuted
                   ? Icons.notifications_off_outlined
                   : Icons.notifications_none_rounded,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EncryptionNotice extends StatelessWidget {
+  const _EncryptionNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      color: colors.surfaceContainerLow,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 13,
+            color: colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              'New text messages are end-to-end encrypted',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
         ],
