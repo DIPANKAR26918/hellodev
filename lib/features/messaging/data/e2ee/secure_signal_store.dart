@@ -246,7 +246,7 @@ class SecureSignalStore
     final storedIdentity = await _read('identity', 'local');
     if (storedIdentity == null) {
       final generated = IdentityKeyPair.generate();
-      await _write('identity', 'local', generated.serialize());
+      await _writeSensitive('identity', 'local', generated.serialize());
       _identityKeyPair = generated;
     } else {
       _identityKeyPair = IdentityKeyPair.deserialize(
@@ -351,14 +351,18 @@ class SecureSignalStore
   Future<SessionRecord?> loadSession(ProtocolAddress address) async {
     final bytes = await _read('session', _sessionKey(address));
     if (bytes == null) return null;
-    return SessionRecord.deserialize(bytes: bytes);
+    try {
+      return SessionRecord.deserialize(bytes: bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
   Future<void> storeSession(
     ProtocolAddress address,
     SessionRecord record,
-  ) => _write('session', _sessionKey(address), record.serialize());
+  ) => _writeSensitive('session', _sessionKey(address), record.serialize());
 
   @override
   Future<bool> containsSession(ProtocolAddress address) =>
@@ -407,9 +411,13 @@ class SecureSignalStore
     if (bytes == null) {
       throw StateError('The local Signal identity key is missing.');
     }
-    final restored = IdentityKeyPair.deserialize(bytes: bytes);
-    _identityKeyPair = restored;
-    return restored;
+    try {
+      final restored = IdentityKeyPair.deserialize(bytes: bytes);
+      _identityKeyPair = restored;
+      return restored;
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
@@ -473,12 +481,16 @@ class SecureSignalStore
   Future<PreKeyRecord?> loadPreKey(int preKeyId) async {
     final bytes = await _read('pre_key', preKeyId.toString());
     if (bytes == null) return null;
-    return PreKeyRecord.deserialize(bytes: bytes);
+    try {
+      return PreKeyRecord.deserialize(bytes: bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
   Future<void> storePreKey(int preKeyId, PreKeyRecord record) =>
-      _write('pre_key', preKeyId.toString(), record.serialize());
+      _writeSensitive('pre_key', preKeyId.toString(), record.serialize());
 
   @override
   Future<bool> containsPreKey(int preKeyId) =>
@@ -495,14 +507,22 @@ class SecureSignalStore
   Future<SignedPreKeyRecord?> loadSignedPreKey(int signedPreKeyId) async {
     final bytes = await _read('signed_pre_key', signedPreKeyId.toString());
     if (bytes == null) return null;
-    return SignedPreKeyRecord.deserialize(bytes: bytes);
+    try {
+      return SignedPreKeyRecord.deserialize(bytes: bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
   Future<void> storeSignedPreKey(
     int signedPreKeyId,
     SignedPreKeyRecord record,
-  ) => _write('signed_pre_key', signedPreKeyId.toString(), record.serialize());
+  ) => _writeSensitive(
+    'signed_pre_key',
+    signedPreKeyId.toString(),
+    record.serialize(),
+  );
 
   @override
   Future<bool> containsSignedPreKey(int signedPreKeyId) =>
@@ -523,14 +543,22 @@ class SecureSignalStore
     if (used != null && !lastResort) return null;
     final bytes = await _read('kyber_pre_key', kyberPreKeyId.toString());
     if (bytes == null) return null;
-    return KyberPreKeyRecord.deserialize(bytes: bytes);
+    try {
+      return KyberPreKeyRecord.deserialize(bytes: bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
   Future<void> storeKyberPreKey(
     int kyberPreKeyId,
     KyberPreKeyRecord record,
-  ) => _write('kyber_pre_key', kyberPreKeyId.toString(), record.serialize());
+  ) => _writeSensitive(
+    'kyber_pre_key',
+    kyberPreKeyId.toString(),
+    record.serialize(),
+  );
 
   Future<void> storeLastResortKyberPreKey(
     int kyberPreKeyId,
