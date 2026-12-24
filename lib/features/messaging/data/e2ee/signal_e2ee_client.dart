@@ -384,9 +384,9 @@ class SignalE2eeClient {
     int? messageType,
     String? ciphertext,
   }) async {
-    final cached = await store.loadLocalMessages([messageId]);
-    final cachedPayload = cached[messageId];
-    if (cachedPayload == null &&
+    final hasCachedPayload =
+        (await store.loadLocalMessages([messageId]))[messageId] != null;
+    if (!hasCachedPayload &&
         (senderUserId == null ||
             senderProtocolDeviceId == null ||
             messageType == null ||
@@ -394,31 +394,68 @@ class SignalE2eeClient {
       return null;
     }
 
-    final plaintext = cachedPayload ??
-        await decryptEnvelope(
-          senderUserId: senderUserId!,
-          senderProtocolDeviceId: senderProtocolDeviceId!,
-          messageType: messageType!,
-          ciphertext: ciphertext!,
+    final lockKey = hasCachedPayload
+        ? 'local-cache:$messageId'
+        : senderUserId! + ':' + senderProtocolDeviceId!.toString();
+    final lock = _addressLocks.putIfAbsent(lockKey, Lock.new);
+
+    return lock.synchronized(() async {
+      // Re-check the local cache after entering the ratchet lock. Concurrent
+      // inbox refreshes must not decrypt the same ciphertext twice.
+      final cached = await store.loadLocalMessages([messageId]);
+      final cachedPayload = cached[messageId];
+      if (cachedPayload == null &&
+          (senderUserId == null ||
+              senderProtocolDeviceId == null ||
+              messageType == null ||
+              ciphertext == null)) {
+        return null;
+      }
+
+      final plaintext = cachedPayload ??
+          await _decryptEnvelopeUnlocked(
+            senderUserId: senderUserId!,
+            senderProtocolDeviceId: senderProtocolDeviceId!,
+            messageType: messageType!,
+            ciphertext: ciphertext!,
+          );
+
+      if (cachedPayload == null) {
+        await store.saveLocalMessage(
+          messageId: messageId,
+          conversationId: conversationId,
+          plaintextPayload: plaintext,
+          createdAt: DateTime.now().toUtc(),
         );
+      }
 
-    if (cachedPayload == null) {
-      await store.saveLocalMessage(
-        messageId: messageId,
-        conversationId: conversationId,
-        plaintextPayload: plaintext,
-        createdAt: DateTime.now().toUtc(),
-      );
-    }
-
-    final decoded = jsonDecode(utf8.decode(plaintext));
-    if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
-      throw const FormatException('Unsupported encrypted message payload.');
-    }
-    return decoded;
+      final decoded = jsonDecode(utf8.decode(plaintext));
+      if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
+        throw const FormatException('Unsupported encrypted message payload.');
+      }
+      return decoded;
+    });
   }
 
   Future<Uint8List> decryptEnvelope({
+    required String senderUserId,
+    required int senderProtocolDeviceId,
+    required int messageType,
+    required String ciphertext,
+  }) async {
+    final key = senderUserId + ':' + senderProtocolDeviceId.toString();
+    final lock = _addressLocks.putIfAbsent(key, Lock.new);
+    return lock.synchronized(
+      () => _decryptEnvelopeUnlocked(
+        senderUserId: senderUserId,
+        senderProtocolDeviceId: senderProtocolDeviceId,
+        messageType: messageType,
+        ciphertext: ciphertext,
+      ),
+    );
+  }
+
+  Future<Uint8List> _decryptEnvelopeUnlocked({
     required String senderUserId,
     required int senderProtocolDeviceId,
     required int messageType,
@@ -428,15 +465,11 @@ class SignalE2eeClient {
       name: senderUserId,
       deviceId: senderProtocolDeviceId,
     );
-    final key = senderUserId + ':' + senderProtocolDeviceId.toString();
-    final lock = _addressLocks.putIfAbsent(key, Lock.new);
-    return lock.synchronized(() async {
-      final encrypted = CiphertextMessage.fromRaw(
-        messageType: messageType,
-        ciphertext: Uint8List.fromList(base64Decode(ciphertext)),
-      );
-      return _newCipher().decrypt(address, encrypted);
-    });
+    final encrypted = CiphertextMessage.fromRaw(
+      messageType: messageType,
+      ciphertext: Uint8List.fromList(base64Decode(ciphertext)),
+    );
+    return _newCipher().decrypt(address, encrypted);
   }
 
   SessionCipher _newCipher() => SessionCipher(
