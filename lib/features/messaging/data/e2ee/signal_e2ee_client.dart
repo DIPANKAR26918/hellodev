@@ -331,6 +331,33 @@ class SignalE2eeClient {
         .toList(growable: false);
   }
 
+  /// Returns true only when every member of the conversation has at
+  /// least one active Signal device. A conversation with an old client must
+  /// use the explicitly marked compatibility plaintext path until that
+  /// participant opens a current build and registers a device.
+  Future<bool> hasCompleteConversationDeviceCoverage(
+    String conversationId,
+  ) async {
+    final memberRows = await _supabase
+        .from('conversation_members')
+        .select('user_id')
+        .eq('conversation_id', conversationId);
+    final memberIds = memberRows
+        .map((row) => row['user_id'] as String)
+        .toSet();
+    if (memberIds.isEmpty || !memberIds.contains(userId)) return false;
+
+    final devices = await fetchConversationDevices(
+      conversationId,
+      includeCurrentDevice: true,
+    );
+    final coveredUserIds = devices
+        .map((device) => device['user_id'] as String)
+        .toSet();
+    return memberIds.every(coveredUserIds.contains) &&
+        coveredUserIds.contains(userId);
+  }
+
   Future<EncryptedDeviceEnvelope> encryptForDevice({
     required String conversationId,
     required String recipientDeviceId,
