@@ -81,14 +81,14 @@ class ProblemStatementHtml extends StatelessWidget {
         'p': html.Style(
           fontFamily: 'Lato',
           fontSize: html.FontSize(15),
-          margin: const EdgeInsets.only(bottom: 10),
+          margin: const html.Margins.only(bottom: 10),
         ),
         'pre': html.Style(
           fontFamily: 'monospace',
           fontSize: html.FontSize(13),
           color: colors.onSurface,
           backgroundColor: colors.surfaceContainerLow,
-          padding: const html.HtmlPaddings.all(12),
+          padding: html.HtmlPaddings.all(12),
           whiteSpace: html.WhiteSpace.pre,
         ),
         'code': html.Style(
