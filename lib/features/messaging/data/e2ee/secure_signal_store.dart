@@ -546,16 +546,59 @@ class SecureSignalStore
   ) async {
     final base = base64Encode(baseKey.serialize());
     final agreementKey = '$kyberPreKeyId/$signedPreKeyId/$base';
-    if (await _read('kyber_agreement', agreementKey) != null) return false;
 
-    await _write('kyber_agreement', agreementKey, [1]);
-    await _write('kyber_used', kyberPreKeyId.toString(), [1]);
-    final lastResort =
-        await _read('kyber_last_resort', kyberPreKeyId.toString()) != null;
-    if (!lastResort) {
-      await _remove('kyber_pre_key', kyberPreKeyId.toString());
-    }
-    return true;
+    // The replay check, durable agreement marker and one-time key retirement
+    // must be atomic. A read-then-write sequence outside one transaction lets
+    // two concurrent inbound messages accept the same PQXDH agreement.
+    return _writeLock.synchronized(() async {
+      return _database.transaction((txn) async {
+        final existing = await txn.query(
+          'signal_records',
+          columns: ['record_key'],
+          where: 'store_name = ? AND record_key = ?',
+          whereArgs: ['kyber_agreement', agreementKey],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) return false;
+
+        final lastResortRows = await txn.query(
+          'signal_records',
+          columns: ['record_key'],
+          where: 'store_name = ? AND record_key = ?',
+          whereArgs: ['kyber_last_resort', kyberPreKeyId.toString()],
+          limit: 1,
+        );
+        final isLastResort = lastResortRows.isNotEmpty;
+
+        await txn.insert(
+          'signal_records',
+          {
+            'store_name': 'kyber_agreement',
+            'record_key': agreementKey,
+            'record_value': Uint8List.fromList([1]),
+          },
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+        await txn.insert(
+          'signal_records',
+          {
+            'store_name': 'kyber_used',
+            'record_key': kyberPreKeyId.toString(),
+            'record_value': Uint8List.fromList([1]),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+
+        if (!isLastResort) {
+          await txn.delete(
+            'signal_records',
+            where: 'store_name = ? AND record_key = ?',
+            whereArgs: ['kyber_pre_key', kyberPreKeyId.toString()],
+          );
+        }
+        return true;
+      });
+    });
   }
 
   @override
