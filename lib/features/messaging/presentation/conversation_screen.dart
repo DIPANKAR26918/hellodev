@@ -29,6 +29,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Timer? _typingTimer;
   String? _lastReadMessageId;
+  bool _initialReadAcknowledged = false;
   bool _sending = false;
   bool _pickingAttachment = false;
   bool _typingAnnounced = false;
@@ -79,6 +80,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       final items = next.asData?.value;
       if (items == null || userId == null) return;
 
+      final isFirstMessageSnapshot = !_initialReadAcknowledged;
+      if (isFirstMessageSnapshot) {
+        _initialReadAcknowledged = true;
+        // Acknowledge older unread messages too, even when they fall outside
+        // the current 200-message history page.
+        unawaited(_markMessagesRead(repository));
+      }
+
       final incomingIds = items
           .where((message) => message.senderId != userId)
           .map((message) => message.id)
@@ -88,7 +97,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
 
       _lastReadMessageId = incomingIds.last;
-      unawaited(_markMessagesRead(repository));
+      if (!isFirstMessageSnapshot) {
+        unawaited(_markMessagesRead(repository));
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scrollToBottom();
       });
@@ -796,7 +807,9 @@ class _MessageBubble extends StatelessWidget {
                           Text(
                             message.readCount > 0
                                 ? 'Seen ${message.readCount}/${message.recipientCount}'
-                                : 'Delivered ${message.deliveredCount}/${message.recipientCount}',
+                                : message.deliveredCount > 0
+                                ? 'Delivered ${message.deliveredCount}/${message.recipientCount}'
+                                : 'Sent',
                             style: TextStyle(
                               color: foreground.withValues(alpha: 0.7),
                               fontSize: 9,
