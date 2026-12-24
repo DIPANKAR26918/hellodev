@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/media/video_duration_reader.dart';
@@ -432,20 +433,128 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     );
   }
 
+  Future<ImageSource?> _chooseMediaSource() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Use camera'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _ensureMediaPermission({
+    required bool camera,
+    required bool video,
+  }) async {
+    final permissions = camera
+        ? <Permission>[
+            Permission.camera,
+            if (video) Permission.microphone,
+          ]
+        : <Permission>[
+            Permission.photos,
+            if (video) Permission.videos,
+          ];
+
+    try {
+      final statuses = await permissions.request();
+      final granted = statuses.values.every(
+        (status) => status.isGranted || status.isLimited,
+      );
+      if (granted) return true;
+      if (!mounted) return false;
+
+      final openSettings = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(camera ? 'Camera permission needed' : 'Gallery permission needed'),
+          content: Text(
+            camera
+                ? 'Allow camera access for HelloDev in Settings → Apps → HelloDev → Permissions → Camera. Video recording also needs microphone access.'
+                : 'Allow photo and video access for HelloDev in Settings → Apps → HelloDev → Permissions → Photos and videos.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Open settings'),
+            ),
+          ],
+        ),
+      );
+      if (openSettings == true) {
+        await openAppSettings();
+      }
+      return false;
+    } catch (error) {
+      if (mounted) {
+        _showMessage('Could not check media permissions. Please try again.');
+      }
+      return false;
+    }
+  }
+
   Future<void> _pickMedia() async {
+    if (_publishing || _readingVideoDuration) return;
+    final source = await _chooseMediaSource();
+    if (source == null || !mounted) return;
+    final usingCamera = source == ImageSource.camera;
+
     try {
       switch (_mode) {
         case _CreateMode.post:
-          final files = await _picker.pickMultiImage(limit: 10);
-          if (!mounted || files.isEmpty) return;
-          setState(() {
-            _media = files;
-            _altTexts = List<String>.filled(files.length, '');
-            _transcripts = List<String>.filled(files.length, '');
-          });
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: false,
+          )) {
+            return;
+          }
+          if (usingCamera) {
+            final file = await _picker.pickImage(source: ImageSource.camera);
+            if (!mounted || file == null) return;
+            setState(() {
+              _media = [file];
+              _altTexts = [''];
+              _transcripts = [''];
+            });
+          } else {
+            final files = await _picker.pickMultiImage(limit: 10);
+            if (!mounted || files.isEmpty) return;
+            setState(() {
+              _media = files;
+              _altTexts = List<String>.filled(files.length, '');
+              _transcripts = List<String>.filled(files.length, '');
+            });
+          }
           break;
         case _CreateMode.reel:
-          final file = await _picker.pickVideo(source: ImageSource.gallery);
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: true,
+          )) {
+            return;
+          }
+          final file = await _picker.pickVideo(source: source);
           if (!mounted || file == null) return;
           setState(() {
             _readingVideoDuration = true;
@@ -455,7 +564,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           if (!mounted) return;
           if (duration == null || duration <= 0) {
             setState(() => _readingVideoDuration = false);
-            _showMessage('Could not read this video duration. Choose another video format and try again.');
+            _showMessage(
+              'Could not read this video duration. Choose another video format and try again.',
+            );
             return;
           }
           setState(() {
@@ -469,7 +580,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           });
           break;
         case _CreateMode.story:
-          final file = await _picker.pickMedia();
+          if (!await _ensureMediaPermission(
+            camera: usingCamera,
+            video: !usingCamera,
+          )) {
+            return;
+          }
+          final file = usingCamera
+              ? await _picker.pickImage(source: ImageSource.camera)
+              : await _picker.pickMedia();
           if (!mounted || file == null) return;
           setState(() {
             _media = [file];
@@ -478,7 +597,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           });
           break;
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         _showMessage('Could not open media picker. Please try again.');
       }
