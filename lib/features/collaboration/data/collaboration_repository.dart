@@ -296,4 +296,4 @@ class CollaborationRepository {
       throw StateError('HelloDev could not confirm that the live session ended.');
     }
   }
-}}
+}
