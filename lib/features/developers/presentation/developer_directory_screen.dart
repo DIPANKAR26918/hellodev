@@ -578,7 +578,7 @@ class _NearbyDiscoveryPanel extends ConsumerWidget {
                   }
                   return Column(
                     children: [
-                      for (final developer in developers.take(5))
+                      for (final developer in developers)
                         _NearbyDeveloperTile(developer: developer),
                     ],
                   );
@@ -648,7 +648,9 @@ class _NearbyDeveloperTile extends StatelessWidget {
             ),
             if (developer.distanceKm != null)
               Text(
-                '≈ ${developer.distanceKm} km',
+                developer.distanceKm == 0
+                    ? 'Nearby'
+                    : '≈ ${developer.distanceKm} km',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: colors.primary,
                   fontWeight: FontWeight.w800,
