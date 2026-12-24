@@ -457,9 +457,49 @@ class MessagingRepository {
     required XFile file,
     String caption = '',
   }) async {
-    if (_userId == null) throw const AuthException('Sign in to send media.');
-    throw UnsupportedError(
-      'Photo and video encryption is being completed. Unencrypted attachments are disabled.',
+    if (_userId == null) {
+      throw const AuthException('Sign in to send media.');
+    }
+
+    final size = await file.length();
+    if (size == 0 || size > 40 * 1024 * 1024) {
+      throw ArgumentError('Choose a non-empty image or video under 40 MB.');
+    }
+
+    final extension = file.path.split('.').last.toLowerCase();
+    final mimeType =
+        file.mimeType ??
+        switch (extension) {
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          'gif' => 'image/gif',
+          'mp4' => 'video/mp4',
+          'mov' => 'video/quicktime',
+          'webm' => 'video/webm',
+          _ => '',
+        };
+    const supportedMimeTypes = {
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'video/mp4',
+      'video/quicktime',
+      'video/webm',
+    };
+    if (!supportedMimeTypes.contains(mimeType)) {
+      throw ArgumentError('This image or video format is not supported.');
+    }
+
+    final e2ee = await SignalE2eeClient.open(_client);
+    await e2ee.sendEncryptedMedia(
+      conversationId: conversationId,
+      fileBytes: await file.readAsBytes(),
+      contentType: mimeType.startsWith('video/') ? 'video' : 'image',
+      mimeType: mimeType,
+      fileName: file.name,
+      caption: caption,
     );
   }
 
