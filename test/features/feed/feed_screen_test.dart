@@ -125,13 +125,20 @@ void main() {
 
       expect(find.text('You'), findsNothing);
       expect(find.text('Your profile'), findsOneWidget);
-      expect(find.text('Your circle'), findsOneWidget);
-      expect(find.text("What's on your workbench?"), findsOneWidget);
+      expect(find.text('Your circle'), findsNothing);
+      expect(find.text('Share a build…'), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
       expect(find.text('Following'), findsOneWidget);
-      expect(find.byTooltip('Feed order'), findsOneWidget);
+      expect(find.byTooltip('Sort feed'), findsOneWidget);
       expect(find.byTooltip('Filter posts'), findsOneWidget);
       expect(find.text('Build logs'), findsNothing);
+
+      await tester.tap(find.byTooltip('Sort feed'));
+      await _pumpReady(tester);
+      expect(find.text('Recommended'), findsOneWidget);
+      expect(find.text('Latest'), findsOneWidget);
+      await tester.tap(find.text('Recommended'));
+      await _pumpReady(tester);
 
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);

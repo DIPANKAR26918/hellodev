@@ -132,51 +132,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: colors.outlineVariant.withValues(alpha: 0.42),
-                      ),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 13, 18, 2),
-                        child: Row(
-                          children: [
-                            Text(
-                              'Your circle',
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.15,
-                                  ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              'STORIES',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 9.5,
-                                    letterSpacing: 1.15,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      stories.when(
-                        loading: () => const _StoryStripSkeleton(),
-                        error: (error, stackTrace) =>
-                            _StoryStripError(onRetry: _retryStories),
-                        data: (items) => StoriesStrip(stories: items, profile: profile),
-                      ),
-                    ],
+                  decoration: BoxDecoration(color: colors.surface),
+                  child: stories.when(
+                    loading: () => const _StoryStripSkeleton(),
+                    error: (error, stackTrace) =>
+                        _StoryStripError(onRetry: _retryStories),
+                    data: (items) => StoriesStrip(stories: items, profile: profile),
                   ),
                 ),
               ),
@@ -189,7 +150,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _PinnedFeedHeaderDelegate(
-                  height: 54,
+                  height: 50,
                   child: _FeedModeBar(
                     selectedMode: feedMode,
                     selectedFilter: _typeFilter,
@@ -390,15 +351,8 @@ class _HomeComposer extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: 0.48),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 7, 16, 11),
+      color: colors.surface,
       child: Row(
         children: [
           AuthorAvatar(name: displayName, imageUrl: avatarUrl, radius: 20),
@@ -425,7 +379,7 @@ class _HomeComposer extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          "What's on your workbench?",
+                          'Share a build…',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
@@ -499,10 +453,10 @@ class _FeedModeBar extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             PopupMenuButton<String>(
-              tooltip: 'Feed order',
+              tooltip: 'Sort feed',
               onSelected: onModeChanged,
               icon: Icon(
-                Icons.swap_vert_rounded,
+                Icons.sort_rounded,
                 color: selectedMode == 'latest'
                     ? colors.primary
                     : colors.onSurfaceVariant,
@@ -513,7 +467,7 @@ class _FeedModeBar extends StatelessWidget {
                   value: 'recommended',
                   child: Row(
                     children: [
-                      const Expanded(child: Text('For you')),
+                      const Expanded(child: Text('Recommended')),
                       if (selectedMode == 'recommended')
                         Icon(Icons.check_rounded, color: colors.primary),
                     ],
@@ -523,7 +477,7 @@ class _FeedModeBar extends StatelessWidget {
                   value: 'latest',
                   child: Row(
                     children: [
-                      const Expanded(child: Text('Latest first')),
+                      const Expanded(child: Text('Latest')),
                       if (selectedMode == 'latest')
                         Icon(Icons.check_rounded, color: colors.primary),
                     ],
@@ -589,7 +543,7 @@ class _ModeTab extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 54,
+          height: 50,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -601,12 +555,12 @@ class _ModeTab extends StatelessWidget {
                   letterSpacing: -0.1,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
                 height: 2.5,
-                width: selected ? 34 : 0,
+                width: selected ? 30 : 0,
                 decoration: BoxDecoration(
                   color: selected ? colors.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(3),
@@ -627,8 +581,6 @@ class _FeedFilterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -640,7 +592,7 @@ class _FeedFilterSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Tune your feed',
+                    'Filter',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.45,
@@ -654,14 +606,7 @@ class _FeedFilterSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 3),
-            Text(
-              'Choose the kind of work you want to see.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             for (final filter in _FeedTypeFilter.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: 7),
