@@ -7,9 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
 import '../presentation/chat_video_controller.dart';
+import 'chat_send_policy.dart';
 import 'chat_typing_session.dart';
 import 'e2ee/signal_e2ee_client.dart';
-import 'chat_send_policy.dart';
 
 class MessagingRepository {
   MessagingRepository(this._client);
