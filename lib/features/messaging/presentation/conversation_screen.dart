@@ -299,6 +299,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   String _friendlyE2eeError(Object error) {
     final raw = error.toString().toLowerCase();
     if (raw.contains('no active encrypted messaging devices') ||
+        raw.contains('every conversation member needs an active encrypted messaging device') ||
+        raw.contains('register this installation for encrypted messaging first') ||
         raw.contains('no active device') ||
         raw.contains('not registered in this conversation')) {
       return 'Secure chat is not ready for everyone yet. Ask each participant to open HelloDev once so their encrypted device keys can register, then try again.';
