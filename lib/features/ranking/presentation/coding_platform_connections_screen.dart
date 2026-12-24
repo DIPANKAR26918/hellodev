@@ -492,7 +492,7 @@ class _ConnectorApprovalSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              _ApprovalAccessRow(
+              const _ApprovalAccessRow(
                 icon: Icons.verified_user_outlined,
                 title: 'Verify your account',
                 detail: 'Confirm the platform account belongs to you.',
@@ -504,7 +504,7 @@ class _ConnectorApprovalSheet extends StatelessWidget {
                 detail: _activityDescription,
               ),
               const SizedBox(height: 16),
-              _ApprovalAccessRow(
+              const _ApprovalAccessRow(
                 icon: Icons.lock_outline_rounded,
                 title: 'No account changes',
                 detail: 'HelloDev does not submit code, publish posts or change your provider profile.',
