@@ -755,71 +755,160 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 580;
+        // On phones the video stage follows viewport width, not total screen
+        // height. This protects the live chat/composer from being squeezed
+        // below the fold on tall devices.
         final mediaHeight = compact
-            ? (constraints.maxHeight * 0.40).clamp(190.0, 340.0)
-            : (constraints.maxHeight * 0.48).clamp(260.0, 520.0);
+            ? (constraints.maxWidth * 0.58).clamp(176.0, 232.0).toDouble()
+            : (constraints.maxHeight * 0.48).clamp(280.0, 520.0).toDouble();
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+          padding: EdgeInsets.fromLTRB(
+            compact ? 12 : 18,
+            compact ? 5 : 10,
+            compact ? 12 : 18,
+            compact ? 7 : 14,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 21,
-                    backgroundImage: session.hostAvatarUrl == null
-                        ? null
-                        : NetworkImage(session.hostAvatarUrl!),
-                    child: session.hostAvatarUrl == null
-                        ? Text(session.hostDisplayName.characters.first.toUpperCase())
-                        : null,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          session.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          '${session.hostDisplayName} · @${session.hostUsername} · ${session.topic}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+              if (compact) ...[
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundImage: session.hostAvatarUrl == null
+                          ? null
+                          : NetworkImage(session.hostAvatarUrl!),
+                      child: session.hostAvatarUrl == null
+                          ? Text(
+                              session.hostDisplayName.trim().isEmpty
+                                  ? 'D'
+                                  : session.hostDisplayName.characters.first.toUpperCase(),
+                            )
+                          : null,
                     ),
-                  ),
-                  _LivePill(),
-                  const SizedBox(width: 8),
-                  Icon(Icons.visibility_outlined,
-                      size: 16, color: colors.onSurfaceVariant),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$_viewerCount watching',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    _formatDuration(_sessionElapsed),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            session.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
                             ),
-                  ),
-                ],
-              ),
+                          ),
+                          Text(
+                            '${session.hostDisplayName} · @${session.hostUsername}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    _LivePill(),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        session.topic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.visibility_outlined,
+                      size: 15,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$_viewerCount watching',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      _formatDuration(_sessionElapsed),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ] else
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 21,
+                      backgroundImage: session.hostAvatarUrl == null
+                          ? null
+                          : NetworkImage(session.hostAvatarUrl!),
+                      child: session.hostAvatarUrl == null
+                          ? Text(session.hostDisplayName.characters.first.toUpperCase())
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            session.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            '${session.hostDisplayName} · @${session.hostUsername} · ${session.topic}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _LivePill(),
+                    const SizedBox(width: 8),
+                    Icon(Icons.visibility_outlined,
+                        size: 16, color: colors.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$_viewerCount watching',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      _formatDuration(_sessionElapsed),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 10),
               SizedBox(
                 height: mediaHeight,
@@ -1534,7 +1623,7 @@ class _RoomChatState extends State<_RoomChat> {
               if (messages.isEmpty) {
                 return Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1833,7 +1922,7 @@ class _RoomChatState extends State<_RoomChat> {
         ),
         if (!widget.ended)
           Container(
-            padding: const EdgeInsets.fromLTRB(7, 8, 7, 5),
+            padding: const EdgeInsets.fromLTRB(7, 5, 7, 5),
             decoration: BoxDecoration(
               color: colors.surface,
               border: Border(
@@ -1842,36 +1931,31 @@ class _RoomChatState extends State<_RoomChat> {
             ),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'QUICK REACTIONS',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .45,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    for (final emoji in _quickReactions)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: InkWell(
-                          onTap: () => _insertReaction(emoji),
-                          borderRadius: BorderRadius.circular(18),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              emoji,
-                              style: const TextStyle(fontSize: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final emoji in _quickReactions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: InkWell(
+                            onTap: () => _insertReaction(emoji),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              child: Text(
+                                emoji,
+                                style: const TextStyle(fontSize: 16),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Row(
@@ -1912,7 +1996,7 @@ class _RoomChatState extends State<_RoomChat> {
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 13,
-                            vertical: 11,
+                            vertical: 9,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
@@ -1938,17 +2022,6 @@ class _RoomChatState extends State<_RoomChat> {
                           : const Icon(Icons.send_rounded, size: 18),
                     ),
                   ],
-                ),
-                const SizedBox(height: 3),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Messages are visible to everyone in this live room.',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 10,
-                    ),
-                  ),
                 ),
               ],
             ),

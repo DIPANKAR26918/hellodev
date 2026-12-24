@@ -142,9 +142,9 @@ Deno.serve(async (request: Request) => {
       const challenge = await pkceChallenge(codeVerifier);
       authorizationUrl = new URL("https://stackoverflow.com/oauth");
       authorizationUrl.search = new URLSearchParams({
+        response_type: "code",
         client_id: clientId,
         redirect_uri: callbackUrl,
-        scope: "",
         state,
         code_challenge: challenge,
         code_challenge_method: "S256",

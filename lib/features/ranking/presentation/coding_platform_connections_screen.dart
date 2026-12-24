@@ -117,6 +117,18 @@ class _CodingPlatformConnectionsScreenState
       return;
     }
     if (_busyPlatform != null) return;
+
+    // Show HelloDev's own concise disclosure first. The actual authorization
+    // and final scope approval always happen on the provider's official page.
+    final continueToProvider = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ConnectorApprovalSheet(connector: connector),
+    );
+    if (continueToProvider != true || !mounted || _busyPlatform != null) return;
+
     setState(() {
       _busyPlatform = connector.platform;
       _pendingPlatform = connector.platform;
@@ -146,7 +158,7 @@ class _CodingPlatformConnectionsScreenState
 
     if (mounted) setState(() => _busyPlatform = null);
     _showMessage(
-      'Approve access in your browser. HelloDev will reopen here automatically.',
+      'Finish approval on ${connector.name}. HelloDev will return here automatically.',
     );
   }
 
@@ -320,7 +332,7 @@ class _CodingPlatformConnectionsScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Connect through the provider’s own approval page. If you are already signed in there, you can approve without logging in again.',
+                    'Link verified developer accounts. Sign-in and approval stay with each platform.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                       height: 1.45,
@@ -351,7 +363,7 @@ class _CodingPlatformConnectionsScreenState
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                'Only your account identity and public coding activity are shared. HelloDev cannot publish, edit or change anything on your provider account, and never receives your password.',
+                                'Your password stays with the platform. HelloDev verifies your account and reads only the public activity needed for your developer profile. Final permissions are shown by the platform before approval.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.onSurfaceVariant,
                                   height: 1.4,
@@ -393,6 +405,252 @@ class _CodingPlatformConnectionsScreenState
           ),
         ),
       ),
+    );
+  }
+}
+
+
+class _ConnectorApprovalSheet extends StatelessWidget {
+  const _ConnectorApprovalSheet({required this.connector});
+
+  final CodingPlatformConnector connector;
+
+  String get _activityDescription => switch (connector.platform) {
+        'codeforces' => 'Public rating, contests and accepted submissions',
+        'codechef' => 'Public rating, global rank and solved problems',
+        'stackoverflow' => 'Public reputation, answers and questions',
+        _ => connector.description,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+
+    return Container(
+      constraints: BoxConstraints(maxHeight: height * .88),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(false),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _ApprovalBrandMark(
+                    mark: 'H',
+                    color: colors.primaryContainer,
+                    foreground: colors.onPrimaryContainer,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Icon(
+                      Icons.link_rounded,
+                      color: colors.onSurfaceVariant,
+                      size: 22,
+                    ),
+                  ),
+                  _ApprovalBrandMark(
+                    mark: connector.mark,
+                    color: colors.surfaceContainerHighest,
+                    foreground: colors.onSurface,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Connect ${connector.name}',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.5,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'Review what HelloDev uses before continuing to the official approval page.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 22),
+              const _ApprovalAccessRow(
+                icon: Icons.verified_user_outlined,
+                title: 'Verify your account',
+                detail: 'Confirm the platform account belongs to you.',
+              ),
+              const SizedBox(height: 16),
+              _ApprovalAccessRow(
+                icon: Icons.insights_outlined,
+                title: 'Read developer activity',
+                detail: _activityDescription,
+              ),
+              const SizedBox(height: 16),
+              const _ApprovalAccessRow(
+                icon: Icons.lock_outline_rounded,
+                title: 'No account changes',
+                detail: 'HelloDev does not submit code, publish posts or change your provider profile.',
+              ),
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.open_in_browser_rounded,
+                        size: 18, color: colors.primary),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        'You will sign in and approve access on ${connector.name}. HelloDev never asks for your platform password.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: Text('Continue to ${connector.name}'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Cancel'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApprovalBrandMark extends StatelessWidget {
+  const _ApprovalBrandMark({
+    required this.mark,
+    required this.color,
+    required this.foreground,
+  });
+
+  final String mark;
+  final Color color;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 58,
+      height: 58,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+      ),
+      child: Text(
+        mark,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w900,
+            ),
+      ),
+    );
+  }
+}
+
+class _ApprovalAccessRow extends StatelessWidget {
+  const _ApprovalAccessRow({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer.withValues(alpha: .55),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 19, color: colors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                detail,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
