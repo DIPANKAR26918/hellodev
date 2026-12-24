@@ -146,7 +146,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileBuildActions(
                     onCreateProject: () => showCreateProjectSheet(context, ref),
@@ -155,7 +155,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(2, 12, 2, 0),
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 0),
                 sliver: SliverToBoxAdapter(
                   child: DeveloperPortfolioSection(
                     userId: profile.id,
@@ -166,29 +166,12 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
                 sliver: SliverToBoxAdapter(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Activity',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.35,
-                          ),
-                        ),
-                      ),
-                      stats.maybeWhen(
-                        data: (value) => Text(
-                          '${_formatCount(value.posts)} posts',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        orElse: () => const SizedBox.shrink(),
-                      ),
-                    ],
+                  child: Text(
+                    'Activity',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.35,
+                    ),
                   ),
                 ),
               ),
