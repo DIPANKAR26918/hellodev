@@ -6,15 +6,6 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-const html = (title: string, message: string, status = 200) => {
-  const safeTitle = title.replace(/[&<>"]/g, "");
-  const safeMessage = message.replace(/[&<>"]/g, "");
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle} · HelloDev</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f7fc;color:#172235;font:16px system-ui,sans-serif}.card{width:min(420px,calc(100% - 40px));box-sizing:border-box;padding:30px;border:1px solid #e2e7f0;border-radius:20px;background:#fff;text-align:center}h1{font-size:24px;margin:0 0 12px}p{color:#687386;line-height:1.55;margin:0}</style></head><body><main class="card"><h1>${safeTitle}</h1><p>${safeMessage}</p></main></body></html>`,
-    { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
-  );
-};
-
 const APP_RETURN_URI = "io.hellodev.app://coding-platform/profile/connections";
 
 function returnToApp(
@@ -257,7 +248,7 @@ async function codechefIdentity(
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "GET") {
-    return html("Invalid callback", "Return to HelloDev and start the connection again.", 405);
+    return returnToApp("failed");
   }
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return returnToApp("failed");
@@ -268,7 +259,7 @@ Deno.serve(async (request: Request) => {
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
   if (!state || (!code && !providerError)) {
-    return html("Invalid callback", "The provider response was incomplete. Return to HelloDev and try again.", 400);
+    return returnToApp("failed");
   }
 
   try {
