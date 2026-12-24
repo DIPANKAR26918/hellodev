@@ -15,6 +15,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2
   flutter_svg: ^2.3.4
+  flutter_html: ^3.0.0
+  flutter_math_fork: ^0.7.4
   material_symbols_icons: ^4.2960.0
   go_router: ^17.5.0
   supabase_flutter: ^2.18.5
@@ -47,6 +49,11 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+# flutter_html 3.0.0 currently calls a private API removed from html >=0.15.7.
+# Keep the last compatible html release until flutter_html ships a fixed version.
+dependency_overrides:
+  html: 0.15.6
 
 flutter:
   uses-material-design: true

@@ -254,35 +254,39 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _stopTyping();
     setState(() => _sending = true);
     try {
-      // The notification prompt is tied to the send action. A denial never
-      // blocks the encrypted message itself.
-      final notificationsGranted =
-          await PushNotificationService.requestPermissionForMessageSend();
-      if (!notificationsGranted && mounted) {
-        final openSettings = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Turn on message notifications'),
-            content: const Text(
-              'HelloDev can still send this message, but notifications are off. '
-              'Open Settings → Apps → HelloDev → Notifications to receive replies '
-              'when you leave the conversation.',
+      // Notifications are optional. A permission plugin or settings error
+      // must never prevent the actual message from being sent.
+      try {
+        final notificationsGranted =
+            await PushNotificationService.requestPermissionForMessageSend();
+        if (!notificationsGranted && mounted) {
+          final openSettings = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Turn on message notifications'),
+              content: const Text(
+                'HelloDev can still send this message, but notifications are off. '
+                'Open Settings → Apps → HelloDev → Notifications to receive replies '
+                'when you leave the conversation.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Not now'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Open settings'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Not now'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Open settings'),
-              ),
-            ],
-          ),
-        );
-        if (openSettings == true) {
-          await AppPermissionService.openAppSettings();
+          );
+          if (openSettings == true) {
+            await AppPermissionService.openAppSettings();
+          }
         }
+      } catch (_) {
+        // Best-effort prompt only; continue with message delivery.
       }
       if (!mounted) return;
 

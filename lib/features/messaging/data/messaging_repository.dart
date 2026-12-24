@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
 import '../presentation/chat_video_controller.dart';
+import 'chat_send_policy.dart';
 import 'chat_typing_session.dart';
 import 'e2ee/signal_e2ee_client.dart';
 
@@ -505,31 +506,27 @@ class MessagingRepository {
       throw ArgumentError('Messages must contain 1–4000 characters.');
     }
 
-    final e2ee = await SignalE2eeClient.open(_client);
-    if (!await e2ee.hasCompleteConversationDeviceCoverage(conversationId)) {
-      await _insertCompatibilityPlaintextMessage(
+    late SignalE2eeClient e2ee;
+    return sendWithE2eeCompatibilityFallback(
+      initializeEncryption: () async {
+        e2ee = await SignalE2eeClient.open(_client);
+      },
+      hasCompleteDeviceCoverage: () =>
+          e2ee.hasCompleteConversationDeviceCoverage(conversationId),
+      sendEncrypted: () async {
+        await e2ee.sendEncryptedText(
+          conversationId: conversationId,
+          text: trimmed,
+        );
+      },
+      sendCompatibilityPlaintext: () =>
+          _insertCompatibilityPlaintextMessage(
         conversationId: conversationId,
         messageType: 'text',
         body: trimmed,
-      );
-      return false;
-    }
-
-    try {
-      await e2ee.sendEncryptedText(
-        conversationId: conversationId,
-        text: trimmed,
-      );
-      return true;
-    } catch (error) {
-      if (!_isMissingConversationDeviceError(error)) rethrow;
-      await _insertCompatibilityPlaintextMessage(
-        conversationId: conversationId,
-        messageType: 'text',
-        body: trimmed,
-      );
-      return false;
-    }
+      ),
+      canFallbackAfterEncryptedFailure: _isMissingConversationDeviceError,
+    );
   }
 
   /// Reports the current conversation's encryption capability for the UI.
@@ -675,39 +672,32 @@ class MessagingRepository {
     }
 
     final contentType = mimeType.startsWith('video/') ? 'video' : 'image';
-    final e2ee = await SignalE2eeClient.open(_client);
-    if (!await e2ee.hasCompleteConversationDeviceCoverage(conversationId)) {
-      await _sendCompatibilityPlaintextMedia(
+    late SignalE2eeClient e2ee;
+    return sendWithE2eeCompatibilityFallback(
+      initializeEncryption: () async {
+        e2ee = await SignalE2eeClient.open(_client);
+      },
+      hasCompleteDeviceCoverage: () =>
+          e2ee.hasCompleteConversationDeviceCoverage(conversationId),
+      sendEncrypted: () async {
+        await e2ee.sendEncryptedMedia(
+          conversationId: conversationId,
+          fileBytes: await file.readAsBytes(),
+          contentType: contentType,
+          mimeType: mimeType,
+          fileName: file.name,
+          caption: caption,
+        );
+      },
+      sendCompatibilityPlaintext: () => _sendCompatibilityPlaintextMedia(
         conversationId: conversationId,
         file: file,
         mimeType: mimeType,
         contentType: contentType,
         caption: caption,
-      );
-      return false;
-    }
-
-    try {
-      await e2ee.sendEncryptedMedia(
-        conversationId: conversationId,
-        fileBytes: await file.readAsBytes(),
-        contentType: contentType,
-        mimeType: mimeType,
-        fileName: file.name,
-        caption: caption,
-      );
-      return true;
-    } catch (error) {
-      if (!_isMissingConversationDeviceError(error)) rethrow;
-      await _sendCompatibilityPlaintextMedia(
-        conversationId: conversationId,
-        file: file,
-        mimeType: mimeType,
-        contentType: contentType,
-        caption: caption,
-      );
-      return false;
-    }
+      ),
+      canFallbackAfterEncryptedFailure: _isMissingConversationDeviceError,
+    );
   }
 
   Future<void> markConversationRead(String conversationId) async {

@@ -32,6 +32,85 @@ function extractText(root: ReturnType<typeof load>, selector: string): string {
   return cleanText(node.text());
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizeCodeforcesMath(html: string): string {
+  // Codeforces uses $$...$$ for inline TeX and six dollar signs around
+  // display equations. Convert those markers into inert custom tags so Flutter
+  // can render TeX without executing the provider's page scripts.
+  return html.replace(
+    /\${6}([\s\S]+?)\${6}|\${3}([\s\S]+?)\${3}/g,
+    (_match, displayFormula, inlineFormula) => {
+      const formula = String(displayFormula ?? inlineFormula ?? "").trim();
+      if (!formula) return "";
+      const tag = displayFormula === undefined ? "tex-inline" : "tex-display";
+      return `<${tag}>${escapeHtml(formula)}</${tag}>`;
+    },
+  );
+}
+
+function extractHtml(
+  document: ReturnType<typeof load>,
+  selector: string,
+  removeSelectors: string[] = [],
+): string {
+  const node = document(selector).first().clone();
+  if (node.length === 0) return "";
+
+  for (const removeSelector of removeSelectors) {
+    node.find(removeSelector).remove();
+  }
+
+  node.find(
+    "script, style, iframe, object, embed, form, input, button, textarea, select, base, meta, link",
+  ).remove();
+
+  node.find("*").each((_, element) => {
+    const item = document(element);
+    for (const attribute of Object.keys(element.attribs ?? {})) {
+      const name = attribute.toLowerCase();
+      if (name.startsWith("on") || name === "style" || name === "srcset") {
+        item.removeAttr(attribute);
+        continue;
+      }
+
+      if (name !== "href" && name !== "src") continue;
+      const value = item.attr(attribute)?.trim();
+      if (!value) {
+        item.removeAttr(attribute);
+        continue;
+      }
+
+      try {
+        const url = new URL(value, "https://codeforces.com");
+        const isCodeforcesHost = url.hostname === "codeforces.com" ||
+          url.hostname.endsWith(".codeforces.com");
+        if (
+          url.protocol !== "https:" ||
+          url.username ||
+          url.password ||
+          (name === "src" && !isCodeforcesHost)
+        ) {
+          item.removeAttr(attribute);
+        } else {
+          item.attr(attribute, url.toString());
+        }
+      } catch {
+        item.removeAttr(attribute);
+      }
+    }
+  });
+
+  return normalizeCodeforcesMath(node.html() ?? "");
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers });
@@ -109,6 +188,25 @@ Deno.serve(async (request: Request) => {
       $(element).append("\n");
     });
 
+    const statementHtml = extractHtml($, ".problem-statement", [
+      ".header",
+      ".input-specification",
+      ".output-specification",
+      ".sample-tests",
+      ".note",
+    ]);
+    const inputHtml = extractHtml(
+      $,
+      ".problem-statement .input-specification",
+      [".section-title"],
+    );
+    const outputHtml = extractHtml(
+      $,
+      ".problem-statement .output-specification",
+      [".section-title"],
+    );
+    const noteHtml = extractHtml($, ".problem-statement .note", [".section-title"]);
+
     const samples: Array<{ input: string; output: string }> = [];
     root.find(".sample-tests .sample-test").each((_, element) => {
       const sample = $(element);
@@ -131,6 +229,10 @@ Deno.serve(async (request: Request) => {
       output: extractText($, ".problem-statement .output-specification"),
       samples,
       note: extractText($, ".problem-statement .note"),
+      statementHtml,
+      inputHtml,
+      outputHtml,
+      noteHtml,
     }, 200);
   } catch (error) {
     console.error("Native problem statement request failed:", error);

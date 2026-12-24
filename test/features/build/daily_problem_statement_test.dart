@@ -29,6 +29,22 @@ void main() {
     expect(statement.note, contains('examples'));
   });
 
+  test('preserves rich statement HTML with math and Unicode characters', () {
+    final statement = DailyProblemStatement.fromMap({
+      'statement': 'Find the maximum value.',
+      'statementHtml': r'<p>Find <tex-inline>\max(a_i)</tex-inline> 🚀 and Ω.</p>',
+      'inputHtml': '<p>First line: n ≥ 1.</p>',
+      'outputHtml': '<p>Print the answer.</p>',
+      'noteHtml': '<p>Use 10⁹ as the upper bound.</p>',
+    });
+
+    expect(statement.statementHtml, contains('<tex-inline>'));
+    expect(statement.statementHtml, contains('🚀'));
+    expect(statement.statementHtml, contains('Ω'));
+    expect(statement.inputHtml, contains('≥'));
+    expect(statement.noteHtml, contains('10⁹'));
+  });
+
   test('handles a response without optional samples or note', () {
     final statement = DailyProblemStatement.fromMap({
       'statement': 'Solve the task.',

@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../application/build_providers.dart';
 import '../domain/daily_coding_problem.dart';
+import 'problem_statement_html.dart';
 
 class DailyCodingProblemsSection extends ConsumerWidget {
   const DailyCodingProblemsSection({super.key});
@@ -233,16 +232,12 @@ class _DailyProblemWorkspaceScreenState
   bool _saving = false;
   bool _openingJudge = false;
   bool _checkingSubmission = false;
-  bool _problemWebViewLoading = true;
-  bool _problemWebViewFailed = false;
-  WebViewController? _problemWebController;
   DailyProblemSubmission? _submission;
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
-    _configureOfficialProblemView();
     unawaited(_loadDraft());
   }
 
@@ -253,153 +248,6 @@ class _DailyProblemWorkspaceScreenState
     super.dispose();
   }
 
-
-  bool _isTrustedProblemHost(String host) {
-    final normalizedHost = host.toLowerCase();
-    final allowedHosts = switch (widget.problem.source.toLowerCase()) {
-      'codeforces' => const {'codeforces.com', 'www.codeforces.com'},
-      'codechef' => const {'codechef.com', 'www.codechef.com'},
-      'geeksforgeeks' => const {'geeksforgeeks.org', 'www.geeksforgeeks.org'},
-      'leetcode' => const {'leetcode.com', 'www.leetcode.com'},
-      _ => const <String>{},
-    };
-    return allowedHosts.contains(normalizedHost);
-  }
-
-  Uri? _trustedProblemUri() {
-    final uri = Uri.tryParse(widget.problem.sourceUrl);
-    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) {
-      return null;
-    }
-    return _isTrustedProblemHost(uri.host) ? uri : null;
-  }
-
-  void _configureOfficialProblemView() {
-    // The mobile app displays the provider's real statement page rather than
-    // flattening its HTML into plain text. This preserves MathJax, diagrams,
-    // lists, tables, sample blocks and the source site's spacing/typography.
-    // Web builds keep the existing native statement fallback because
-    // webview_flutter does not provide a web implementation.
-    if (kIsWeb) return;
-    final uri = _trustedProblemUri();
-    if (uri == null) return;
-
-    _problemWebController = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (_) {
-            if (mounted) {
-              setState(() {
-                _problemWebViewLoading = true;
-                _problemWebViewFailed = false;
-              });
-            }
-          },
-          onPageFinished: (_) {
-            if (mounted) {
-              setState(() {
-                _problemWebViewLoading = false;
-                _problemWebViewFailed = false;
-              });
-            }
-          },
-          onWebResourceError: (error) {
-            if (error.isForMainFrame == true && mounted) {
-              setState(() {
-                _problemWebViewLoading = false;
-                _problemWebViewFailed = true;
-              });
-            }
-          },
-          onNavigationRequest: (request) {
-            final target = Uri.tryParse(request.url);
-            final trusted = target != null &&
-                target.scheme == 'https' &&
-                _isTrustedProblemHost(target.host);
-            if (trusted) return NavigationDecision.navigate;
-            if (target != null) {
-              unawaited(
-                launchUrl(target, mode: LaunchMode.externalApplication),
-              );
-            }
-            return NavigationDecision.prevent;
-          },
-        ),
-      )
-      ..loadRequest(uri);
-  }
-
-  Widget _buildOfficialProblemView() {
-    final controller = _problemWebController;
-    if (controller == null) return const SizedBox.shrink();
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        WebViewWidget(controller: controller),
-        if (_problemWebViewLoading)
-          const Align(
-            alignment: Alignment.topCenter,
-            child: LinearProgressIndicator(minHeight: 2),
-          ),
-        if (_problemWebViewFailed)
-          Positioned.fill(
-            child: ColoredBox(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.wifi_off_rounded,
-                        size: 36,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'The original problem could not be loaded.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Check your connection and try again. The source page remains available on the official website.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              height: 1.45,
-                            ),
-                      ),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            _problemWebViewFailed = false;
-                            _problemWebViewLoading = true;
-                          });
-                          unawaited(controller.reload());
-                        },
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Retry'),
-                      ),
-                      TextButton(
-                        onPressed: _openProblemStatement,
-                        child: const Text('Open in browser'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 
   Future<void> _loadDraft() async {
     try {
@@ -546,10 +394,6 @@ class _DailyProblemWorkspaceScreenState
   }
 
   Widget _buildProblemTab(BuildContext context) {
-    if (_problemWebController != null) {
-      return _buildOfficialProblemView();
-    }
-
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final statement = ref.watch(
@@ -636,19 +480,22 @@ class _DailyProblemWorkspaceScreenState
                 _DailyStatementSection(
                   title: 'Problem',
                   body: content.statement,
+                  html: content.statementHtml,
                 ),
-                if (content.input.isNotEmpty) ...[
+                if (content.input.isNotEmpty || content.inputHtml.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   _DailyStatementSection(
                     title: 'Input',
                     body: content.input,
+                    html: content.inputHtml,
                   ),
                 ],
-                if (content.output.isNotEmpty) ...[
+                if (content.output.isNotEmpty || content.outputHtml.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   _DailyStatementSection(
                     title: 'Output',
                     body: content.output,
+                    html: content.outputHtml,
                   ),
                 ],
                 if (content.samples.isNotEmpty) ...[
@@ -709,11 +556,12 @@ class _DailyProblemWorkspaceScreenState
                     const SizedBox(height: 10),
                   ],
                 ],
-                if (content.note.isNotEmpty) ...[
+                if (content.note.isNotEmpty || content.noteHtml.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   _DailyStatementSection(
                     title: 'Note',
                     body: content.note,
+                    html: content.noteHtml,
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -991,10 +839,12 @@ class _DailyStatementSection extends StatelessWidget {
   const _DailyStatementSection({
     required this.title,
     required this.body,
+    this.html = '',
   });
 
   final String title;
   final String body;
+  final String html;
 
   @override
   Widget build(BuildContext context) {
@@ -1010,13 +860,16 @@ class _DailyStatementSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        SelectableText(
-          body,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurface,
-            height: 1.58,
+        if (html.trim().isNotEmpty)
+          ProblemStatementHtml(data: html)
+        else
+          SelectableText(
+            body,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              height: 1.58,
+            ),
           ),
-        ),
       ],
     );
   }
