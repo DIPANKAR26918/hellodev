@@ -83,7 +83,7 @@ class _DeveloperDirectoryScreenState
       if (enabled) {
         await _refreshNearbyLocation(showSettingsHelp: false);
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) setState(() => _nearbyStateLoaded = true);
     }
   }
@@ -180,7 +180,7 @@ class _DeveloperDirectoryScreenState
         _nearbyMessage = null;
       });
       ref.invalidate(nearbyDeveloperSearchProvider);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _nearbyMessage =
