@@ -185,7 +185,9 @@ class SignalE2eeClient {
 
   static Future<void> _ensureReceivingPreKeys(SecureSignalStore store) async {
     const minimumOneTimePreKeys = 50;
-    const minimumKyberPreKeys = 20;
+    // A single group can fan out to many member devices, so keep enough
+    // post-quantum one-time keys for the largest supported conversation.
+    const minimumKyberPreKeys = 100;
 
     final identity = await store.getIdentityKeyPair();
     const signedPreKeyRotation = Duration(days: 7);
