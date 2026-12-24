@@ -41,7 +41,7 @@ final inboxRealtimeProvider = Provider.autoDispose<void>((ref) {
   final channel = client
       .channel('inbox-updates-$userId')
       .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
+        event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'messages',
         callback: (_) => scheduleRefresh(),
