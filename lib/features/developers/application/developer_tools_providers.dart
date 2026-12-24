@@ -18,6 +18,13 @@ final developerDirectorySearchProvider = FutureProvider.family<
   return repository.searchDevelopers(filters);
 });
 
+final nearbyDeveloperSearchProvider =
+    FutureProvider<List<DeveloperDirectoryEntry>>((ref) async {
+  final repository = ref.watch(developerToolsRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.searchNearbyDevelopers();
+});
+
 final developerProjectMatchesProvider = FutureProvider.family<
     List<DeveloperDirectoryEntry>, String>((ref, projectId) async {
   final repository = ref.watch(developerToolsRepositoryProvider);
