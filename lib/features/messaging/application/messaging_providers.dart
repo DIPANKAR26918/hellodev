@@ -69,6 +69,17 @@ final inboxRealtimeProvider = Provider.autoDispose<void>((ref) {
         table: 'user_blocks',
         callback: (_) => scheduleRefresh(),
       )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'message_user_deletions',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: userId,
+        ),
+        callback: (_) => scheduleRefresh(),
+      )
       .subscribe();
 
   ref.onDispose(() {
