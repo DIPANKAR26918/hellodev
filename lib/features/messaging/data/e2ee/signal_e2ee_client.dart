@@ -66,6 +66,7 @@ class SignalE2eeClient {
   late final ProtocolAddress localAddress;
 
   final Map<String, Lock> _addressLocks = {};
+  final Lock _preKeyMaintenanceLock = Lock();
 
   static final Map<String, Future<SignalE2eeClient>> _instances = {};
 
@@ -102,11 +103,35 @@ class SignalE2eeClient {
     final store = await SecureSignalStore.open(userId);
     try {
     await _ensureReceivingPreKeys(store);
+    try {
+      final deviceRegistration = await _registerDevice(
+        supabase: supabase,
+        userId: userId,
+        store: store,
+      );
+      return SignalE2eeClient._(
+        supabase: supabase,
+        accountId: userId,
+        secureStore: store,
+        deviceRegistration: deviceRegistration,
+      );
+    } catch (_) {
+      await store.close();
+      rethrow;
+    }
+  }
 
+  static Future<E2eeDeviceRegistration> _registerDevice({
+    required SupabaseClient supabase,
+    required String userId,
+    required SecureSignalStore store,
+  }) async {
     final identity = await store.getIdentityKeyPair();
-    final signedPreKeyId = (await store.getAllSignedPreKeyIds()).reduce(
-      (a, b) => a > b ? a : b,
-    );
+    final signedPreKeyIds = await store.getAllSignedPreKeyIds();
+    if (signedPreKeyIds.isEmpty) {
+      throw StateError('The local signed pre-key is missing.');
+    }
+    final signedPreKeyId = signedPreKeyIds.reduce((a, b) => a > b ? a : b);
     final signedPreKey = await store.loadSignedPreKey(signedPreKeyId);
     if (signedPreKey == null) {
       throw StateError('The local signed pre-key is missing.');
@@ -114,7 +139,6 @@ class SignalE2eeClient {
 
     final preKeyIds = await store.getAllPreKeyIds();
     final kyberIds = await store.getAllKyberPreKeyIds();
-
     final registrationResult = await supabase.rpc<Map<String, dynamic>>(
       'register_messaging_device',
       params: {
@@ -153,17 +177,12 @@ class SignalE2eeClient {
       throw StateError('Supabase returned an invalid messaging device.');
     }
 
-    return SignalE2eeClient._(
-      supabase: supabase,
-      accountId: userId,
-      secureStore: store,
-      deviceRegistration: E2eeDeviceRegistration(
-        deviceId: deviceId,
-        protocolDeviceId: protocolDeviceId,
-        installationId: store.installationId,
-      ),
+    return E2eeDeviceRegistration(
+      deviceId: deviceId,
+      protocolDeviceId: protocolDeviceId,
+      installationId: store.installationId,
     );
-    } catch (_) {
+  }    } catch (_) {
       await store.close();
       rethrow;
     }
@@ -272,6 +291,25 @@ class SignalE2eeClient {
       kyberIds = await store.getAllKyberPreKeyIds();
     }
   }
+
+  /// Replenishes one-time and post-quantum pre-keys after a new session
+  /// consumes them. The server receives only fresh public key material.
+  Future<void> _replenishReceivingPreKeys() =>
+      _preKeyMaintenanceLock.synchronized(() async {
+        await _ensureReceivingPreKeys(store);
+        final updatedRegistration = await _registerDevice(
+          supabase: _supabase,
+          userId: userId,
+          store: store,
+        );
+        if (updatedRegistration.deviceId != registration.deviceId ||
+            updatedRegistration.protocolDeviceId !=
+                registration.protocolDeviceId) {
+          throw StateError(
+            'The registered Signal device identity changed unexpectedly.',
+          );
+        }
+      });
 
   Future<List<Map<String, dynamic>>> fetchConversationDevices(
     String conversationId, {
@@ -687,7 +725,13 @@ class SignalE2eeClient {
       messageType: messageType,
       ciphertext: Uint8List.fromList(base64Decode(ciphertext)),
     );
-    return _newCipher().decrypt(address, encrypted);
+    final plaintext = await _newCipher().decrypt(address, encrypted);
+    unawaited(
+      _replenishReceivingPreKeys().catchError((Object _) {
+        // A later app launch or authenticated send retries pre-key publication.
+      }),
+    );
+    return plaintext;
   }
 
   SessionCipher _newCipher() => SessionCipher(
