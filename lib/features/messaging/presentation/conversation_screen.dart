@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../app/router/app_routes.dart';
@@ -24,11 +27,13 @@ class ConversationScreen extends ConsumerStatefulWidget {
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final _picker = ImagePicker();
 
   Timer? _typingTimer;
   String? _lastReadMessageId;
   bool _initialReadAcknowledged = false;
   bool _sending = false;
+  bool _pickingAttachment = false;
   bool _typingAnnounced = false;
   final Set<String> _reactingMessageIds = <String>{};
 
@@ -180,9 +185,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         ),
         _MessageComposer(
           controller: _controller,
-          sending: _sending,
+          sending: _sending || _pickingAttachment,
           onChanged: _handleTyping,
           onSend: _send,
+          onAttach: _sendAttachment,
         ),
       ],
     );
@@ -247,6 +253,39 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         body: body,
       );
       _controller.clear();
+      ref.invalidate(conversationsProvider);
+    } catch (error) {
+      _showMessage(_friendlyChatError(error));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _sendAttachment() async {
+    if (_sending || _pickingAttachment) return;
+
+    XFile? file;
+    setState(() => _pickingAttachment = true);
+    try {
+      file = await _picker.pickMedia(imageQuality: 88);
+    } catch (_) {
+      _showMessage('Could not open the media picker. Try again.');
+      return;
+    } finally {
+      if (mounted) setState(() => _pickingAttachment = false);
+    }
+    if (file == null || !mounted) return;
+
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+
+    _stopTyping();
+    setState(() => _sending = true);
+    try {
+      await repository.sendMediaMessage(
+        conversationId: widget.conversationId,
+        file: file,
+      );
       ref.invalidate(conversationsProvider);
     } catch (error) {
       _showMessage(_friendlyChatError(error));
@@ -625,12 +664,14 @@ class _MessageComposer extends StatelessWidget {
     required this.sending,
     required this.onChanged,
     required this.onSend,
+    required this.onAttach,
   });
 
   final TextEditingController controller;
   final bool sending;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
+  final VoidCallback onAttach;
 
   @override
   Widget build(BuildContext context) {
@@ -649,10 +690,10 @@ class _MessageComposer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const IconButton(
-            tooltip: 'Encrypted photo and video sharing is coming soon',
-            onPressed: null,
-            icon: Icon(Icons.lock_outline_rounded),
+          IconButton(
+            tooltip: 'Attach encrypted photo or video',
+            onPressed: sending ? null : onAttach,
+            icon: const Icon(Icons.attach_file_rounded),
           ),
           Expanded(
             child: TextField(
@@ -759,7 +800,10 @@ class _MessageBubble extends StatelessWidget {
                   children: [
                     if (message.hasMedia && !message.isDeleted) ...[
                       _ChatMediaPreview(
-                        url: message.mediaUrl!,
+                        key: ValueKey(message.id),
+                        url: message.mediaUrl,
+                        bytes: message.mediaBytes,
+                        localPath: message.mediaLocalPath,
                         isVideo: message.messageType == 'video',
                       ),
                       if (message.body.isNotEmpty) const SizedBox(height: 8),
@@ -948,19 +992,45 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _ChatMediaPreview extends StatelessWidget {
-  const _ChatMediaPreview({required this.url, required this.isVideo});
+  const _ChatMediaPreview({
+    super.key,
+    required this.url,
+    required this.bytes,
+    required this.localPath,
+    required this.isVideo,
+  });
 
-  final String url;
+  final String? url;
+  final Uint8List? bytes;
+  final String? localPath;
   final bool isVideo;
 
   @override
   Widget build(BuildContext context) {
-    if (isVideo) return _ChatVideoPreview(url: url);
+    if (isVideo) {
+      if (localPath == null && url == null) return _mediaUnavailable(context);
+      return _ChatVideoPreview(url: url, localPath: localPath);
+    }
 
+    if (bytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.memory(
+          bytes!,
+          width: 240,
+          height: 220,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              _mediaUnavailable(context),
+        ),
+      );
+    }
+
+    if (url == null) return _mediaUnavailable(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
-        url,
+        url!,
         width: 240,
         height: 220,
         fit: BoxFit.cover,
@@ -982,9 +1052,10 @@ class _ChatMediaPreview extends StatelessWidget {
 }
 
 class _ChatVideoPreview extends StatefulWidget {
-  const _ChatVideoPreview({required this.url});
+  const _ChatVideoPreview({required this.url, required this.localPath});
 
-  final String url;
+  final String? url;
+  final String? localPath;
 
   @override
   State<_ChatVideoPreview> createState() => _ChatVideoPreviewState();
@@ -997,13 +1068,22 @@ class _ChatVideoPreviewState extends State<_ChatVideoPreview> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    final localPath = widget.localPath;
+    _controller = localPath != null
+        ? VideoPlayerController.file(File(localPath))
+        : VideoPlayerController.networkUrl(Uri.parse(widget.url!));
     _initialization = _controller.initialize();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    final localPath = widget.localPath;
+    if (localPath != null) {
+      unawaited(
+        File(localPath).delete().catchError((_) => File(localPath)),
+      );
+    }
     super.dispose();
   }
 
