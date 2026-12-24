@@ -219,8 +219,9 @@ class SignalE2eeClient {
   }
 
   Future<List<Map<String, dynamic>>> fetchConversationDevices(
-    String conversationId,
-  ) async {
+    String conversationId, {
+    bool includeCurrentDevice = false,
+  }) async {
     final rows = await _supabase.rpc<List<dynamic>>(
       'get_conversation_messaging_devices',
       params: {'p_conversation_id': conversationId},
@@ -228,7 +229,8 @@ class SignalE2eeClient {
     return rows
         .map((row) => Map<String, dynamic>.from(row as Map))
         .where(
-          (row) => row['device_id'] != registration.deviceId,
+          (row) =>
+              includeCurrentDevice || row['device_id'] != registration.deviceId,
         )
         .toList(growable: false);
   }
@@ -377,19 +379,27 @@ class SignalE2eeClient {
   Future<Map<String, dynamic>?> decodeMessagePayload({
     required String messageId,
     required String conversationId,
-    required String senderUserId,
-    required int senderProtocolDeviceId,
-    required int messageType,
-    required String ciphertext,
+    String? senderUserId,
+    int? senderProtocolDeviceId,
+    int? messageType,
+    String? ciphertext,
   }) async {
     final cached = await store.loadLocalMessages([messageId]);
     final cachedPayload = cached[messageId];
+    if (cachedPayload == null &&
+        (senderUserId == null ||
+            senderProtocolDeviceId == null ||
+            messageType == null ||
+            ciphertext == null)) {
+      return null;
+    }
+
     final plaintext = cachedPayload ??
         await decryptEnvelope(
-          senderUserId: senderUserId,
-          senderProtocolDeviceId: senderProtocolDeviceId,
-          messageType: messageType,
-          ciphertext: ciphertext,
+          senderUserId: senderUserId!,
+          senderProtocolDeviceId: senderProtocolDeviceId!,
+          messageType: messageType!,
+          ciphertext: ciphertext!,
         );
 
     if (cachedPayload == null) {
