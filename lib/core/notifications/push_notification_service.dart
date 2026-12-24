@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/router/app_routes.dart';
 import '../../firebase_options.dart';
+import '../permissions/app_permission_service.dart';
 
 const _notificationChannel = MethodChannel('io.hellodev.app/push_notifications');
 
@@ -125,11 +126,43 @@ abstract final class PushNotificationService {
       }
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         debugPrint('HelloDev push permission was not granted by the user.');
-        return;
+      } else {
+        await _syncCurrentUserToken();
       }
-      await _syncCurrentUserToken();
+      // Ask for location only after sign-in as well. This method remembers
+      // the first prompt so a denial is not followed by unsolicited prompts.
+      await AppPermissionService.requestInitialLocationPermission();
     } catch (error) {
       debugPrint('HelloDev could not request push permission: $error');
+    }
+  }
+
+  /// Called only after a user presses Send in a direct conversation.
+  ///
+  /// A denial never blocks the message itself. The caller can show an
+  /// app-owned explanation and take the user to Settings when the OS no
+  /// longer presents its permission sheet.
+  static Future<bool> requestPermissionForMessageSend() async {
+    if (kIsWeb || _platform == null) return true;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      var settings = await messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        settings = await messaging.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+      final granted =
+          settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (granted) await _syncCurrentUserToken();
+      return granted;
+    } catch (error) {
+      debugPrint('HelloDev could not recheck message notification permission: $error');
+      // Notification delivery must not block E2EE text delivery.
+      return true;
     }
   }
 
