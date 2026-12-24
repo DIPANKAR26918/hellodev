@@ -11,8 +11,13 @@ import 'package:geolocator/geolocator.dart';
 abstract final class AppPermissionService {
   static const _storage = FlutterSecureStorage();
   static const _locationPromptedKey = 'hellodev.location.prompted.v1';
+  static Future<void>? _initialLocationRequest;
 
-  static Future<void> requestInitialLocationPermission() async {
+  static Future<void> requestInitialLocationPermission() {
+    return _initialLocationRequest ??= _requestInitialLocationPermission();
+  }
+
+  static Future<void> _requestInitialLocationPermission() async {
     if (kIsWeb) return;
 
     try {
