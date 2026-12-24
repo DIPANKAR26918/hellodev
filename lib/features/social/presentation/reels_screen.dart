@@ -460,7 +460,8 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   bool _userPaused = false;
   bool _warmingActiveReel = false;
   bool _timelineVisible = true;
-  bool? _playbackFeedbackPaused;
+  bool _playbackFeedbackVisible = false;
+  bool _playbackFeedbackWasPaused = false;
   Timer? _timelineTimer;
   Timer? _playbackFeedbackTimer;
   Timer? _contentProgressTimer;
@@ -689,7 +690,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
       _reposts = widget.post.repostsCount;
       _userPaused = false;
       _playbackFeedbackTimer?.cancel();
-      _playbackFeedbackPaused = null;
+      _playbackFeedbackVisible = false;
       _releaseController();
     }
 
@@ -930,7 +931,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
     _controllerGeneration++;
     _timelineTimer?.cancel();
     _playbackFeedbackTimer?.cancel();
-    _playbackFeedbackPaused = null;
+    _playbackFeedbackVisible = false;
     _contentProgressTimer?.cancel();
     _contentProgressTimer = null;
     _warmingActiveReel = false;
@@ -1384,14 +1385,14 @@ class _ReelPageState extends ConsumerState<_ReelPage>
               ),
             ),
           ),
-        if (_playbackFeedbackPaused != null)
+        if (_ready && _controller != null)
           Center(
             child: IgnorePointer(
               child: AnimatedScale(
-                scale: _playbackFeedbackPaused == null ? 0.82 : 1,
-                duration: const Duration(milliseconds: 120),
+                scale: _playbackFeedbackVisible ? 1 : 0.82,
+                duration: const Duration(milliseconds: 140),
                 child: AnimatedOpacity(
-                  opacity: _playbackFeedbackPaused == null ? 0 : 1,
+                  opacity: _playbackFeedbackVisible ? 1 : 0,
                   duration: const Duration(milliseconds: 420),
                   child: Container(
                     width: 78,
@@ -1402,7 +1403,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      _playbackFeedbackPaused!
+                      _playbackFeedbackWasPaused
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
                       color: Colors.white,
@@ -1460,10 +1461,13 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   void _showPlaybackFeedback({required bool paused}) {
     _playbackFeedbackTimer?.cancel();
     if (!mounted) return;
-    setState(() => _playbackFeedbackPaused = paused);
+    setState(() {
+      _playbackFeedbackWasPaused = paused;
+      _playbackFeedbackVisible = true;
+    });
     _playbackFeedbackTimer = Timer(const Duration(milliseconds: 620), () {
       if (!mounted) return;
-      setState(() => _playbackFeedbackPaused = null);
+      setState(() => _playbackFeedbackVisible = false);
     });
   }
 
