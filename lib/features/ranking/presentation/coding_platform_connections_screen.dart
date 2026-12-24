@@ -8,6 +8,7 @@ import '../application/developer_platform_providers.dart';
 import '../data/developer_platform_repository.dart';
 import '../domain/coding_platform_connector.dart';
 import '../domain/developer_platform.dart';
+import 'coding_platform_logo.dart';
 
 class CodingPlatformConnectionsScreen extends ConsumerStatefulWidget {
   const CodingPlatformConnectionsScreen({
@@ -453,10 +454,14 @@ class _ConnectorApprovalSheet extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _ApprovalBrandMark(
-                    mark: 'H',
-                    color: colors.primaryContainer,
-                    foreground: colors.onPrimaryContainer,
+                  _ApprovalLogoTile(
+                    child: Image.asset(
+                      'assets/icons/hellodev-mark.webp',
+                      width: 42,
+                      height: 42,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'HelloDev logo',
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -466,10 +471,11 @@ class _ConnectorApprovalSheet extends StatelessWidget {
                       size: 22,
                     ),
                   ),
-                  _ApprovalBrandMark(
-                    mark: connector.mark,
-                    color: colors.surfaceContainerHighest,
-                    foreground: colors.onSurface,
+                  _ApprovalLogoTile(
+                    child: CodingPlatformLogo(
+                      platform: connector.platform,
+                      size: 31,
+                    ),
                   ),
                 ],
               ),
@@ -565,37 +571,26 @@ class _ConnectorApprovalSheet extends StatelessWidget {
   }
 }
 
-class _ApprovalBrandMark extends StatelessWidget {
-  const _ApprovalBrandMark({
-    required this.mark,
-    required this.color,
-    required this.foreground,
-  });
+class _ApprovalLogoTile extends StatelessWidget {
+  const _ApprovalLogoTile({required this.child});
 
-  final String mark;
-  final Color color;
-  final Color foreground;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 58,
       height: 58,
+      padding: const EdgeInsets.all(8),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
-      child: Text(
-        mark,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w900,
-            ),
-      ),
+      child: child,
     );
   }
 }
@@ -701,15 +696,12 @@ class _ConnectorCard extends StatelessWidget {
             height: 46,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: colors.primaryContainer,
+              color: colors.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Text(
-              connector.mark,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w900,
-              ),
+            child: CodingPlatformLogo(
+              platform: connector.platform,
+              size: 29,
             ),
           ),
           const SizedBox(width: 13),

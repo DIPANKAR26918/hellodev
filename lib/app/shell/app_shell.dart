@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/permissions/app_permission_service.dart';
 import '../../features/messaging/application/messaging_providers.dart';
@@ -26,41 +27,13 @@ class AppShell extends ConsumerWidget {
   final bool canPopCurrentRoute;
 
   static const _items = <_NavigationItem>[
-    _NavigationItem(
-      label: 'Home',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home_rounded,
-    ),
-    _NavigationItem(
-      label: 'Build',
-      icon: Icons.handyman_outlined,
-      selectedIcon: Icons.handyman_rounded,
-    ),
-    _NavigationItem(
-      label: 'Live',
-      icon: Icons.sensors_outlined,
-      selectedIcon: Icons.sensors_rounded,
-    ),
-    _NavigationItem(
-      label: 'Search',
-      icon: Icons.search_outlined,
-      selectedIcon: Icons.search_rounded,
-    ),
-    _NavigationItem(
-      label: 'Reels',
-      icon: Icons.play_circle_outline_rounded,
-      selectedIcon: Icons.play_circle_fill_rounded,
-    ),
-    _NavigationItem(
-      label: 'Inbox',
-      icon: Icons.send_outlined,
-      selectedIcon: Icons.send_rounded,
-    ),
-    _NavigationItem(
-      label: 'Profile',
-      icon: Icons.account_circle_outlined,
-      selectedIcon: Icons.account_circle_rounded,
-    ),
+    _NavigationItem(label: 'Home', icon: Symbols.home_rounded),
+    _NavigationItem(label: 'Build', icon: Symbols.handyman_rounded),
+    _NavigationItem(label: 'Live', icon: Symbols.sensors_rounded),
+    _NavigationItem(label: 'Search', icon: Symbols.search_rounded),
+    _NavigationItem(label: 'Reels', icon: Symbols.play_circle_rounded),
+    _NavigationItem(label: 'Inbox', icon: Symbols.send_rounded),
+    _NavigationItem(label: 'Profile', icon: Symbols.account_circle_rounded),
   ];
 
   @override
@@ -212,7 +185,7 @@ class AppShell extends ConsumerWidget {
                 selected: false,
               ),
               selectedIcon: _NavigationGlyph(
-                icon: _items[index].selectedIcon,
+                icon: _items[index].icon,
                 selected: true,
               ),
               label: _items[index].label,
@@ -248,7 +221,7 @@ class AppShell extends ConsumerWidget {
         for (final item in _items)
           NavigationRailDestination(
             icon: _NavigationGlyph(icon: item.icon, selected: false),
-            selectedIcon: _NavigationGlyph(icon: item.selectedIcon, selected: true),
+            selectedIcon: _NavigationGlyph(icon: item.icon, selected: true),
             label: Text(item.label),
           ),
       ],
@@ -277,12 +250,10 @@ class _NavigationItem {
   const _NavigationItem({
     required this.label,
     required this.icon,
-    required this.selectedIcon,
   });
 
   final String label;
   final IconData icon;
-  final IconData selectedIcon;
 }
 
 class _NavigationGlyph extends StatelessWidget {
@@ -311,7 +282,10 @@ class _NavigationGlyph extends StatelessWidget {
             child: Icon(
               icon,
               size: selected ? 25 : 26,
-              weight: selected ? 600 : 650,
+              fill: 0,
+              weight: selected ? 350 : 300,
+              grade: -25,
+              opticalSize: 24,
               color: selected ? colors.primary : colors.onSurface,
             ),
           ),
