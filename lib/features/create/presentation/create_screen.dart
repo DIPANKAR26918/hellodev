@@ -663,8 +663,13 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
   Future<void> _chooseCover() async {
     if (_publishing) return;
-    if (!await _ensureMediaPermission(camera: false, video: false)) return;
-    final file = await _picker.pickImage(source: ImageSource.gallery);
+    final source = await _chooseMediaSource();
+    if (source == null || !mounted) return;
+    final usingCamera = source == ImageSource.camera;
+    if (!await _ensureMediaPermission(camera: usingCamera, video: false)) {
+      return;
+    }
+    final file = await _picker.pickImage(source: source);
     if (file == null || !mounted) return;
     setState(() => _coverFile = file);
   }
