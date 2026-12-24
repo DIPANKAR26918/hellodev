@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/supabase_client_provider.dart';
 import '../data/chat_typing_session.dart';
-import '../data/messaging_repository.dart';
 import '../data/e2ee/signal_e2ee_client.dart';
+import '../data/messaging_repository.dart';
 import '../domain/chat_models.dart';
 
 /// Registers this installation with the Signal pre-key directory as soon
