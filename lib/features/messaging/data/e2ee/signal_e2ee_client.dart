@@ -714,6 +714,17 @@ class SignalE2eeClient {
     return Uint8List.fromList(base64Decode(value));
   }
 
+  static Future<void> closeForUser(String userId) async {
+    final pendingClient = _instances[userId];
+    if (pendingClient == null) return;
+    try {
+      final client = await pendingClient;
+      await client.close();
+    } catch (_) {
+      _instances.remove(userId);
+    }
+  }
+
   Future<void> close() async {
     _instances.remove(userId);
     await store.close();
