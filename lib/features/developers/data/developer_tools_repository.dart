@@ -34,6 +34,45 @@ class DeveloperToolsRepository {
         .toList(growable: false);
   }
 
+  Future<void> setNearbyDiscoveryLocation({
+    required double latitude,
+    required double longitude,
+    required bool discoverable,
+  }) async {
+    if (currentUserId == null) {
+      throw const AuthException('Sign in to update nearby discovery.');
+    }
+    await _client.rpc<bool>(
+      'set_my_nearby_discovery_location',
+      params: {
+        'p_latitude': latitude,
+        'p_longitude': longitude,
+        'p_discoverable': discoverable,
+      },
+    );
+  }
+
+  Future<List<DeveloperDirectoryEntry>> searchNearbyDevelopers({
+    int radiusKm = 50,
+    int limit = 8,
+  }) async {
+    if (currentUserId == null) return const [];
+    final rows = await _client.rpc<List<dynamic>>(
+      'search_nearby_developers',
+      params: {
+        'p_radius_km': radiusKm,
+        'p_limit': limit,
+      },
+    );
+    return rows
+        .map(
+          (item) => DeveloperDirectoryEntry.fromMap(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<List<DeveloperDirectoryEntry>> findProjectMatches(
     String projectId,
   ) async {
