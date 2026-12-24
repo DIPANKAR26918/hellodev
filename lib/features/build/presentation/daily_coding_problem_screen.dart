@@ -254,13 +254,8 @@ class _DailyProblemWorkspaceScreenState
   }
 
 
-  Uri? _trustedProblemUri() {
-    final uri = Uri.tryParse(widget.problem.sourceUrl);
-    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) {
-      return null;
-    }
-
-    final host = uri.host.toLowerCase();
+  bool _isTrustedProblemHost(String host) {
+    final normalizedHost = host.toLowerCase();
     final allowedHosts = switch (widget.problem.source.toLowerCase()) {
       'codeforces' => const {'codeforces.com', 'www.codeforces.com'},
       'codechef' => const {'codechef.com', 'www.codechef.com'},
@@ -268,7 +263,15 @@ class _DailyProblemWorkspaceScreenState
       'leetcode' => const {'leetcode.com', 'www.leetcode.com'},
       _ => const <String>{},
     };
-    return allowedHosts.contains(host) ? uri : null;
+    return allowedHosts.contains(normalizedHost);
+  }
+
+  Uri? _trustedProblemUri() {
+    final uri = Uri.tryParse(widget.problem.sourceUrl);
+    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return _isTrustedProblemHost(uri.host) ? uri : null;
   }
 
   void _configureOfficialProblemView() {
@@ -313,8 +316,7 @@ class _DailyProblemWorkspaceScreenState
             final target = Uri.tryParse(request.url);
             final trusted = target != null &&
                 target.scheme == 'https' &&
-                _trustedProblemUri() != null &&
-                target.host.toLowerCase() == _trustedProblemUri()!.host.toLowerCase();
+                _isTrustedProblemHost(target.host);
             if (trusted) return NavigationDecision.navigate;
             if (target != null) {
               unawaited(
