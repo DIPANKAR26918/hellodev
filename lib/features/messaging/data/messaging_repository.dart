@@ -1,14 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cross_file/cross_file.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
 import 'chat_typing_session.dart';
 import 'e2ee/signal_e2ee_client.dart';
+import '../presentation/chat_video_controller.dart';
 
 class MessagingRepository {
   MessagingRepository(this._client);
@@ -361,15 +359,12 @@ class MessagingRepository {
                       'video/webm' => 'webm',
                       _ => 'mp4',
                     };
-                    final localFile = File(
-                      p.join(
-                        directory.path,
-                        'hellodev_e2ee_${id}_${DateTime.now().microsecondsSinceEpoch}.$extension',
-                      ),
+                    mediaLocalPath = await writeDecryptedChatVideoFile(
+                      messageId: id,
+                      extension: extension,
+                      bytes: decryptedMedia,
                     );
-                    await localFile.writeAsBytes(decryptedMedia, flush: true);
                     decryptedMedia.fillRange(0, decryptedMedia.length, 0);
-                    mediaLocalPath = localFile.path;
                   }
                 }
               }
