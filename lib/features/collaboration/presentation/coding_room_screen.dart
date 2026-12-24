@@ -10,6 +10,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../application/collaboration_providers.dart';
 import '../data/collaboration_repository.dart';
 import '../domain/developer_session.dart';
+import '../../../core/widgets/quiet_send_button.dart';
 
 class CodingRoomScreen extends ConsumerStatefulWidget {
   const CodingRoomScreen({required this.sessionId, super.key});
@@ -2028,16 +2029,10 @@ class _RoomChatState extends State<_RoomChat> {
                       ),
                     ),
                     const SizedBox(width: 7),
-                    IconButton.filled(
+                    QuietSendButton(
                       tooltip: 'Send message',
-                      onPressed: widget.sending ? null : widget.onSend,
-                      icon: widget.sending
-                          ? const SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send_rounded, size: 18),
+                      busy: widget.sending,
+                      onPressed: widget.onSend,
                     ),
                   ],
                 ),
