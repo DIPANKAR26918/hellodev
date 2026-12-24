@@ -351,7 +351,6 @@ class MessagingRepository {
                   if (contentType == 'image') {
                     mediaBytes = decryptedMedia;
                   } else {
-                    final directory = await getTemporaryDirectory();
                     final mimeType = payload['mime_type'] as String? ?? '';
                     final extension = switch (mimeType) {
                       'video/mp4' => 'mp4',
@@ -359,12 +358,15 @@ class MessagingRepository {
                       'video/webm' => 'webm',
                       _ => 'mp4',
                     };
-                    mediaLocalPath = await writeDecryptedChatVideoFile(
-                      messageId: id,
-                      extension: extension,
-                      bytes: decryptedMedia,
-                    );
-                    decryptedMedia.fillRange(0, decryptedMedia.length, 0);
+                    try {
+                      mediaLocalPath = await writeDecryptedChatVideoFile(
+                        messageId: id,
+                        extension: extension,
+                        bytes: decryptedMedia,
+                      );
+                    } finally {
+                      decryptedMedia.fillRange(0, decryptedMedia.length, 0);
+                    }
                   }
                 }
               }
