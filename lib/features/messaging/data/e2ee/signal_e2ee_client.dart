@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:libsignal/libsignal.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:synchronized/synchronized.dart';
@@ -91,6 +92,11 @@ class SignalE2eeClient {
     SupabaseClient supabase,
     String userId,
   ) async {
+    if (kIsWeb) {
+      throw UnsupportedError(
+        'End-to-end encrypted sending is currently supported on Android and iOS only.',
+      );
+    }
     await LibSignal.init();
     final store = await SecureSignalStore.open(userId);
     await _ensureReceivingPreKeys(store);
