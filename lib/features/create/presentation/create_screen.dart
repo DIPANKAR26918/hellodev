@@ -496,7 +496,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           ]
         : <Permission>[
             Permission.photos,
-            if (video) Permission.videos,
+            if (video && defaultTargetPlatform == TargetPlatform.android)
+              Permission.videos,
           ];
 
     try {
@@ -710,6 +711,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _publishing = true;
       _progress = 0;
