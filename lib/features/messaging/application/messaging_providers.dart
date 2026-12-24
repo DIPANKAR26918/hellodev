@@ -144,6 +144,15 @@ final conversationEncryptionAvailabilityProvider =
     FutureProvider.autoDispose.family<bool, String>((ref, conversationId) async {
       final repository = ref.watch(messagingRepositoryProvider);
       if (repository == null) return false;
+
+      // Re-check while the conversation remains open so the banner changes
+      // after another participant installs and opens an updated build.
+      final refreshTimer = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => ref.invalidateSelf(),
+      );
+      ref.onDispose(refreshTimer.cancel);
+
       return repository.isEndToEndEncryptionReady(conversationId);
     });
 
