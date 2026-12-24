@@ -333,7 +333,7 @@ class SecureSignalStore
   @override
   Future<IdentityKeyPair> getIdentityKeyPair() async {
     final current = _identityKeyPair;
-    if (current != null && !current.isDisposed) return current;
+    if (current != null) return current;
     final bytes = await _read('identity', 'local');
     if (bytes == null) {
       throw StateError('The local Signal identity key is missing.');
