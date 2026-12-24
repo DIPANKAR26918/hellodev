@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import 'chat_video_controller.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/domain/social_models.dart';
@@ -118,6 +120,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ? null
               : () => _blockDeveloper(directOtherMember!),
         ),
+        const _EncryptionNotice(),
         Expanded(
           child: messages.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -182,7 +185,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         ),
         _MessageComposer(
           controller: _controller,
-          sending: _sending,
+          sending: _sending || _pickingAttachment,
           onChanged: _handleTyping,
           onSend: _send,
           onAttach: _sendAttachment,
@@ -504,6 +507,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   String _friendlyChatError(Object error) {
     final text = error.toString();
+    if (text.contains('End-to-end encrypted sending is currently supported')) {
+      return 'Open HelloDev on Android or iOS to send encrypted messages. Web sending stays disabled until secure browser storage is ready.';
+    }
+    if (text.contains('identity key') && text.contains('changed')) {
+      return 'This developer’s security key changed. Verify their identity before sending messages.';
+    }
     if (text.contains('unavailable for direct messages') ||
         text.contains('Conversation is not available')) {
       return 'This direct conversation is no longer available.';
@@ -615,6 +624,40 @@ class _ConversationHeader extends StatelessWidget {
   }
 }
 
+class _EncryptionNotice extends StatelessWidget {
+  const _EncryptionNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      color: colors.surfaceContainerLow,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 13,
+            color: colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              'New text messages are end-to-end encrypted',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MessageComposer extends StatelessWidget {
   const _MessageComposer({
     required this.controller,
@@ -648,7 +691,7 @@ class _MessageComposer extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           IconButton(
-            tooltip: 'Attach image or video',
+            tooltip: 'Attach encrypted photo or video',
             onPressed: sending ? null : onAttach,
             icon: const Icon(Icons.attach_file_rounded),
           ),
@@ -757,7 +800,10 @@ class _MessageBubble extends StatelessWidget {
                   children: [
                     if (message.hasMedia && !message.isDeleted) ...[
                       _ChatMediaPreview(
-                        url: message.mediaUrl!,
+                        key: ValueKey(message.id),
+                        url: message.mediaUrl,
+                        bytes: message.mediaBytes,
+                        localPath: message.mediaLocalPath,
                         isVideo: message.messageType == 'video',
                       ),
                       if (message.body.isNotEmpty) const SizedBox(height: 8),
@@ -790,6 +836,17 @@ class _MessageBubble extends StatelessWidget {
                             fontSize: 9,
                           ),
                         ),
+                        if (message.isEncrypted) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'End-to-end encrypted',
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: 11,
+                              color: foreground.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
                         if (isOwn && message.recipientCount > 0) ...[
                           const SizedBox(width: 5),
                           Icon(
@@ -935,19 +992,45 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _ChatMediaPreview extends StatelessWidget {
-  const _ChatMediaPreview({required this.url, required this.isVideo});
+  const _ChatMediaPreview({
+    super.key,
+    required this.url,
+    required this.bytes,
+    required this.localPath,
+    required this.isVideo,
+  });
 
-  final String url;
+  final String? url;
+  final Uint8List? bytes;
+  final String? localPath;
   final bool isVideo;
 
   @override
   Widget build(BuildContext context) {
-    if (isVideo) return _ChatVideoPreview(url: url);
+    if (isVideo) {
+      if (localPath == null && url == null) return _mediaUnavailable(context);
+      return _ChatVideoPreview(url: url, localPath: localPath);
+    }
 
+    if (bytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.memory(
+          bytes!,
+          width: 240,
+          height: 220,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              _mediaUnavailable(context),
+        ),
+      );
+    }
+
+    if (url == null) return _mediaUnavailable(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
-        url,
+        url!,
         width: 240,
         height: 220,
         fit: BoxFit.cover,
@@ -969,9 +1052,10 @@ class _ChatMediaPreview extends StatelessWidget {
 }
 
 class _ChatVideoPreview extends StatefulWidget {
-  const _ChatVideoPreview({required this.url});
+  const _ChatVideoPreview({required this.url, required this.localPath});
 
-  final String url;
+  final String? url;
+  final String? localPath;
 
   @override
   State<_ChatVideoPreview> createState() => _ChatVideoPreviewState();
@@ -984,13 +1068,24 @@ class _ChatVideoPreviewState extends State<_ChatVideoPreview> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    final localPath = widget.localPath;
+    _controller = createChatVideoController(
+      url: widget.url,
+      localPath: localPath,
+    );
     _initialization = _controller.initialize();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    final localPath = widget.localPath;
+    unawaited(
+      _controller.dispose().then((_) async {
+        if (localPath != null) {
+          await deleteChatVideoFile(localPath);
+        }
+      }),
+    );
     super.dispose();
   }
 
