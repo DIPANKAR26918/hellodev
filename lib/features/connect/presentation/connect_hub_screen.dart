@@ -19,7 +19,7 @@ class ConnectHubScreen extends StatelessWidget {
 
     return DefaultTabController(
       length: 2,
-      initialIndex: initialTab.clamp(0, 1),
+      initialIndex: initialTab.clamp(0, 1).toInt(),
       child: Column(
         children: [
           Padding(
