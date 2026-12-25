@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -121,7 +123,7 @@ class _CodingPlatformConnectionsScreenState
 
     // Show HelloDev's own concise disclosure first. The actual authorization
     // and final scope approval always happen on the provider's official page.
-    final continueToProvider = await showModalBottomSheet<bool>(
+    final continueToProvider = await AppAdaptiveModal.show<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

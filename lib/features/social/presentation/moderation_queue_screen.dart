@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/trust_safety_providers.dart';
@@ -50,7 +52,7 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
   }
 
   Future<void> _reviewReport(ModerationQueueReport report) async {
-    final decision = await showModalBottomSheet<_ReportDecision>(
+    final decision = await AppAdaptiveModal.show<_ReportDecision>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _ReportDecisionSheet(report: report),

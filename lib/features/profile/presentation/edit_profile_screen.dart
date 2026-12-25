@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -252,7 +254,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
             OutlinedButton.icon(
               onPressed: widget.profile.isVerified
                   ? null
-                  : () => showModalBottomSheet<void>(
+                  : () => AppAdaptiveModal.show<void>(
                         context: context,
                         isScrollControlled: true,
                         showDragHandle: true,
