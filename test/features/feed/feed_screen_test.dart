@@ -143,7 +143,7 @@ void main() {
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
       expect(find.text('All'), findsOneWidget);
-      expect(find.text('Build logs'), findsOneWidget);
+      expect(find.text('Building'), findsOneWidget);
       expect(find.text('Shipped'), findsOneWidget);
       expect(find.text('Seeking'), findsOneWidget);
       expect(find.text('Discussions'), findsOneWidget);
