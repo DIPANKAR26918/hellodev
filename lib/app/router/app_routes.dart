@@ -4,7 +4,7 @@ abstract final class AppRoutes {
   static const search = '/search';
   static const liveStudioPath = '/live';
   static const topicDiscovery = 'topics';
-  static const topicDiscoveryPath = '/explore/topics';
+  static const topicDiscoveryPath = '/topics';
   static const live = '/live';
   static const create = '/live/create';
   static const creatorStudio = 'studio';
