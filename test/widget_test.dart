@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hellodev/app/app.dart';
 import 'package:hellodev/app/router/app_router.dart';
 import 'package:hellodev/app/router/app_routes.dart';
+import 'package:hellodev/app/shell/app_shell.dart';
 import 'package:hellodev/app/theme/app_theme.dart';
 import 'package:hellodev/core/providers/supabase_client_provider.dart';
 import 'package:hellodev/features/auth/presentation/auth_screens.dart';
@@ -35,6 +36,21 @@ Future<void> _openDestination(WidgetTester tester, String destination) async {
 }
 
 void main() {
+  test('desktop workspace layout is reserved for wide web viewports', () {
+    expect(
+      AppShell.shouldUseDesktopWebLayout(width: 1160, isWeb: true),
+      isTrue,
+    );
+    expect(
+      AppShell.shouldUseDesktopWebLayout(width: 1159, isWeb: true),
+      isFalse,
+    );
+    expect(
+      AppShell.shouldUseDesktopWebLayout(width: 1440, isWeb: false),
+      isFalse,
+    );
+  });
+
   testWidgets('boots on Home with builder navigation', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,13 @@ class AppShell extends ConsumerWidget {
 
   static const _wideLayoutBreakpoint = 840.0;
   static const _reelsBranchIndex = 4;
+  static const _desktopWebBreakpoint = 1160.0;
+
+  @visibleForTesting
+  static bool shouldUseDesktopWebLayout({
+    required double width,
+    bool isWeb = kIsWeb,
+  }) => isWeb && width >= _desktopWebBreakpoint;
 
   final StatefulNavigationShell navigationShell;
   final bool showHomeHeader;
@@ -46,8 +54,12 @@ class AppShell extends ConsumerWidget {
       builder: (context, constraints) {
         final immersive =
             isImmersive || navigationShell.currentIndex == _reelsBranchIndex;
-        final useNavigationRail =
-            !immersive && constraints.maxWidth >= _wideLayoutBreakpoint;
+        final useDesktopWebWorkspace = AppShell.shouldUseDesktopWebLayout(
+          width: constraints.maxWidth,
+        );
+        final useNavigationRail = !immersive &&
+            !useDesktopWebWorkspace &&
+            constraints.maxWidth >= _wideLayoutBreakpoint;
 
         return PopScope<Object?>(
           canPop: canPopCurrentRoute,
@@ -57,7 +69,7 @@ class AppShell extends ConsumerWidget {
             }
           },
           child: Scaffold(
-          appBar: !showHomeHeader || immersive
+          appBar: useDesktopWebWorkspace || !showHomeHeader || immersive
               ? null
               : AppBar(
                   backgroundColor: Theme.of(context).colorScheme.surface,
@@ -106,6 +118,8 @@ class AppShell extends ConsumerWidget {
                 ),
           body: immersive
               ? navigationShell
+              : useDesktopWebWorkspace
+              ? _buildDesktopWorkspace(context)
               : SafeArea(
                   top: !showHomeHeader,
                   bottom: false,
@@ -132,12 +146,71 @@ class AppShell extends ConsumerWidget {
                         : navigationShell,
                   ),
                 ),
-          bottomNavigationBar: immersive || useNavigationRail
+          bottomNavigationBar:
+              immersive || useNavigationRail || useDesktopWebWorkspace
               ? null
               : _buildNavigationBar(context),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDesktopWorkspace(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 1360;
+    final colors = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      child: Row(
+        children: [
+          _DesktopSidebar(
+            compact: compact,
+            selectedIndex: _destinationIndexForBranch(
+              navigationShell.currentIndex,
+            ),
+            onSelect: (index) => _selectDestination(context, index),
+            onCreate: () => context.go(AppRoutes.create),
+          ),
+          Expanded(
+            child: ColoredBox(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: Column(
+                children: [
+                  _DesktopToolbar(
+                    compact: compact,
+                    onSearch: () => context.go(AppRoutes.search),
+                    onActivity: () => context.go(AppRoutes.notifications),
+                    onProfile: () => context.go(AppRoutes.profile),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        compact ? 16 : 24,
+                        0,
+                        compact ? 16 : 24,
+                        compact ? 16 : 24,
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: colors.outlineVariant.withValues(alpha: 0.8),
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: navigationShell,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -234,6 +307,298 @@ class AppShell extends ConsumerWidget {
             label: Text(item.label),
           ),
       ],
+    );
+  }
+}
+
+class _DesktopSidebar extends StatelessWidget {
+  const _DesktopSidebar({
+    required this.compact,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onCreate,
+  });
+
+  final bool compact;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      width: compact ? 224 : 248,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(
+            right: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const _BrandMark(size: 39),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'HelloDev',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.65,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          'BUILDER NETWORK',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 35),
+              Padding(
+                padding: const EdgeInsets.only(left: 11, bottom: 10),
+                child: Text(
+                  'WORKSPACE',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+              for (var index = 0; index < AppShell._items.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: _DesktopNavigationButton(
+                    key: ValueKey(
+                      'navigation-${AppShell._items[index].label.toLowerCase()}',
+                    ),
+                    label: index == 4 ? 'Your profile' : AppShell._items[index].label,
+                    icon: AppShell._items[index].icon,
+                    selected: index == selectedIndex,
+                    onTap: () => onSelect(index),
+                  ),
+                ),
+              const Spacer(),
+              Divider(color: colors.outlineVariant),
+              const SizedBox(height: 13),
+              SizedBox(
+                height: 48,
+                child: FilledButton.tonalIcon(
+                  onPressed: onCreate,
+                  icon: const Icon(Icons.add_rounded, size: 19),
+                  label: const Text('Create'),
+                  style: FilledButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopNavigationButton extends StatelessWidget {
+  const _DesktopNavigationButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(13),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+            decoration: BoxDecoration(
+              color: selected
+                  ? colors.primaryContainer.withValues(alpha: 0.78)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(13),
+              border: selected
+                  ? Border.all(color: colors.primary.withValues(alpha: 0.12))
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: selected ? colors.primary : colors.onSurface,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (selected)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopToolbar extends StatelessWidget {
+  const _DesktopToolbar({
+    required this.compact,
+    required this.onSearch,
+    required this.onActivity,
+    required this.onProfile,
+  });
+
+  final bool compact;
+  final VoidCallback onSearch;
+  final VoidCallback onActivity;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      height: 78,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.8)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'HELLODEV WORKSPACE',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Build. Explore. Collaborate.',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: compact ? 292 : 360,
+            height: 44,
+            child: Material(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(13),
+              child: InkWell(
+                onTap: onSearch,
+                borderRadius: BorderRadius.circular(13),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Find developers to build with',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_outward_rounded,
+                        size: 16,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          IconButton(
+            tooltip: 'Activity',
+            onPressed: onActivity,
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
+          const SizedBox(width: 3),
+          IconButton(
+            tooltip: 'Your profile',
+            onPressed: onProfile,
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+        ],
+      ),
     );
   }
 }
