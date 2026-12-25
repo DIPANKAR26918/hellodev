@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../build/presentation/build_pulse_strip.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
 
@@ -75,9 +76,9 @@ class _HomeBootstrapError extends StatelessWidget {
 
 enum _FeedTypeFilter {
   all(null, 'All'),
-  buildLog('build_log', 'Build logs'),
-  showcase('project_showcase', 'Showcases'),
-  collab('collaboration_request', 'Collab'),
+  buildLog('build_log', 'Building'),
+  collab('collaboration_request', 'Seeking'),
+  showcase('project_showcase', 'Shipped'),
   discussion('technical_discussion', 'Discussions');
 
   const _FeedTypeFilter(this.postType, this.label);
@@ -141,6 +142,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   ),
                 ),
               ),
+              const SliverToBoxAdapter(child: BuildPulseStrip()),
               SliverToBoxAdapter(
                 child: _HomeComposer(
                   avatarUrl: profile?.avatarUrl,
@@ -181,7 +183,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       'following' =>
                         'Follow builders in Explore to fill your feed.',
                       'latest' =>
-                        'Fresh build logs, demos, and collab calls will show up here.',
+                        'Fresh build updates, launches, and collaboration calls will show up here.',
                       _ => 'Find people building things and join the feed.',
                     };
                     return SliverToBoxAdapter(
@@ -379,7 +381,7 @@ class _HomeComposer extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Share a build…',
+                          'What are you building?',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
