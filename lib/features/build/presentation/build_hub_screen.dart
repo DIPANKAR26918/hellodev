@@ -53,7 +53,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Builder Space',
+                        'Build',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
@@ -61,7 +61,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                       ),
                     ),
                     IconButton.filledTonal(
-                      tooltip: 'New project',
+                      tooltip: 'Start a world',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => showCreateProjectSheet(context, ref),
                       icon: const Icon(Icons.add_rounded),
@@ -85,7 +85,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                   tabs: const [
-                    Tab(text: 'Projects'),
+                    Tab(text: 'Worlds'),
                     Tab(text: 'Help'),
                     Tab(text: 'Missions'),
                     Tab(text: 'Impact'),
@@ -139,71 +139,153 @@ class _ProjectsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projects = ref.watch(builderProjectsProvider);
+    final publicProjects = ref.watch(builderProjectsProvider);
+    final myProjects = ref.watch(myBuilderProjectsProvider);
+
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: projects.when(
+      child: publicProjects.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => _TabError(
-          message: 'Could not load projects.',
-          onRetry: () => ref.invalidate(builderProjectsProvider),
+          message: 'Could not load worlds.',
+          onRetry: () {
+            ref.invalidate(builderProjectsProvider);
+            ref.invalidate(myBuilderProjectsProvider);
+          },
         ),
-        data: (items) {
+        data: (communityProjects) {
+          final ownProjects = myProjects.maybeWhen(
+            data: (projects) => projects,
+            orElse: () => const <BuilderProject>[],
+          );
+          final ownProjectIds = ownProjects.map((project) => project.id).toSet();
+          final discoverableProjects = communityProjects
+              .where((project) => !ownProjectIds.contains(project.id))
+              .toList(growable: false);
+
           return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              if (ownProjects.isNotEmpty) ...[
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 9),
+                  sliver: SliverToBoxAdapter(
+                    child: _ProjectListHeading(
+                      title: 'YOUR WORLDS',
+                      subtitle: 'Projects you lead',
+                    ),
+                  ),
+                ),
+                _ProjectListSliver(projects: ownProjects),
+              ],
               const SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 13),
                 sliver: SliverToBoxAdapter(
                   child: CommunityBuildActivity(),
                 ),
               ),
-              if (items.isEmpty)
+              if (discoverableProjects.isNotEmpty) ...[
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 3, 16, 9),
+                  sliver: SliverToBoxAdapter(
+                    child: _ProjectListHeading(
+                      title: 'EXPLORE WORLDS',
+                      subtitle: 'Open projects from the community',
+                    ),
+                  ),
+                ),
+                _ProjectListSliver(projects: discoverableProjects),
+              ] else if (ownProjects.isEmpty && myProjects.hasValue)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 36),
                     child: _EmptyProjectState(
                       icon: Icons.rocket_launch_outlined,
-                      title: 'No projects yet',
-                      message: 'Start a project and invite other developers to build with you.',
-                      actionLabel: 'Start a project',
+                      title: 'No worlds yet',
+                      message:
+                          'Start a project, bring in collaborators and make your progress visible.',
+                      actionLabel: 'Create your first world',
                       onAction: () => showCreateProjectSheet(context, ref),
                     ),
                   ),
                 )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        if (index == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
-                            child: Text(
-                              'PROJECTS',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.8,
-                                  ),
-                            ),
-                          );
-                        }
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            bottom: index < items.length ? 11 : 0,
-                          ),
-                          child: _ProjectCard(project: items[index - 1]),
-                        );
-                      },
-                      childCount: items.length + 1,
+              else if (ownProjects.isEmpty && myProjects.isLoading)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 28),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
                   ),
                 ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _ProjectListHeading extends StatelessWidget {
+  const _ProjectListHeading({
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colors.primary,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.75,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProjectListSliver extends StatelessWidget {
+  const _ProjectListSliver({required this.projects});
+
+  final List<BuilderProject> projects;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 23),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => Padding(
+            padding: EdgeInsets.only(
+              bottom: index == projects.length - 1 ? 0 : 11,
+            ),
+            child: _ProjectCard(project: projects[index]),
+          ),
+          childCount: projects.length,
+        ),
       ),
     );
   }
