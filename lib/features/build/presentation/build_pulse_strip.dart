@@ -30,7 +30,7 @@ class BuildPulseStrip extends ConsumerWidget {
 
         final colors = Theme.of(context).colorScheme;
         final hasProject = currentProject != null;
-        final title = hasProject ? currentProject.title : 'Start your first build';
+        final title = currentProject?.title ?? 'Start your first build';
         final subtitle = hasProject
             ? 'Continue your build journal'
             : 'Turn an idea into work others can follow';
