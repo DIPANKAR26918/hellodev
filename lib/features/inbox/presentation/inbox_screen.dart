@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -105,7 +107,7 @@ class InboxScreen extends ConsumerWidget {
   }
 
   Future<void> _startConversation(BuildContext context) async {
-    final conversationId = await showModalBottomSheet<String>(
+    final conversationId = await AppAdaptiveModal.show<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

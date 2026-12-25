@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -461,7 +463,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   }
 
   Future<ImageSource?> _chooseMediaSource() {
-    return showModalBottomSheet<ImageSource>(
+    return AppAdaptiveModal.show<ImageSource>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,

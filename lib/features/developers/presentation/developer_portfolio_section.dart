@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,7 +39,7 @@ class DeveloperPortfolioSection extends ConsumerWidget {
               ),
               if (isOwner)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
