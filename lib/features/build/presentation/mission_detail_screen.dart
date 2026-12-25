@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/build_providers.dart';
@@ -127,7 +129,7 @@ class MissionDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
               ] else if (!isClosed) ...[
                 FilledButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,

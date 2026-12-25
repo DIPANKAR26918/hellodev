@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -154,7 +156,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Shared resources')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -221,7 +223,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Build tasks')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -257,7 +259,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Project journey')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -287,7 +289,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Team discussion')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -370,7 +372,7 @@ class _JoinProjectAction extends ConsumerWidget {
           ),
           if (!pending && !accepted)
             FilledButton(
-              onPressed: () => showModalBottomSheet<void>(
+              onPressed: () => AppAdaptiveModal.show<void>(
                 context: context,
                 isScrollControlled: true,
                 showDragHandle: true,
