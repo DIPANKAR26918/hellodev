@@ -870,10 +870,21 @@ class _ConversationDetailsPanel extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 children: [
-                  AuthorAvatar(
-                    name: member.displayName,
-                    imageUrl: member.avatarUrl,
+                  CircleAvatar(
                     radius: 18,
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    backgroundImage: member.avatarUrl == null ||
+                            member.avatarUrl!.isEmpty
+                        ? null
+                        : NetworkImage(member.avatarUrl!),
+                    child: member.avatarUrl == null || member.avatarUrl!.isEmpty
+                        ? Text(
+                            member.displayName.isEmpty
+                                ? '?'
+                                : member.displayName[0].toUpperCase(),
+                          )
+                        : null,
                   ),
                   const SizedBox(width: 9),
                   Expanded(

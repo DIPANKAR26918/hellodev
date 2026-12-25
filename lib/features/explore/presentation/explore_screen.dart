@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,7 +38,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1120 : 820),
         child: CustomScrollView(
           slivers: [
             SliverPadding(

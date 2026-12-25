@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -102,7 +106,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       onRefresh: _refresh,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1240 : 860),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -229,8 +233,11 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     padding: const EdgeInsets.fromLTRB(3, 3, 3, 28),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
-                        final count =
-                            constraints.crossAxisExtent >= 720 ? 4 : 3;
+                        final count = constraints.crossAxisExtent >= 1120
+                            ? 5
+                            : constraints.crossAxisExtent >= 720
+                            ? 4
+                            : 3;
                         return SliverGrid.builder(
                           itemCount: visiblePosts.length,
                           gridDelegate:
@@ -276,7 +283,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   Future<void> _showAvatarOptions() async {
     if (_isAvatarBusy) return;
 
-    final action = await showModalBottomSheet<_AvatarAction>(
+    final action = await AppAdaptiveModal.show<_AvatarAction>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -336,14 +343,15 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   _AvatarAction.gallery,
                 ),
               ),
-              _AvatarOptionTile(
-                icon: Icons.camera_alt_outlined,
-                title: 'Take a photo',
-                onTap: () => Navigator.pop(
-                  sheetContext,
-                  _AvatarAction.camera,
+              if (!kIsWeb)
+                _AvatarOptionTile(
+                  icon: Icons.camera_alt_outlined,
+                  title: 'Take a photo',
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    _AvatarAction.camera,
+                  ),
                 ),
-              ),
               if (avatarUrl != null && avatarUrl.isNotEmpty)
                 _AvatarOptionTile(
                   icon: Icons.delete_outline_rounded,
@@ -515,7 +523,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
       return;
     }
 
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
