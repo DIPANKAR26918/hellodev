@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
 import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -294,7 +296,7 @@ class _CodingPlatformConnectionsScreenState
       appBar: AppBar(title: const Text('Coding account connections')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 720),
           child: accounts.when(
             loading: () => const Center(
               child: CircularProgressIndicator(strokeWidth: 2.2),
@@ -379,21 +381,45 @@ class _CodingPlatformConnectionsScreenState
                     ),
                   ),
                   const SizedBox(height: 18),
-                  for (final connector in codingPlatformConnectors) ...[
-                    _ConnectorCard(
-                      connector: connector,
-                      account: linked[connector.platform],
-                      busy: _busyPlatform == connector.platform,
-                      waiting: _pendingPlatform == connector.platform,
-                      checking: _checkingPending &&
-                          _pendingPlatform == connector.platform,
-                      onConnect: () => _connect(connector),
-                      onRefresh: (account) =>
-                          _refreshAccount(connector, account),
-                      onDisconnect: () => _disconnect(connector),
-                    ),
-                    const SizedBox(height: 11),
-                  ],
+                  if (AppResponsive.isDesktopWeb(context))
+                    Wrap(
+                      spacing: 13,
+                      runSpacing: 13,
+                      children: [
+                        for (final connector in codingPlatformConnectors)
+                          SizedBox(
+                            width: 520,
+                            child: _ConnectorCard(
+                              connector: connector,
+                              account: linked[connector.platform],
+                              busy: _busyPlatform == connector.platform,
+                              waiting: _pendingPlatform == connector.platform,
+                              checking: _checkingPending &&
+                                  _pendingPlatform == connector.platform,
+                              onConnect: () => _connect(connector),
+                              onRefresh: (account) =>
+                                  _refreshAccount(connector, account),
+                              onDisconnect: () => _disconnect(connector),
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    for (final connector in codingPlatformConnectors) ...[
+                      _ConnectorCard(
+                        connector: connector,
+                        account: linked[connector.platform],
+                        busy: _busyPlatform == connector.platform,
+                        waiting: _pendingPlatform == connector.platform,
+                        checking: _checkingPending &&
+                            _pendingPlatform == connector.platform,
+                        onConnect: () => _connect(connector),
+                        onRefresh: (account) =>
+                            _refreshAccount(connector, account),
+                        onDisconnect: () => _disconnect(connector),
+                      ),
+                      const SizedBox(height: 11),
+                    ],
                   const SizedBox(height: 12),
                   Text(
                     'Only provider-verified accounts can contribute to your HelloDev developer score.',

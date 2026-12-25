@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,9 +97,14 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
           await ref.read(publicDeveloperProfileProvider(profile.id).future);
         }
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 34),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 820,
+          ),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 34),
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -302,7 +309,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       ],
                     ),
             ),
-        ],
+          ],
+          ),
+        ),
       ),
     );
   }

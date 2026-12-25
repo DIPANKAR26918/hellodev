@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
 import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -156,7 +158,7 @@ class _GitHubIntegrationScreenState
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1200 : 900),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
