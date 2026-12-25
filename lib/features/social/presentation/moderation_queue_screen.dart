@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/layout/app_adaptive_modal.dart';
@@ -155,9 +157,14 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
           ],
         ),
       ),
-      body: FutureBuilder<_ModerationData>(
-        future: _data,
-        builder: (context, snapshot) {
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: AppResponsive.isDesktopWeb(context) ? 1240 : 960,
+          ),
+          child: FutureBuilder<_ModerationData>(
+            future: _data,
+            builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -182,7 +189,9 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
             controller: _tabs,
             children: [_reportList(data.reports), _appealList(data.appeals)],
           );
-        },
+            },
+          ),
+        ),
       ),
     );
   }

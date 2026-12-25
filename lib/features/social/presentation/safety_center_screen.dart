@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/trust_safety_providers.dart';
@@ -90,9 +92,14 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Safety Center')),
-      body: FutureBuilder<_SafetyData>(
-        future: _data,
-        builder: (context, snapshot) {
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 920,
+          ),
+          child: FutureBuilder<_SafetyData>(
+            future: _data,
+            builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -341,7 +348,9 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
               ],
             ),
           );
-        },
+            },
+          ),
+        ),
       ),
     );
   }
