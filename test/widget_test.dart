@@ -51,6 +51,7 @@ void main() {
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
     expect(find.byTooltip('Sort feed'), findsOneWidget);
+    expect(find.byTooltip('Watch clips'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-discover')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-connect')), findsOneWidget);
@@ -122,6 +123,24 @@ void main() {
     expect(find.byTooltip('Activity'), findsNothing);
     expect(find.text('Search by name, bio, language, framework, role and availability.'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-connect')), findsOneWidget);
+  });
+
+  testWidgets('opens full-screen clips from Discover', (tester) async {
+    await tester.pumpWidget(_app());
+    await _pumpReady(tester);
+
+    await tester.tap(find.byTooltip('Watch clips'));
+    await _pumpReady(tester);
+
+    expect(
+      find.text('Your next build could be the first reel.'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('non-home-screen-top-inset')),
+      findsNothing,
+    );
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('opens the dedicated Live Studio destination', (tester) async {
