@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
 import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -129,7 +131,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1180 : 760),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
             children: [
@@ -192,6 +194,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                               },
                       ),
                       const SizedBox(height: 20),
+
+                      if (AppResponsive.isDesktopWeb(context))
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
                       _MediaPickerPanel(
                         mode: _mode,
                         media: _media,
@@ -282,7 +294,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                               ),
                             ),
                           ),
-                      ],
+                      ],                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
                       const SizedBox(height: 18),
                       if (_mode != _CreateMode.story) ...[
                         TextField(
@@ -377,7 +397,198 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                           },
                           alignLabelWithHint: true,
                         ),
+                      ),                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                      _MediaPickerPanel(
+                        mode: _mode,
+                        media: _media,
+                        onPick: _publishing || _readingVideoDuration ? null : _pickMedia,
+                        onRemove: _publishing ? null : _removeMedia,
                       ),
+                      if (_mode == _CreateMode.reel && _media.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _VideoFormatNotice(
+                          durationSeconds: _videoDurationSeconds,
+                          loading: _readingVideoDuration,
+                        ),
+                      ],
+                      if (_media.isNotEmpty && _mode != _CreateMode.story) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'Accessibility',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        for (var index = 0; index < _media.length; index++) ...[
+                          TextField(
+                            key: ValueKey('alt-text-$index'),
+                            maxLength: 500,
+                            onChanged: (value) => _altTexts[index] = value,
+                            decoration: InputDecoration(
+                              labelText: 'Alt text · ${_media[index].name}',
+                              hintText: 'Describe what appears in this media.',
+                              counterText: '',
+                            ),
+                          ),
+                          if (_isVideo(_media[index])) ...[
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: ValueKey('transcript-$index'),
+                              minLines: 2,
+                              maxLines: 5,
+                              maxLength: 10000,
+                              onChanged: (value) => _transcripts[index] = value,
+                              decoration: const InputDecoration(
+                                labelText: 'Video transcript (optional)',
+                                hintText:
+                                    'Add the spoken words for people who cannot hear the audio.',
+                                counterText: '',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                      if (_mode == _CreateMode.reel) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _chooseCover,
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text(
+                            _coverFile == null
+                                ? 'Choose Reel cover image'
+                                : 'Cover: ${_coverFile!.name}',
+                          ),
+                        ),
+                        if (_coverFile != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: _publishing
+                                  ? null
+                                  : () => setState(() => _coverFile = null),
+                              child: const Text('Remove cover'),
+                            ),
+                          ),
+                      ],
+                      if (_mode == _CreateMode.reel && _media.length == 1) ...[
+                        OutlinedButton.icon(
+                          onPressed: _publishing ? null : _editReelVideo,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: const Text('Trim video & add subtitles'),
+                        ),
+                        if (_captionTracks.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              '${_captionTracks.length} timed subtitle cues added',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],                      const SizedBox(height: 18),
+                      if (_mode != _CreateMode.story) ...[
+                        TextField(
+                          controller: _titleController,
+                          maxLength: 120,
+                          decoration: const InputDecoration(
+                            labelText: 'Title (optional)',
+                            hintText: 'Give your build a clear name',
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Topics',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        topics.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (error, stack) => Text(
+                            'Topics unavailable.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.error,
+                            ),
+                          ),
+                          data: (items) => Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: [
+                              for (final topic in items)
+                                FilterChip(
+                                  label: Text(topic.label),
+                                  selected: _selectedTopics.contains(topic.slug),
+                                  onSelected: _publishing
+                                      ? null
+                                      : (selected) {
+                                          setState(() {
+                                            if (selected &&
+                                                _selectedTopics.length < 5) {
+                                              _selectedTopics = [
+                                                ..._selectedTopics,
+                                                topic.slug,
+                                              ];
+                                            } else {
+                                              _selectedTopics = _selectedTopics
+                                                  .where((slug) => slug != topic.slug)
+                                                  .toList(growable: false);
+                                            }
+                                          });
+                                        },
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _visibility,
+                          decoration: const InputDecoration(labelText: 'Audience'),
+                          items: const [
+                            DropdownMenuItem(value: 'public', child: Text('Public')),
+                            DropdownMenuItem(
+                              value: 'followers',
+                              child: Text('Accepted followers'),
+                            ),
+                          ],
+                          onChanged: _publishing
+                              ? null
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _visibility = value);
+                                  }
+                                },
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      TextField(
+                        controller: _captionController,
+                        minLines: 3,
+                        maxLines: 7,
+                        maxLength: _mode == _CreateMode.story ? 280 : 3000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: _mode == _CreateMode.story
+                              ? 'Add a story caption'
+                              : 'Write a caption or build update',
+                          hintText: switch (_mode) {
+                            _CreateMode.post => 'Share what you built or learned.',
+                            _CreateMode.reel => 'What should people notice?',
+                            _CreateMode.story => 'A quick update.',
+                          },
+                          alignLabelWithHint: true,
+                        ),
+                      ),                      ],
+
                       ],
                     ),
                   ),
@@ -477,11 +688,12 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Use camera'),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
-            ),
+            if (!kIsWeb)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Use camera'),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              ),
           ],
         ),
       ),
