@@ -112,8 +112,15 @@ void main() {
     await _openDestination(tester, 'connect');
 
     expect(find.text('Connect'), findsOneWidget);
-    expect(find.text('People'), findsOneWidget);
-    expect(find.text('Messages'), findsOneWidget);
+    final connectTabs = find.byType(TabBar).first;
+    expect(
+      find.descendant(of: connectTabs, matching: find.text('People')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: connectTabs, matching: find.text('Messages')),
+      findsOneWidget,
+    );
     expect(find.text('Find the right people to build with.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('non-home-screen-top-inset')),
@@ -329,6 +336,7 @@ void main() {
     expect(AppRoutes.editProfile, '/profile/edit');
     expect(AppRoutes.githubIntegration, '/profile/github');
     expect(AppRoutes.search, '/search');
+    expect(AppRoutes.topicDiscoveryPath, '/topics');
     expect(AppRoutes.platformConnectionsPath, '/profile/connections');
     expect(AppRoutes.auth, '/auth');
     expect(AppRoutes.signUp, '/auth/sign-up');
