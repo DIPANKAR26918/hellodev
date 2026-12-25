@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../application/social_providers.dart';
 import '../domain/social_models.dart';
 import 'social_widgets.dart';
