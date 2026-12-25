@@ -79,7 +79,9 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
           final story = stories[_index];
           final storyExperience = GestureDetector(
             onTapUp: (details) {
-              final width = MediaQuery.sizeOf(context).width;
+              final width = AppResponsive.isDesktopWeb(context)
+                  ? 560.0
+                  : MediaQuery.sizeOf(context).width;
               if (details.localPosition.dx < width * 0.34) {
                 _previous(stories);
               } else {
