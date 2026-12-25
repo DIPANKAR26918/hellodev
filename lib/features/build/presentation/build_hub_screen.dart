@@ -159,14 +159,16 @@ class _ProjectsTab extends ConsumerWidget {
                 ),
               ),
               if (items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyTab(
-                    icon: Icons.rocket_launch_outlined,
-                    title: 'No projects yet',
-                    message: 'Start a project and invite other developers to build with you.',
-                    actionLabel: 'Start a project',
-                    onAction: () => showCreateProjectSheet(context, ref),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 36),
+                    child: _EmptyProjectState(
+                      icon: Icons.rocket_launch_outlined,
+                      title: 'No projects yet',
+                      message: 'Start a project and invite other developers to build with you.',
+                      actionLabel: 'Start a project',
+                      onAction: () => showCreateProjectSheet(context, ref),
+                    ),
                   ),
                 )
               else
@@ -1006,6 +1008,65 @@ class _SmallAvatar extends StatelessWidget {
               ),
             )
           : null,
+    );
+  }
+}
+
+
+class _EmptyProjectState extends StatelessWidget {
+  const _EmptyProjectState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: colors.primary, size: 36),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 34),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          onPressed: onAction,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(actionLabel),
+        ),
+      ],
     );
   }
 }
