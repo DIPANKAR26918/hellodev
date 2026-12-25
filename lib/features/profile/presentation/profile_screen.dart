@@ -145,9 +145,9 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                sliver: const SliverToBoxAdapter(
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
+                sliver: SliverToBoxAdapter(
                   child: _ProfileFootprintSection(),
                 ),
               ),
