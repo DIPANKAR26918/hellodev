@@ -597,7 +597,9 @@ class _SuggestedDevelopersScreenState
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: BoxConstraints(
+                maxWidth: AppResponsive.isDesktopWeb(context) ? 1180 : 620,
+              ),
               child: Column(
                 children: [
                   Padding(
