@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -97,28 +99,54 @@ class DeveloperPortfolioSection extends ConsumerWidget {
                   ),
                 );
               }
-              return Column(
-                children: [
-                  for (final item in entries)
-                    _PortfolioItemTile(
-                      item: item,
-                      canDelete: isOwner,
-                      onDelete: () async {
-                        final repository = ref.read(developerToolsRepositoryProvider);
-                        if (repository == null) return;
-                        try {
-                          await repository.removePortfolioItem(item.id);
-                          ref.invalidate(developerPortfolioProvider(userId));
-                        } catch (_) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Could not remove this portfolio item.')),
-                          );
-                        }
-                      },
-                    ),
-                ],
-              );
+              if (AppResponsive.isDesktopWeb(context))
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final item in entries)
+                      SizedBox(width: 500, child: _PortfolioItemTile(
+                                item: item,
+                                canDelete: isOwner,
+                                onDelete: () async {
+                                  final repository = ref.read(developerToolsRepositoryProvider);
+                                  if (repository == null) return;
+                                  try {
+                                    await repository.removePortfolioItem(item.id);
+                                    ref.invalidate(developerPortfolioProvider(userId));
+                                  } catch (_) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Could not remove this portfolio item.')),
+                                    );
+                                  }
+                                },
+                              )),
+                  ],
+                )
+              else
+                Column(
+                  children: [
+                    for (final item in entries)
+                      _PortfolioItemTile(
+                        item: item,
+                        canDelete: isOwner,
+                        onDelete: () async {
+                          final repository = ref.read(developerToolsRepositoryProvider);
+                          if (repository == null) return;
+                          try {
+                            await repository.removePortfolioItem(item.id);
+                            ref.invalidate(developerPortfolioProvider(userId));
+                          } catch (_) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Could not remove this portfolio item.')),
+                            );
+                          }
+                        },
+                      ),
+                  ],
+                );
             },
           ),
         ],

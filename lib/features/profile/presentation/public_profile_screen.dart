@@ -296,17 +296,34 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       title: 'No posts yet',
                       message: 'Published posts and Reels will appear here.',
                     )
-                  : Column(
-                      children: [
-                        for (final post in items)
-                          SocialPostCard(
-                            key: ValueKey('public-profile-post-${post.id}'),
-                            post: post,
-                            isOwnPost: post.authorId == currentUserId,
-                            feedStyle: true,
-                          ),
-                      ],
-                    ),
+                  : AppResponsive.isDesktopWeb(context)
+                      ? Wrap(
+                          spacing: 13,
+                          runSpacing: 13,
+                          children: [
+                            for (final post in items)
+                              SizedBox(
+                                width: 520,
+                                child: SocialPostCard(
+                                  key: ValueKey('public-profile-post-${post.id}'),
+                                  post: post,
+                                  isOwnPost: post.authorId == currentUserId,
+                                  feedStyle: true,
+                                ),
+                              ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            for (final post in items)
+                              SocialPostCard(
+                                key: ValueKey('public-profile-post-${post.id}'),
+                                post: post,
+                                isOwnPost: post.authorId == currentUserId,
+                                feedStyle: true,
+                              ),
+                          ],
+                        ),
             ),
           ],
           ),
