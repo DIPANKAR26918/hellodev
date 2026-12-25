@@ -41,7 +41,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: kIsWeb ? 1240 : 960),
+        constraints: const BoxConstraints(maxWidth: kIsWeb ? 1240 : 960),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
           length: 4,
