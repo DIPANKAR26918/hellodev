@@ -147,6 +147,12 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                 ),
               ),
               SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                sliver: const SliverToBoxAdapter(
+                  child: _ProfileFootprintSection(),
+                ),
+              ),
+              SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 sliver: SliverToBoxAdapter(
                   child: _ProfileBuildActions(
@@ -247,67 +253,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                     ),
                   );
                 },
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
-                sliver: SliverToBoxAdapter(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.72),
-                      ),
-                    ),
-                    child: Theme(
-                      data: theme.copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        initiallyExpanded: false,
-                        tilePadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 4,
-                        ),
-                        childrenPadding: EdgeInsets.zero,
-                        collapsedShape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        leading: Icon(
-                          Icons.military_tech_outlined,
-                          color: colors.primary,
-                          size: 23,
-                        ),
-                        title: Text(
-                          'Proof of work',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Projects and contribution history',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        children: const [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
-                            child: _ProfileContributionSummary(),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
-                            child: DeveloperRankSection(
-                              showHeading: false,
-                              compact: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -643,7 +588,7 @@ class _ProfileBuildActions extends StatelessWidget {
           const SizedBox(width: 11),
           Expanded(
             child: Text(
-              'Start a project',
+              'Start a world',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.1,
@@ -651,7 +596,7 @@ class _ProfileBuildActions extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Explore projects',
+            tooltip: 'Explore worlds',
             onPressed: onExploreProjects,
             visualDensity: VisualDensity.compact,
             icon: Icon(
@@ -668,7 +613,7 @@ class _ProfileBuildActions extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 13),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('Create'),
+            child: const Text('Start'),
           ),
         ],
       ),
@@ -1647,69 +1592,150 @@ String _formatCount(int value) {
   return '${scaled.toStringAsFixed(scaled >= 10 ? 0 : 1)}M';
 }
 
+class _ProfileFootprintSection extends StatelessWidget {
+  const _ProfileFootprintSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 7),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.68),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.fingerprint_rounded,
+                  color: colors.onPrimaryContainer,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Developer footprint',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'A record built from real work.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const _ProfileContributionSummary(),
+          const SizedBox(height: 5),
+          Divider(height: 1, color: colors.outlineVariant),
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              initiallyExpanded: false,
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.timeline_rounded,
+                size: 20,
+                color: colors.onSurfaceVariant,
+              ),
+              title: Text(
+                'Detailed contribution record',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                'Coding accounts and full activity history',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              children: const [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(0, 0, 0, 14),
+                  child: DeveloperRankSection(
+                    showHeading: false,
+                    compact: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileContributionSummary extends ConsumerWidget {
   const _ProfileContributionSummary();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reputation = ref.watch(builderReputationProvider);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
-    return reputation.maybeWhen(
-      data: (value) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return reputation.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 5),
+        child: LinearProgressIndicator(minHeight: 2),
+      ),
+      error: (error, stackTrace) => Text(
+        'Contribution details are unavailable right now.',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      data: (value) => Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                value.points.toString(),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w900,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  'contribution points',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+          Expanded(
+            child: _ProofMetric(
+              value: value.acceptedSolutions,
+              label: 'Accepted',
+            ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _ProofMetric(
-                  value: value.acceptedSolutions,
-                  label: 'Solutions',
-                ),
-              ),
-              Expanded(
-                child: _ProofMetric(
-                  value: value.projectsJoined,
-                  label: 'Projects',
-                ),
-              ),
-              Expanded(
-                child: _ProofMetric(
-                  value: value.missionsSubmitted,
-                  label: 'Missions',
-                ),
-              ),
-            ],
+          Expanded(
+            child: _ProofMetric(
+              value: value.projectsJoined,
+              label: 'Projects',
+            ),
+          ),
+          Expanded(
+            child: _ProofMetric(
+              value: value.missionsSubmitted,
+              label: 'Missions',
+            ),
           ),
         ],
       ),
-      orElse: () => const SizedBox.shrink(),
     );
   }
 }

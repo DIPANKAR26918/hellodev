@@ -65,7 +65,7 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('Builder Space keeps its focused workspace tabs', (tester) async {
+  testWidgets('Build keeps its focused workspace tabs', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
@@ -79,7 +79,7 @@ void main() {
     );
 
     final tabs = find.byType(TabBar).first;
-    for (final label in ['Projects', 'Help', 'Missions', 'Impact']) {
+    for (final label in ['Worlds', 'Help', 'Missions', 'Impact']) {
       expect(
         find.descendant(of: tabs, matching: find.text(label)),
         findsOneWidget,

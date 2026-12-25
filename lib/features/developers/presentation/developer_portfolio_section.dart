@@ -29,7 +29,7 @@ class DeveloperPortfolioSection extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Developer portfolio',
+                  'Selected work',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),

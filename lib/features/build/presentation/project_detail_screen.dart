@@ -17,7 +17,7 @@ class ProjectDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncValue = ref.watch(builderProjectDetailProvider(projectId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Build space')),
+      appBar: AppBar(title: const Text('Project world')),
       body: asyncValue.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => _ProjectLoadError(
@@ -254,7 +254,7 @@ class _ProjectDetailBody extends ConsumerWidget {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(child: _SectionHeading(title: 'Build log')),
+              const Expanded(child: _SectionHeading(title: 'Project journey')),
               if (isMember)
                 TextButton.icon(
                   onPressed: () => showModalBottomSheet<void>(
@@ -275,7 +275,7 @@ class _ProjectDetailBody extends ConsumerWidget {
             Text(
               isMember
                   ? 'Record your first progress update or milestone.'
-                  : 'No build updates have been published yet.',
+                  : 'No journey updates have been published yet.',
               style: TextStyle(color: colors.onSurfaceVariant),
             )
           else
