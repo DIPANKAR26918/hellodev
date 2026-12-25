@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +35,9 @@ class HelloDevApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      // The browser experience has one consistent light appearance. Native
+      // Android and iOS builds continue to follow the device appearance.
+      themeMode: kIsWeb ? ThemeMode.light : ThemeMode.system,
       scrollBehavior: const _HelloDevScrollBehavior(),
       // Keep typography consistent even for widgets that do not explicitly
       // read a Material text style. The Lato font is bundled with the app.
