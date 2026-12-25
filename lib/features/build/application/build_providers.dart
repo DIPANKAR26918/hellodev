@@ -16,6 +16,19 @@ final builderProjectsProvider = FutureProvider<List<BuilderProject>>((ref) async
   return repository.fetchProjects();
 });
 
+final myBuilderProjectsProvider = FutureProvider<List<BuilderProject>>((ref) async {
+  final repository = ref.watch(buildRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchMyProjects();
+});
+
+final communityBuildUpdatesProvider =
+    FutureProvider<List<CommunityBuildUpdate>>((ref) async {
+  final repository = ref.watch(buildRepositoryProvider);
+  if (repository == null) return const [];
+  return repository.fetchCommunityBuildUpdates();
+});
+
 final builderProjectDetailProvider =
     FutureProvider.family<BuilderProjectDetail, String>((ref, projectId) async {
       final repository = ref.watch(buildRepositoryProvider);
