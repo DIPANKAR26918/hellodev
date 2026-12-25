@@ -205,6 +205,11 @@ GoRouter buildAppRouter({
                     ),
                   ),
                   GoRoute(
+                    path: AppRoutes.topicDiscovery,
+                    name: 'topic-discovery',
+                    builder: (context, state) => const ExploreScreen(),
+                  ),
+                  GoRoute(
                     path: AppRoutes.notificationsRoute,
                     name: 'notifications',
                     builder: (context, state) => const NotificationsScreen(),
@@ -229,8 +234,8 @@ GoRouter buildAppRouter({
                   ),
                   GoRoute(
                     path: AppRoutes.topicDiscovery,
-                    name: 'topic-discovery',
-                    builder: (context, state) => const ExploreScreen(),
+                    name: 'legacy-topic-discovery',
+                    redirect: (context, state) => AppRoutes.topicDiscoveryPath,
                   ),
                 ],
               ),
