@@ -76,7 +76,6 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
   Widget build(BuildContext context) {
     final profile = widget.profile;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final stats = ref.watch(currentDeveloperProfileStatsProvider);
     final posts = ref.watch(profilePostsProvider(profile.id));
     final stories = ref.watch(storiesProvider);
