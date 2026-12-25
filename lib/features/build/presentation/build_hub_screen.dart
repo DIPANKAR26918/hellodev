@@ -6,11 +6,11 @@ import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
+import 'community_build_activity.dart';
 import 'daily_coding_problem_screen.dart';
 import 'help_request_detail_screen.dart';
 import 'mission_detail_screen.dart';
 import 'project_detail_screen.dart';
-import 'community_build_activity.dart';
 
 class BuildHubScreen extends ConsumerStatefulWidget {
   const BuildHubScreen({this.initialTab, super.key});
