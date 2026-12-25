@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../social/application/social_providers.dart';

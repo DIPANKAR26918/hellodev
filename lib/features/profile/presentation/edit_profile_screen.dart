@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../shared/widgets/centered_form_page.dart';
 import '../../auth/domain/auth_validators.dart';
