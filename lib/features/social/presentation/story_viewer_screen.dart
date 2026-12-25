@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
@@ -76,7 +78,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
           }
 
           final story = stories[_index];
-          return GestureDetector(
+          final storyExperience = GestureDetector(
             onTapUp: (details) {
               final width = MediaQuery.sizeOf(context).width;
               if (details.localPosition.dx < width * 0.34) {
@@ -208,6 +210,21 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen> {
                     ),
                   ),
               ],
+            ),
+          );
+
+          if (!AppResponsive.isDesktopWeb(context)) return storyExperience;
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: AspectRatio(
+                aspectRatio: 9 / 16,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: storyExperience,
+                ),
+              ),
             ),
           );
         },

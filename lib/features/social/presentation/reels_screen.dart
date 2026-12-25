@@ -220,11 +220,26 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                     );
                   }
                   final post = entry.post!;
-                  return _ReelPage(
+                  final reel = _ReelPage(
                     key: ValueKey(post.id),
                     post: post,
                     active: index == _activeIndex,
                     preload: index == _activeIndex + 1,
+                  );
+                  if (!kIsWeb || MediaQuery.sizeOf(context).width < 1160) {
+                    return reel;
+                  }
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 540),
+                      child: AspectRatio(
+                        aspectRatio: 9 / 16,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: reel,
+                        ),
+                      ),
+                    ),
                   );
                 },
               ),
