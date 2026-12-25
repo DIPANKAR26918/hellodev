@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -126,10 +127,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     return RefreshIndicator(
       color: colors.primary,
       onRefresh: _refresh,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: CustomScrollView(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final desktopWebLayout = kIsWeb && constraints.maxWidth >= 880;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: desktopWebLayout ? 720 : 680,
+                    ),
+                    child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
@@ -143,7 +154,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: BuildPulseStrip()),
+              if (!desktopWebLayout)
+                const SliverToBoxAdapter(child: BuildPulseStrip()),
               SliverToBoxAdapter(
                 child: _HomeComposer(
                   avatarUrl: profile?.avatarUrl,
@@ -243,8 +255,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
-          ),
-        ),
+                    ),
+                  ),
+                ),
+              ),
+              if (desktopWebLayout)
+                SizedBox(
+                  width: 310,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 20, right: 18),
+                    child: const BuildPulseStrip(),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

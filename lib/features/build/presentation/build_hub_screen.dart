@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +41,7 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
+        constraints: BoxConstraints(maxWidth: kIsWeb ? 1240 : 960),
         child: DefaultTabController(
           initialIndex: _initialTabIndex(widget.initialTab),
           length: 4,
@@ -276,16 +277,41 @@ class _ProjectListSliver extends StatelessWidget {
   Widget build(BuildContext context) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 23),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) => Padding(
-            padding: EdgeInsets.only(
-              bottom: index == projects.length - 1 ? 0 : 11,
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final columns = !kIsWeb || constraints.crossAxisExtent < 760
+              ? 1
+              : constraints.crossAxisExtent >= 1120
+              ? 3
+              : 2;
+
+          if (columns == 1) {
+            return SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == projects.length - 1 ? 0 : 11,
+                  ),
+                  child: _ProjectCard(project: projects[index]),
+                ),
+                childCount: projects.length,
+              ),
+            );
+          }
+
+          return SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisExtent: 252,
+              crossAxisSpacing: 13,
+              mainAxisSpacing: 13,
             ),
-            child: _ProjectCard(project: projects[index]),
-          ),
-          childCount: projects.length,
-        ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _ProjectCard(project: projects[index]),
+              childCount: projects.length,
+            ),
+          );
+        },
       ),
     );
   }
