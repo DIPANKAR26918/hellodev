@@ -1646,3 +1646,100 @@ String _formatCount(int value) {
   final scaled = value / 1000000;
   return '${scaled.toStringAsFixed(scaled >= 10 ? 0 : 1)}M';
 }
+
+class _ProfileContributionSummary extends ConsumerWidget {
+  const _ProfileContributionSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reputation = ref.watch(builderReputationProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return reputation.maybeWhen(
+      data: (value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                value.points.toString(),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  'contribution points',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ProofMetric(
+                  value: value.acceptedSolutions,
+                  label: 'Solutions',
+                ),
+              ),
+              Expanded(
+                child: _ProofMetric(
+                  value: value.projectsJoined,
+                  label: 'Projects',
+                ),
+              ),
+              Expanded(
+                child: _ProofMetric(
+                  value: value.missionsSubmitted,
+                  label: 'Missions',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      orElse: () => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _ProofMetric extends StatelessWidget {
+  const _ProofMetric({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value.toString(),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+        ),
+      ],
+    );
+  }
+}
