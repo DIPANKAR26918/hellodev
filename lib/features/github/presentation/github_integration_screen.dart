@@ -1,14 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
-
-import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/supabase_client_provider.dart';

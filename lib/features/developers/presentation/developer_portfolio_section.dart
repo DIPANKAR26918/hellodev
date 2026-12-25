@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../application/developer_tools_providers.dart';
 import '../domain/developer_tools_models.dart';
 

@@ -2,16 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
-
-
-import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/permissions/app_permission_service.dart';
