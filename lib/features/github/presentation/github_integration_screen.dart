@@ -501,17 +501,35 @@ class _ConnectedState extends ConsumerWidget {
                       ? const _EmptyRepositories()
                       : RefreshIndicator(
                           onRefresh: onRefresh,
-                          child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
-                            itemCount: items.length,
-                            separatorBuilder: (_, index) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) => _RepositoryCard(
-                              repository: items[index],
-                              onImport: () => onImport(items[index]),
-                            ),
-                          ),
+                          child: AppResponsive.isDesktopWeb(context)
+                              ? GridView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                                        maxCrossAxisExtent: 560,
+                                        mainAxisExtent: 238,
+                                        crossAxisSpacing: 13,
+                                        mainAxisSpacing: 13,
+                                      ),
+                                  itemCount: items.length,
+                                  itemBuilder: (context, index) =>
+                                      _RepositoryCard(
+                                        repository: items[index],
+                                        onImport: () => onImport(items[index]),
+                                      ),
+                                )
+                              : ListView.separated(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+                                  itemCount: items.length,
+                                  separatorBuilder: (_, index) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) => _RepositoryCard(
+                                    repository: items[index],
+                                    onImport: () => onImport(items[index]),
+                                  ),
+                                ),
                         ),
                 ),
         ),
