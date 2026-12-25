@@ -10,6 +10,7 @@ import 'daily_coding_problem_screen.dart';
 import 'help_request_detail_screen.dart';
 import 'mission_detail_screen.dart';
 import 'project_detail_screen.dart';
+import 'community_build_activity.dart';
 
 class BuildHubScreen extends ConsumerStatefulWidget {
   const BuildHubScreen({this.initialTab, super.key});
@@ -23,6 +24,8 @@ class BuildHubScreen extends ConsumerStatefulWidget {
 class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
   Future<void> _refreshAll() async {
     ref.invalidate(builderProjectsProvider);
+    ref.invalidate(myBuilderProjectsProvider);
+    ref.invalidate(communityBuildUpdatesProvider);
     ref.invalidate(helpRequestsProvider);
     ref.invalidate(devMissionsProvider);
     ref.invalidate(builderReputationProvider);
@@ -83,9 +86,9 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(text: 'Questions'),
-                    Tab(text: 'Challenges'),
-                    Tab(text: 'Rankings'),
+                    Tab(text: 'Help'),
+                    Tab(text: 'Missions'),
+                    Tab(text: 'Impact'),
                   ],
                 ),
               ),
@@ -119,12 +122,13 @@ Future<void> showCreateProjectSheet(
     builder: (_) => const CreateProjectSheet(),
   );
   ref.invalidate(builderProjectsProvider);
+  ref.invalidate(myBuilderProjectsProvider);
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
   'help' || 'questions' || 'community' => 1,
   'missions' || 'problems' => 2,
-  'ranks' => 3,
+  'ranks' || 'impact' => 3,
   _ => 0,
 };
 
@@ -145,21 +149,37 @@ class _ProjectsTab extends ConsumerWidget {
           onRetry: () => ref.invalidate(builderProjectsProvider),
         ),
         data: (items) {
-          if (items.isEmpty) {
-            return _EmptyTab(
-              icon: Icons.rocket_launch_outlined,
-              title: 'No projects yet',
-              message: 'Start a project and invite other developers to build with you.',
-              actionLabel: 'Start a project',
-              onAction: () => showCreateProjectSheet(context, ref),
-            );
-          }
-          return ListView.separated(
+          return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 11),
-            itemBuilder: (context, index) => _ProjectCard(project: items[index]),
+            children: [
+              const CommunityBuildActivity(),
+              if (items.isEmpty)
+                _EmptyTab(
+                  icon: Icons.rocket_launch_outlined,
+                  title: 'No projects yet',
+                  message: 'Start a project and invite other developers to build with you.',
+                  actionLabel: 'Start a project',
+                  onAction: () => showCreateProjectSheet(context, ref),
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+                  child: Text(
+                    'PROJECTS',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                  ),
+                ),
+                for (var index = 0; index < items.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 11),
+                  _ProjectCard(project: items[index]),
+                ],
+              ],
+            ],
           );
         },
       ),
@@ -297,7 +317,7 @@ class _HelpDeskTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Questions',
+                      'Help requests',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
@@ -1151,6 +1171,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
         demoUrl: _demo.text,
       );
       ref.invalidate(builderProjectsProvider);
+      ref.invalidate(myBuilderProjectsProvider);
       ref.invalidate(builderProjectDetailProvider(id));
       if (mounted) {
         Navigator.of(context).pop();
