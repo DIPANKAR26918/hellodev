@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -226,7 +228,7 @@ class _GitHubIntegrationScreenState
   }
 
   Future<void> _importRepository(GitHubRepository repository) async {
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
