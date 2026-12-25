@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -66,7 +68,7 @@ class _CreatorDraftEditorScreenState
           return Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1120 : 760),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
                 children: [

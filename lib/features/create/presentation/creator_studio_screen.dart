@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,7 +19,7 @@ class CreatorStudioScreen extends ConsumerWidget {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 820),
           child: DefaultTabController(
             length: 3,
             child: Column(
@@ -354,7 +356,9 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: (MediaQuery.sizeOf(context).width - 56) / 2,
+    width: AppResponsive.isDesktopWeb(context)
+        ? 248
+        : (MediaQuery.sizeOf(context).width - 56) / 2,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,

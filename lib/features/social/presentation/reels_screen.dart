@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -1565,7 +1567,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   }
 
   Future<void> _openComments() async {
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

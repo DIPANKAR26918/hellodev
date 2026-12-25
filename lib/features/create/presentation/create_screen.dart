@@ -704,6 +704,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     required bool camera,
     required bool video,
   }) async {
+    // Browser file pickers grant access to the selected item without native OS permissions.
+    if (kIsWeb) return true;
+
     final permissions = camera
         ? <Permission>[
             Permission.camera,
