@@ -21,7 +21,7 @@ abstract final class AppAdaptiveModal {
   }) {
     if (AppResponsive.isDesktopWeb(context)) {
       final viewport = MediaQuery.sizeOf(context);
-      final maxHeight = (viewport.height - 72).clamp(420.0, 900.0);
+      final maxHeight = (viewport.height - 72).clamp(420.0, 900.0).toDouble();
 
       return showDialog<T>(
         context: context,
@@ -39,10 +39,13 @@ abstract final class AppAdaptiveModal {
               maxWidth: desktopMaxWidth,
               maxHeight: maxHeight,
             ),
-            child: Material(
-              color: backgroundColor ??
-                  Theme.of(dialogContext).colorScheme.surface,
-              child: builder(dialogContext),
+            child: SizedBox(
+              width: desktopMaxWidth,
+              child: Material(
+                color: backgroundColor ??
+                    Theme.of(dialogContext).colorScheme.surface,
+                child: builder(dialogContext),
+              ),
             ),
           ),
         ),
