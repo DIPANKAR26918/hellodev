@@ -780,6 +780,34 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen>
         final mediaHeight = compact
             ? (constraints.maxWidth * 0.58).clamp(176.0, 232.0).toDouble()
             : (constraints.maxHeight * 0.48).clamp(280.0, 520.0).toDouble();
+        final chatPanel = _RoomChat(
+          stream: _messagesStream ??= repository.watchMessages(widget.sessionId),
+          controller: _messageController,
+          sending: _sending,
+          ended: !session.isLive,
+          currentUserId: repository.currentUserId ?? '',
+          hostId: session.hostId,
+          participants: session.activeParticipants,
+          viewerCount: _viewerCount,
+          onFetchLikedMessages: () =>
+              repository.fetchMySessionMessageLikes(widget.sessionId),
+          onSend: _sendMessage,
+          onToggleLike: repository.toggleSessionMessageLike,
+          onPin: repository.setSessionMessagePinned,
+          onDelete: repository.deleteSessionMessage,
+        );
+        final sharedCodePanel = _SharedCodeWorkspace(
+          session: session.copyWith(
+            codeContent: _codeController.text,
+            codeVersion: _codeVersion,
+          ),
+          controller: _codeController,
+          focusNode: _codeFocus,
+          canEdit: _canEditCode,
+          syncLabel: _syncLabel,
+          onChanged: (_) => _scheduleCodeSave(),
+          onSyncNow: _saveCode,
+        );
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -969,59 +997,45 @@ class _CodingRoomScreenState extends ConsumerState<CodingRoomScreen>
                   ],
                 ),
               const SizedBox(height: 8),
-              DefaultTabController(
-                length: 2,
-                child: Expanded(
-                  child: Column(
+              if (_isDesktopWeb && constraints.maxWidth >= 1100)
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TabBar(
-                        tabs: const [
-                          Tab(text: 'Live chat'),
-                          Tab(text: 'Shared code'),
-                        ],
-                        labelColor: colors.primary,
-                        unselectedLabelColor: colors.onSurfaceVariant,
-                        dividerColor: colors.outlineVariant,
-                        indicatorSize: TabBarIndicatorSize.label,
+                      Expanded(flex: 5, child: chatPanel),
+                      VerticalDivider(
+                        width: 1,
+                        color: colors.outlineVariant,
                       ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            _RoomChat(
-                              stream: _messagesStream ??= repository.watchMessages(widget.sessionId),
-                              controller: _messageController,
-                              sending: _sending,
-                              ended: !session.isLive,
-                              currentUserId: repository.currentUserId ?? '',
-                              hostId: session.hostId,
-                              participants: session.activeParticipants,
-                              viewerCount: _viewerCount,
-                              onFetchLikedMessages: () =>
-                                  repository.fetchMySessionMessageLikes(widget.sessionId),
-                              onSend: _sendMessage,
-                              onToggleLike: repository.toggleSessionMessageLike,
-                              onPin: repository.setSessionMessagePinned,
-                              onDelete: repository.deleteSessionMessage,
-                            ),
-                            _SharedCodeWorkspace(
-                              session: session.copyWith(
-                                codeContent: _codeController.text,
-                                codeVersion: _codeVersion,
-                              ),
-                              controller: _codeController,
-                              focusNode: _codeFocus,
-                              canEdit: _canEditCode,
-                              syncLabel: _syncLabel,
-                              onChanged: (_) => _scheduleCodeSave(),
-                              onSyncNow: _saveCode,
-                            ),
-                          ],
-                        ),
-                      ),
+                      Expanded(flex: 5, child: sharedCodePanel),
                     ],
                   ),
+                )
+              else
+                DefaultTabController(
+                  length: 2,
+                  child: Expanded(
+                    child: Column(
+                      children: [
+                        TabBar(
+                          tabs: const [
+                            Tab(text: 'Live chat'),
+                            Tab(text: 'Shared code'),
+                          ],
+                          labelColor: colors.primary,
+                          unselectedLabelColor: colors.onSurfaceVariant,
+                          dividerColor: colors.outlineVariant,
+                          indicatorSize: TabBarIndicatorSize.label,
+                        ),
+                        Expanded(
+                          child: TabBarView(
+                            children: [chatPanel, sharedCodePanel],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
         );
