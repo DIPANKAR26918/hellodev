@@ -262,9 +262,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               if (desktopWebLayout)
                 SizedBox(
                   width: 310,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 20, right: 18),
-                    child: const BuildPulseStrip(),
+                  child: const Padding(
+                    padding: EdgeInsets.only(top: 20, right: 18),
+                    child: BuildPulseStrip(),
                   ),
                 ),
             ],
