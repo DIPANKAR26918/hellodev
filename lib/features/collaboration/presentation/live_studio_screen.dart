@@ -67,7 +67,7 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(22, 34, 22, 30),
               children: [
-                Text('Live Studio', style: theme.textTheme.headlineSmall?.copyWith(
+                Text('Workshop', style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   letterSpacing: -0.7,
                 )),
@@ -99,7 +99,7 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'LIVE STUDIO',
+                              'WORKSHOP',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.primary,
                                 fontWeight: FontWeight.w900,
@@ -108,7 +108,7 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Develop together, live.',
+                              'Build together, live.',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.75,
@@ -154,7 +154,7 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Happening now',
+                          'Live workshops',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w900,
                           ),
