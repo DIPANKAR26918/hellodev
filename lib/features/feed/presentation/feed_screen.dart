@@ -159,6 +159,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     selectedFilter: _typeFilter,
                     onModeChanged: _changeFeedMode,
                     onFilter: _showFilterSheet,
+                    onOpenReels: () => context.go(AppRoutes.reels),
                   ),
                 ),
               ),
@@ -192,9 +193,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         icon: Icons.explore_outlined,
                         title: 'A little quiet here',
                         message: message,
-                        actionLabel: 'Explore',
-                        actionIcon: Icons.explore_outlined,
-                        onAction: () => context.go(AppRoutes.explore),
+                        actionLabel: 'Find builders',
+                        actionIcon: Icons.people_alt_outlined,
+                        onAction: () => context.go(AppRoutes.search),
                         secondaryLabel: 'Share a build',
                         onSecondaryAction: () => context.go(AppRoutes.create),
                       ),
@@ -415,12 +416,14 @@ class _FeedModeBar extends StatelessWidget {
     required this.selectedFilter,
     required this.onModeChanged,
     required this.onFilter,
+    required this.onOpenReels,
   });
 
   final String selectedMode;
   final _FeedTypeFilter selectedFilter;
   final ValueChanged<String> onModeChanged;
   final VoidCallback onFilter;
+  final VoidCallback onOpenReels;
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +458,18 @@ class _FeedModeBar extends StatelessWidget {
                 onTap: () => onModeChanged('following'),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Watch clips',
+              onPressed: onOpenReels,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                Icons.play_circle_outline_rounded,
+                size: 22,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 2),
             PopupMenuButton<String>(
               tooltip: 'Sort feed',
               onSelected: onModeChanged,

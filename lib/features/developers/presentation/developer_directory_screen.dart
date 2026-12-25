@@ -13,9 +13,14 @@ import '../application/developer_tools_providers.dart';
 import '../domain/developer_tools_models.dart';
 
 class DeveloperDirectoryScreen extends ConsumerStatefulWidget {
-  const DeveloperDirectoryScreen({this.projectId, super.key});
+  const DeveloperDirectoryScreen({
+    this.projectId,
+    this.showAppBar = true,
+    super.key,
+  });
 
   final String? projectId;
+  final bool showAppBar;
 
   @override
   ConsumerState<DeveloperDirectoryScreen> createState() =>
@@ -243,17 +248,19 @@ class _DeveloperDirectoryScreenState
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isMatching ? 'Project collaborators' : 'Find developers'),
-        actions: [
-          if (!isMatching)
-            IconButton(
-              tooltip: 'Browse topics',
-              onPressed: () => context.go(AppRoutes.topicDiscoveryPath),
-              icon: const Icon(Icons.tag_rounded),
-            ),
-        ],
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(isMatching ? 'Project collaborators' : 'Find developers'),
+              actions: [
+                if (!isMatching)
+                  IconButton(
+                    tooltip: 'Browse topics',
+                    onPressed: () => context.go(AppRoutes.topicDiscoveryPath),
+                    icon: const Icon(Icons.tag_rounded),
+                  ),
+              ],
+            )
+          : null,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
