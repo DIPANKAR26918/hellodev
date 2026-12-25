@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../application/trust_safety_providers.dart';
 import '../domain/trust_safety_models.dart';
 

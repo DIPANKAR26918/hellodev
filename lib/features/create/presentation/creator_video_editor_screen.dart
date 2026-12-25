@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:video_trimmer/video_trimmer.dart';
 
 import '../../../app/layout/app_responsive.dart';
-
 import '../../social/domain/social_models.dart';
 
 class CreatorVideoEditorArgs {
@@ -220,7 +219,9 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                             if (mounted) setState(() {});
                           },
                           onChangePlaybackState: (value) {
-                            if (mounted) setState(() => _isPlaying = value);
+                            if (mounted) {
+                              setState(() => _isPlaying = value);
+                            }
                           },
                         ),
                       ),

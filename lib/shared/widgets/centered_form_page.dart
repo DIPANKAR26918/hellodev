@@ -120,7 +120,7 @@ class CenteredFormPage extends StatelessWidget {
         child: desktopWeb
             ? Row(
                 children: [
-                  Expanded(
+                  const Expanded(
                     flex: 6,
                     child: _AuthBrandPanel(
                       title: 'Build something\nworth sharing.',
@@ -220,7 +220,7 @@ class _AuthBrandPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 42),
-              Wrap(
+              const Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 children: [
