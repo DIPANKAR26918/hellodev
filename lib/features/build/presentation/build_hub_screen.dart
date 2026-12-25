@@ -149,36 +149,56 @@ class _ProjectsTab extends ConsumerWidget {
           onRetry: () => ref.invalidate(builderProjectsProvider),
         ),
         data: (items) {
-          return ListView(
+          return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            children: [
-              const CommunityBuildActivity(),
+            slivers: [
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+                sliver: SliverToBoxAdapter(
+                  child: CommunityBuildActivity(),
+                ),
+              ),
               if (items.isEmpty)
-                _EmptyTab(
-                  icon: Icons.rocket_launch_outlined,
-                  title: 'No projects yet',
-                  message: 'Start a project and invite other developers to build with you.',
-                  actionLabel: 'Start a project',
-                  onAction: () => showCreateProjectSheet(context, ref),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _EmptyTab(
+                    icon: Icons.rocket_launch_outlined,
+                    title: 'No projects yet',
+                    message: 'Start a project and invite other developers to build with you.',
+                    actionLabel: 'Start a project',
+                    onAction: () => showCreateProjectSheet(context, ref),
+                  ),
                 )
-              else ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
-                  child: Text(
-                    'PROJECTS',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+                            child: Text(
+                              'PROJECTS',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
+                            ),
+                          );
+                        }
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index < items.length ? 11 : 0,
+                          ),
+                          child: _ProjectCard(project: items[index - 1]),
+                        );
+                      },
+                      childCount: items.length + 1,
+                    ),
                   ),
                 ),
-                for (var index = 0; index < items.length; index++) ...[
-                  if (index > 0) const SizedBox(height: 11),
-                  _ProjectCard(project: items[index]),
-                ],
-              ],
             ],
           );
         },
