@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
+
 import '../../../app/layout/app_adaptive_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +25,7 @@ class InboxScreen extends ConsumerWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 820),
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(conversationsProvider);

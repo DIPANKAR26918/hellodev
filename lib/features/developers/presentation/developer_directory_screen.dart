@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../app/layout/app_responsive.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
@@ -263,7 +266,7 @@ class _DeveloperDirectoryScreenState
           : null,
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1240 : 860),
           child: CustomScrollView(
             slivers: [
               if (!isMatching)
@@ -458,17 +461,49 @@ class _DeveloperDirectoryScreenState
                   }
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(15, 2, 15, 28),
-                    sliver: SliverList.separated(
-                      itemCount: developers.length,
-                      separatorBuilder: (_, _) => Divider(
-                        height: 1,
-                        color: colors.outlineVariant,
-                      ),
-                      itemBuilder: (context, index) => _DeveloperTile(
-                        developer: developers[index],
-                        showMatchScore: isMatching,
-                      ),
-                    ),
+                    sliver: AppResponsive.isDesktopWeb(context)
+                        ? SliverGrid(
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisExtent: 184,
+                                  crossAxisSpacing: 14,
+                                  mainAxisSpacing: 12,
+                                ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.surface,
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 13,
+                                    vertical: 5,
+                                  ),
+                                  child: _DeveloperTile(
+                                    developer: developers[index],
+                                    showMatchScore: isMatching,
+                                  ),
+                                ),
+                              ),
+                              childCount: developers.length,
+                            ),
+                          )
+                        : SliverList.separated(
+                            itemCount: developers.length,
+                            separatorBuilder: (_, _) => Divider(
+                              height: 1,
+                              color: colors.outlineVariant,
+                            ),
+                            itemBuilder: (context, index) => _DeveloperTile(
+                              developer: developers[index],
+                              showMatchScore: isMatching,
+                            ),
+                          ),
                   );
                 },
               ),
