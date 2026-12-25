@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
 
@@ -103,8 +104,13 @@ class _HelpRequestDetailScreenState
                   onRefresh: () async => ref.invalidate(
                     helpRequestDetailProvider(widget.requestId),
                   ),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: AppResponsive.isDesktopWeb(context) ? 1120 : 760,
+                      ),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(18, 15, 18, 24),
                     children: [
                       Row(
@@ -187,7 +193,9 @@ class _HelpRequestDetailScreenState
                             canAccept: isOwner && isOpen && !response.isAccepted,
                             onAccept: () => _acceptSolution(response.id),
                           ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

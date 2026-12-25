@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/permissions/app_permission_service.dart';
@@ -113,7 +115,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
     });
 
-    return Column(
+    final conversationThread = Column(
       children: [
         _ConversationHeader(
           conversation: conversation,
@@ -195,6 +197,21 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           onChanged: _handleTyping,
           onSend: _send,
           onAttach: _sendAttachment,
+        ),
+      ],
+    );
+
+    if (!AppResponsive.isDesktopWeb(context)) return conversationThread;
+
+    return Row(
+      children: [
+        Expanded(child: conversationThread),
+        SizedBox(
+          width: 292,
+          child: _ConversationDetailsPanel(
+            conversation: conversation,
+            currentUserId: userId,
+          ),
         ),
       ],
     );
@@ -482,7 +499,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _showMuteOptions() async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await AppAdaptiveModal.show<String>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -553,7 +570,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     String? userId,
   ) async {
     if (userId == null) return;
-    final left = await showModalBottomSheet<bool>(
+    final left = await AppAdaptiveModal.show<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -754,6 +771,133 @@ class _EncryptionNotice extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConversationDetailsPanel extends StatelessWidget {
+  const _ConversationDetailsPanel({
+    required this.conversation,
+    required this.currentUserId,
+  });
+
+  final ChatConversation? conversation;
+  final String? currentUserId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final members = conversation?.members ?? const <ChatParticipant>[];
+    final otherMembers = members
+        .where((member) => member.userId != currentUserId)
+        .toList(growable: false);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        border: Border(left: BorderSide(color: colors.outlineVariant)),
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'CONVERSATION',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 9),
+          Text(
+            conversation?.title ?? 'Conversation',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, color: colors.primary, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Private conversation',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Messages are available only to members of this conversation.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 25),
+          Row(
+            children: [
+              Text(
+                'People',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                members.length.toString(),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final member in otherMembers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    backgroundImage: member.avatarUrl == null ||
+                            member.avatarUrl!.isEmpty
+                        ? null
+                        : NetworkImage(member.avatarUrl!),
+                    child: member.avatarUrl == null || member.avatarUrl!.isEmpty
+                        ? Text(
+                            member.displayName.isEmpty
+                                ? '?'
+                                : member.displayName[0].toUpperCase(),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      member.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const Spacer(),
         ],
       ),
     );

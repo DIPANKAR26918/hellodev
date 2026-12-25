@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../application/build_providers.dart';
@@ -115,7 +116,7 @@ Future<void> showCreateProjectSheet(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  await showModalBottomSheet<void>(
+  await AppAdaptiveModal.show<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -421,7 +422,7 @@ class _HelpDeskTab extends ConsumerWidget {
   final Future<void> Function() onRefresh;
 
   Future<void> _ask(BuildContext context, WidgetRef ref) async {
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

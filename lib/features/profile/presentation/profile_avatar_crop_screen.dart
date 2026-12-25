@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
 class ProfileAvatarCropScreen extends StatefulWidget {
   const ProfileAvatarCropScreen({required this.imageBytes, super.key});
 
@@ -199,7 +201,7 @@ class _ProfileAvatarCropScreenState extends State<ProfileAvatarCropScreen> {
                     : LayoutBuilder(
                         builder: (context, constraints) {
                           _viewportSize = math.min(
-                            320.0,
+                            AppResponsive.isDesktopWeb(context) ? 420.0 : 320.0,
                             constraints.maxWidth,
                           ).toDouble();
                           final image = _decodedImage!;

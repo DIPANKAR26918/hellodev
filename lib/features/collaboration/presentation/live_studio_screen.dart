@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../application/collaboration_providers.dart';
 import '../domain/developer_session.dart';
@@ -58,7 +59,7 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1240 : 900),
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(developerLiveSessionsProvider),
           child: sessions.when(
@@ -208,6 +209,18 @@ class _LiveStudioScreenState extends ConsumerState<LiveStudioScreen> {
                           onPressed: () => setState(() => _selectedTopic = 'All'),
                           child: const Text('Show all live rooms'),
                         ),
+                      )
+                    else if (AppResponsive.isDesktopWeb(context))
+                      Wrap(
+                        spacing: 13,
+                        runSpacing: 13,
+                        children: [
+                          for (final session in sessionsForTopic)
+                            SizedBox(
+                              width: 430,
+                              child: _LiveRoomCard(session: session),
+                            ),
+                        ],
                       )
                     else
                       for (final session in sessionsForTopic)

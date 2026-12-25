@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
-
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
 import 'project_activity_widgets.dart';
@@ -69,8 +70,13 @@ class _ProjectDetailBody extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(
         builderProjectDetailProvider(project.id),
       ),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: AppResponsive.isDesktopWeb(context) ? 1120 : 820,
+          ),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
         children: [
           Row(
@@ -154,7 +160,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Shared resources')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -221,7 +227,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Build tasks')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -257,7 +263,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Project journey')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -287,7 +293,7 @@ class _ProjectDetailBody extends ConsumerWidget {
               const Expanded(child: _SectionHeading(title: 'Team discussion')),
               if (isMember)
                 TextButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -311,7 +317,9 @@ class _ProjectDetailBody extends ConsumerWidget {
             for (final post in detail.discussion)
               ProjectDiscussionTile(post: post),
           const SizedBox(height: 14),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -370,7 +378,7 @@ class _JoinProjectAction extends ConsumerWidget {
           ),
           if (!pending && !accepted)
             FilledButton(
-              onPressed: () => showModalBottomSheet<void>(
+              onPressed: () => AppAdaptiveModal.show<void>(
                 context: context,
                 isScrollControlled: true,
                 showDragHandle: true,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
 
@@ -33,8 +35,13 @@ class MissionDetailScreen extends ConsumerWidget {
           final mine = submissions.where((item) => item.userId == userId);
           final mySubmission = mine.isEmpty ? null : mine.first;
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: AppResponsive.isDesktopWeb(context) ? 1120 : 760,
+              ),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
             children: [
               Row(
                 children: [
@@ -127,7 +134,7 @@ class MissionDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
               ] else if (!isClosed) ...[
                 FilledButton.icon(
-                  onPressed: () => showModalBottomSheet<void>(
+                  onPressed: () => AppAdaptiveModal.show<void>(
                     context: context,
                     isScrollControlled: true,
                     showDragHandle: true,
@@ -175,7 +182,9 @@ class MissionDetailScreen extends ConsumerWidget {
                     submission: submission,
                     isMine: submission.userId == userId,
                   ),
-            ],
+                ],
+              ),
+            ),
           );
         },
       ),

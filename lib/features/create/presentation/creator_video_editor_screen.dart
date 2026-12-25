@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_trimmer/video_trimmer.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../../social/domain/social_models.dart';
 
 class CreatorVideoEditorArgs {
@@ -163,6 +164,170 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                       ),
                     ),
                   )
+                : AppResponsive.isDesktopWeb(context)
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
+                          children: [
+                      Container(
+                        height: 270,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: VideoViewer(trimmer: _trimmer),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Video timeline',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_time(_startValue.round())} – ${_time(_endValue.round())}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      LayoutBuilder(
+                        builder: (context, constraints) => TrimViewer(
+                          trimmer: _trimmer,
+                          viewerWidth: constraints.maxWidth,
+                          viewerHeight: 66,
+                          minVideoLength: const Duration(seconds: 1),
+                          showDuration: true,
+                          onChangeStart: (value) {
+                            _startValue = value;
+                            if (mounted) setState(() {});
+                          },
+                          onChangeEnd: (value) {
+                            _endValue = value;
+                            if (mounted) setState(() {});
+                          },
+                          onChangePlaybackState: (value) {
+                            if (mounted) {
+                              setState(() => _isPlaying = value);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Drag the handles to trim your video.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                          ],
+                        ),
+                      ),
+                      VerticalDivider(
+                        width: 1,
+                        color: colors.outlineVariant,
+                      ),
+                      Expanded(
+                        flex: 6,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(22, 0, 22, 30),
+                          children: [
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Timed subtitles',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_captionTracks.length}/250 cues',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Set when each subtitle appears.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildCueForm(context),
+                      const SizedBox(height: 12),
+                      if (_captionTracks.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: colors.outlineVariant),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.subtitles_outlined,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'No subtitles yet. Your Reel can still be published without them.',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        for (
+                          var index = 0;
+                          index < _captionTracks.length;
+                          index++
+                        )
+                          _cueTile(context, index),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _isPlaying
+                            ? null
+                            : () => _trimmer.videoPlaybackControl(
+                                startValue: _startValue,
+                                endValue: _endValue,
+                              ),
+                        icon: Icon(
+                          _isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(
+                          _isPlaying
+                              ? 'Playing selected clip'
+                              : 'Preview selection',
+                        ),
+                      ),                          ],
+                        ),
+                      ),
+                    ],
+                  )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
                     children: [
@@ -302,8 +467,7 @@ class _CreatorVideoEditorScreenState extends State<CreatorVideoEditorScreen> {
                               ? 'Playing selected clip'
                               : 'Preview selection',
                         ),
-                      ),
-                    ],
+                      ),                    ],
                   ),
           ),
           if (_saving) const LinearProgressIndicator(),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../../../app/router/app_routes.dart';
 import '../../build/application/build_providers.dart';
 import '../../build/presentation/build_pulse_strip.dart';
@@ -287,7 +288,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _showFilterSheet() async {
-    final selected = await showModalBottomSheet<_FeedTypeFilter>(
+    final selected = await AppAdaptiveModal.show<_FeedTypeFilter>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       isScrollControlled: true,

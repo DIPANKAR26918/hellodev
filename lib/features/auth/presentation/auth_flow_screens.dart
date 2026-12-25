@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_responsive.dart';
+
 import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../profile/application/profile_providers.dart';
@@ -595,7 +597,9 @@ class _SuggestedDevelopersScreenState
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: BoxConstraints(
+                maxWidth: AppResponsive.isDesktopWeb(context) ? 1180 : 620,
+              ),
               child: Column(
                 children: [
                   Padding(
@@ -677,74 +681,56 @@ class _SuggestedDevelopersScreenState
                           );
                         }
 
-                        return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-                          itemCount: creators.length,
-                          separatorBuilder: (_, _) => Divider(
-                            height: 1,
-                            color: colors.outlineVariant.withValues(alpha: 0.7),
-                          ),
-                          itemBuilder: (context, index) {
-                            final creator = creators[index];
-                            final followState = _followStates[creator.id] ??
-                                (creator.isFollowing ? 'accepted' : 'none');
-                            final isBusy = _busyIds.contains(creator.id);
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: 8,
-                              ),
-                              leading: CircleAvatar(
-                                radius: 25,
-                                backgroundColor: colors.primaryContainer,
-                                foregroundImage: creator.avatarUrl == null
-                                    ? null
-                                    : NetworkImage(creator.avatarUrl!),
-                                child: Text(
-                                  creator.displayName.trim().isEmpty
-                                      ? 'D'
-                                      : creator.displayName.trim()[0].toUpperCase(),
-                                  style: TextStyle(
-                                    color: colors.onPrimaryContainer,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                        return AppResponsive.isDesktopWeb(context)
+                            ? GridView.builder(
+                                padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                                gridDelegate:
+                                    const SliverGridDelegateWithMaxCrossAxisExtent(
+                                      maxCrossAxisExtent: 520,
+                                      mainAxisExtent: 116,
+                                      crossAxisSpacing: 13,
+                                      mainAxisSpacing: 11,
+                                    ),
+                                itemCount: creators.length,
+                                itemBuilder: (context, index) {
+                                  final creator = creators[index];
+                                  return DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colors.surface,
+                                      borderRadius: BorderRadius.circular(15),
+                                      border: Border.all(
+                                        color: colors.outlineVariant,
+                                      ),
+                                    ),
+                                    child: _SuggestedDeveloperTile(
+                                      creator: creator,
+                                      followState: _followStates[creator.id] ??
+                                          (creator.isFollowing ? 'accepted' : 'none'),
+                                      busy: _busyIds.contains(creator.id),
+                                      onFollow: () => _toggleFollow(creator),
+                                    ),
+                                  );
+                                },
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                                itemCount: creators.length,
+                                separatorBuilder: (_, _) => Divider(
+                                  height: 1,
+                                  color: colors.outlineVariant.withValues(alpha: 0.7),
                                 ),
-                              ),
-                              title: Text(
-                                creator.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                              subtitle: Text(
-                                '@${creator.username}${creator.bio.isEmpty ? '' : ' · ${creator.bio}'}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: SizedBox(
-                                width: 106,
-                                child: OutlinedButton(
-                                  onPressed: isBusy
-                                      ? null
-                                      : () => _toggleFollow(creator),
-                                  child: isBusy
-                                      ? const SizedBox(
-                                          width: 15,
-                                          height: 15,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        )
-                                      : Text(
-                                          followState == 'accepted'
-                                              ? 'Following'
-                                              : followState == 'pending'
-                                                  ? 'Requested'
-                                                  : 'Follow',
-                                        ),
-                                ),
-                              ),
-                            );
-                          },
-                        );
+                                itemBuilder: (context, index) {
+                                  final creator = creators[index];
+                                  return _SuggestedDeveloperTile(
+                                    creator: creator,
+                                    followState: _followStates[creator.id] ??
+                                        (creator.isFollowing ? 'accepted' : 'none'),
+                                    busy: _busyIds.contains(creator.id),
+                                    onFollow: () => _toggleFollow(creator),
+                                    compact: true,
+                                  );
+                                },
+                              );
                       },
                     ),
                   ),
@@ -772,6 +758,99 @@ class _SuggestedDevelopersScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SuggestedDeveloperTile extends StatelessWidget {
+  const _SuggestedDeveloperTile({
+    required this.creator,
+    required this.followState,
+    required this.busy,
+    required this.onFollow,
+    this.compact = false,
+  });
+
+  final SocialCreator creator;
+  final String followState;
+  final bool busy;
+  final VoidCallback onFollow;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 2 : 12,
+        vertical: compact ? 8 : 10,
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 25,
+            backgroundColor: colors.primaryContainer,
+            foregroundImage: creator.avatarUrl == null
+                ? null
+                : NetworkImage(creator.avatarUrl!),
+            child: Text(
+              creator.displayName.trim().isEmpty
+                  ? 'D'
+                  : creator.displayName.trim()[0].toUpperCase(),
+              style: TextStyle(
+                color: colors.onPrimaryContainer,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  creator.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '@${creator.username}${creator.bio.isEmpty ? '' : ' · ${creator.bio}'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 106,
+            child: OutlinedButton(
+              onPressed: busy ? null : onFollow,
+              child: busy
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      followState == 'accepted'
+                          ? 'Following'
+                          : followState == 'pending'
+                          ? 'Requested'
+                          : 'Follow',
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

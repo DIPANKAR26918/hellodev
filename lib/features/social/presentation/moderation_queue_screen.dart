@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../application/trust_safety_providers.dart';
 import '../domain/trust_safety_models.dart';
 
@@ -50,7 +52,7 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
   }
 
   Future<void> _reviewReport(ModerationQueueReport report) async {
-    final decision = await showModalBottomSheet<_ReportDecision>(
+    final decision = await AppAdaptiveModal.show<_ReportDecision>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _ReportDecisionSheet(report: report),
@@ -154,9 +156,14 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
           ],
         ),
       ),
-      body: FutureBuilder<_ModerationData>(
-        future: _data,
-        builder: (context, snapshot) {
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: AppResponsive.isDesktopWeb(context) ? 1240 : 960,
+          ),
+          child: FutureBuilder<_ModerationData>(
+            future: _data,
+            builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -181,7 +188,9 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
             controller: _tabs,
             children: [_reportList(data.reports), _appealList(data.appeals)],
           );
-        },
+            },
+          ),
+        ),
       ),
     );
   }
@@ -190,60 +199,83 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     if (reports.isEmpty) return _empty('No open reports.');
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: reports.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 7),
-        itemBuilder: (context, index) {
-          final report = reports[index];
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _priority(report.priority),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          report.targetType.toUpperCase(),
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      Text('${report.reportCount} report(s)'),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  Text(
-                    report.preview.isEmpty
-                        ? 'Content unavailable or already removed.'
-                        : report.preview,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${report.reason} · ${_date(report.createdAt)}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (report.details.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('Reporter details: ${report.details}'),
-                  ],
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.tonal(
-                      onPressed: _busy ? null : () => _reviewReport(report),
-                      child: const Text('Review report'),
+      child: AppResponsive.isDesktopWeb(context)
+          ? GridView.builder(
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 560,
+                mainAxisExtent: 250,
+                crossAxisSpacing: 13,
+                mainAxisSpacing: 13,
+              ),
+              itemCount: reports.length,
+              itemBuilder: (context, index) => _reportCard(reports[index]),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: reports.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 7),
+              itemBuilder: (context, index) => _reportCard(reports[index]),
+            ),
+    );
+  }
+
+  Widget _reportCard(ModerationQueueReport report) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _priority(report.priority),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    report.targetType.toUpperCase(),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ],
+                ),
+                Text('${report.reportCount} report(s)'),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      report.preview.isEmpty
+                          ? 'Content unavailable or already removed.'
+                          : report.preview,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${report.reason} · ${_date(report.createdAt)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (report.details.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('Reporter details: ${report.details}'),
+                    ],
+                  ],
+                ),
               ),
             ),
-          );
-        },
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: _busy ? null : () => _reviewReport(report),
+                child: const Text('Review report'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -252,53 +284,66 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen>
     if (appeals.isEmpty) return _empty('No open appeals.');
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: appeals.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final appeal = appeals[index];
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Appeal · ${appeal.restrictionScope}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(appeal.reason),
-                  const SizedBox(height: 6),
-                  Text(
-                    _date(appeal.createdAt),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _reviewAppeal(appeal, 'rejected'),
-                        child: const Text('Reject'),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _reviewAppeal(appeal, 'accepted'),
-                        child: const Text('Accept and lift restriction'),
-                      ),
-                    ],
-                  ),
-                ],
+      child: AppResponsive.isDesktopWeb(context)
+          ? GridView.builder(
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 560,
+                mainAxisExtent: 210,
+                crossAxisSpacing: 13,
+                mainAxisSpacing: 13,
               ),
+              itemCount: appeals.length,
+              itemBuilder: (context, index) => _appealCard(appeals[index]),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: appeals.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => _appealCard(appeals[index]),
             ),
-          );
-        },
+    );
+  }
+
+  Widget _appealCard(ModerationAppeal appeal) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Appeal · ${appeal.restrictionScope}',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: SingleChildScrollView(child: Text(appeal.reason)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _date(appeal.createdAt),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 9),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed:
+                      _busy ? null : () => _reviewAppeal(appeal, 'rejected'),
+                  child: const Text('Reject'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed:
+                      _busy ? null : () => _reviewAppeal(appeal, 'accepted'),
+                  child: const Text('Accept and lift restriction'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

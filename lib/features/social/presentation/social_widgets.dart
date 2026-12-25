@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/widgets/quiet_send_button.dart';
 import '../../messaging/application/messaging_providers.dart';
@@ -830,7 +831,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
 
   Future<void> _openComments() async {
     if (!_commentsEnabled) return;
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -911,7 +912,7 @@ class _SocialPostCardState extends ConsumerState<SocialPostCard> {
       return;
     }
     if (value == 'report') {
-      final reason = await showModalBottomSheet<String>(
+      final reason = await AppAdaptiveModal.show<String>(
         context: context,
         builder: (context) => const _ReportReasonSheet(),
       );
@@ -1687,7 +1688,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   }
 
   Future<void> _reportComment(String commentId) async {
-    final reason = await showModalBottomSheet<String>(
+    final reason = await AppAdaptiveModal.show<String>(
       context: context,
       builder: (context) => const _ReportReasonSheet(),
     );

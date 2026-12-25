@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../messaging/domain/chat_models.dart';
@@ -20,7 +22,7 @@ class InboxScreen extends ConsumerWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 820),
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(conversationsProvider);
@@ -105,7 +107,7 @@ class InboxScreen extends ConsumerWidget {
   }
 
   Future<void> _startConversation(BuildContext context) async {
-    final conversationId = await showModalBottomSheet<String>(
+    final conversationId = await AppAdaptiveModal.show<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

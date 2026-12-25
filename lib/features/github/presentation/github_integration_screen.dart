@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
+import '../../../app/layout/app_adaptive_modal.dart';
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/supabase_client_provider.dart';
@@ -154,7 +156,7 @@ class _GitHubIntegrationScreenState
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
+        constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1200 : 900),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -226,7 +228,7 @@ class _GitHubIntegrationScreenState
   }
 
   Future<void> _importRepository(GitHubRepository repository) async {
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -499,17 +501,35 @@ class _ConnectedState extends ConsumerWidget {
                       ? const _EmptyRepositories()
                       : RefreshIndicator(
                           onRefresh: onRefresh,
-                          child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
-                            itemCount: items.length,
-                            separatorBuilder: (_, index) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) => _RepositoryCard(
-                              repository: items[index],
-                              onImport: () => onImport(items[index]),
-                            ),
-                          ),
+                          child: AppResponsive.isDesktopWeb(context)
+                              ? GridView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                                        maxCrossAxisExtent: 560,
+                                        mainAxisExtent: 238,
+                                        crossAxisSpacing: 13,
+                                        mainAxisSpacing: 13,
+                                      ),
+                                  itemCount: items.length,
+                                  itemBuilder: (context, index) =>
+                                      _RepositoryCard(
+                                        repository: items[index],
+                                        onImport: () => onImport(items[index]),
+                                      ),
+                                )
+                              : ListView.separated(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+                                  itemCount: items.length,
+                                  separatorBuilder: (_, index) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) => _RepositoryCard(
+                                    repository: items[index],
+                                    onImport: () => onImport(items[index]),
+                                  ),
+                                ),
                         ),
                 ),
         ),

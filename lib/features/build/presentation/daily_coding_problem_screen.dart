@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../application/build_providers.dart';
 import '../domain/daily_coding_problem.dart';
 import 'problem_statement_html.dart';
@@ -779,13 +780,15 @@ class _DailyProblemWorkspaceScreenState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          bottom: TabBar(
-            controller: _tabs,
-            tabs: const [
-              Tab(icon: Icon(Icons.article_outlined), text: 'Problem'),
-              Tab(icon: Icon(Icons.code_rounded), text: 'Your solution'),
-            ],
-          ),
+          bottom: AppResponsive.isDesktopWeb(context)
+              ? null
+              : TabBar(
+                  controller: _tabs,
+                  tabs: const [
+                    Tab(icon: Icon(Icons.article_outlined), text: 'Problem'),
+                    Tab(icon: Icon(Icons.code_rounded), text: 'Your solution'),
+                  ],
+                ),
         ),
         body: SafeArea(
           child: Column(
@@ -819,13 +822,31 @@ class _DailyProblemWorkspaceScreenState
                 ),
               ),
               Expanded(
-                child: TabBarView(
-                  controller: _tabs,
-                  children: [
-                    _buildProblemTab(context),
-                    _buildSolutionTab(context),
-                  ],
-                ),
+                child: AppResponsive.isDesktopWeb(context)
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: _buildProblemTab(context),
+                          ),
+                          VerticalDivider(
+                            width: 1,
+                            color: colors.outlineVariant,
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: _buildSolutionTab(context),
+                          ),
+                        ],
+                      )
+                    : TabBarView(
+                        controller: _tabs,
+                        children: [
+                          _buildProblemTab(context),
+                          _buildSolutionTab(context),
+                        ],
+                      ),
               ),
             ],
           ),

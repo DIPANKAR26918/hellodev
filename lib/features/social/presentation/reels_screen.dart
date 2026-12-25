@@ -9,6 +9,7 @@ import 'package:interactive_media_ads/interactive_media_ads.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../app/layout/app_adaptive_modal.dart';
 import '../../../app/router/app_routes.dart';
 import '../application/social_providers.dart';
 import '../data/reel_video_cache.dart';
@@ -220,11 +221,26 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                     );
                   }
                   final post = entry.post!;
-                  return _ReelPage(
+                  final reel = _ReelPage(
                     key: ValueKey(post.id),
                     post: post,
                     active: index == _activeIndex,
                     preload: index == _activeIndex + 1,
+                  );
+                  if (!kIsWeb || MediaQuery.sizeOf(context).width < 1160) {
+                    return reel;
+                  }
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 540),
+                      child: AspectRatio(
+                        aspectRatio: 9 / 16,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: reel,
+                        ),
+                      ),
+                    ),
                   );
                 },
               ),
@@ -1550,7 +1566,7 @@ class _ReelPageState extends ConsumerState<_ReelPage>
   }
 
   Future<void> _openComments() async {
-    await showModalBottomSheet<void>(
+    await AppAdaptiveModal.show<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

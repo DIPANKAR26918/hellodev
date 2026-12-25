@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,17 @@ import '../features/messaging/application/messaging_providers.dart';
 
 import 'router/app_router_provider.dart';
 import 'theme/app_theme.dart';
+
+class _HelloDevScrollBehavior extends MaterialScrollBehavior {
+  const _HelloDevScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+  };
+}
 
 class HelloDevApp extends ConsumerWidget {
   const HelloDevApp({super.key});
@@ -23,6 +35,7 @@ class HelloDevApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
+      scrollBehavior: const _HelloDevScrollBehavior(),
       // Keep typography consistent even for widgets that do not explicitly
       // read a Material text style. The Lato font is bundled with the app.
       builder: (context, child) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../../../app/router/app_routes.dart';
 import '../application/creator_tools_providers.dart';
 import '../domain/creator_tools_models.dart';
@@ -17,7 +18,7 @@ class CreatorStudioScreen extends ConsumerWidget {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
+          constraints: BoxConstraints(maxWidth: AppResponsive.isDesktopWeb(context) ? 1160 : 820),
           child: DefaultTabController(
             length: 3,
             child: Column(
@@ -132,9 +133,9 @@ class _DraftList extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 emptyTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               const SizedBox(height: 5),
               Text(emptyBody, textAlign: TextAlign.center),
@@ -143,96 +144,117 @@ class _DraftList extends StatelessWidget {
         ),
       );
     }
-    return ListView.separated(
+
+    return ListView(
       padding: const EdgeInsets.all(16),
-      itemCount: drafts.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 9),
-      itemBuilder: (context, index) {
-        final draft = drafts[index];
-        final media = draft.media.isEmpty ? null : draft.media.first;
-        final imageUrl = media?.thumbnailUrl ?? media?.url;
-        return Material(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(15),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(15),
-            onTap: () => context.push(AppRoutes.creatorDraftPath(draft.id)),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      child: imageUrl == null
-                          ? Icon(
-                              draft.postFormat == 'reel'
-                                  ? Icons.play_circle_outline
-                                  : Icons.notes_rounded,
-                            )
-                          : Image.network(
-                              imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  const Icon(Icons.broken_image_outlined),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          draft.title?.isNotEmpty == true
-                              ? draft.title!
-                              : draft.body.isNotEmpty
-                              ? draft.body
-                              : 'Untitled ${draft.postFormat}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
+      children: [
+        if (AppResponsive.isDesktopWeb(context))
+          Wrap(
+            spacing: 13,
+            runSpacing: 13,
+            children: [
+              for (final draft in drafts)
+                SizedBox(width: 520, child: _DraftCard(draft: draft)),
+            ],
+          )
+        else
+          for (final draft in drafts) ...[
+            _DraftCard(draft: draft),
+            const SizedBox(height: 9),
+          ],
+      ],
+    );
+  }
+}
+
+class _DraftCard extends StatelessWidget {
+  const _DraftCard({required this.draft});
+
+  final CreatorDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = draft.media.isEmpty ? null : draft.media.first;
+    final imageUrl = media?.thumbnailUrl ?? media?.url;
+    final colors = Theme.of(context).colorScheme;
+
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: () => context.push(AppRoutes.creatorDraftPath(draft.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  color: colors.surfaceContainerHighest,
+                  child: imageUrl == null
+                      ? Icon(
+                          draft.postFormat == 'reel'
+                              ? Icons.play_circle_outline
+                              : Icons.notes_rounded,
+                        )
+                      : Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) =>
+                              const Icon(Icons.broken_image_outlined),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          draft.postFormat == 'reel' ? 'Reel' : 'Post',
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                        if (draft.scheduledAt != null)
-                          Text(
-                            'Scheduled ${_date(draft.scheduledAt!)}',
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                        if (draft.lastError != null)
-                          Text(
-                            draft.lastError!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      draft.title?.isNotEmpty == true
+                          ? draft.title!
+                          : draft.body.isNotEmpty
+                          ? draft.body
+                          : 'Untitled ${draft.postFormat}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      draft.postFormat == 'reel' ? 'Reel' : 'Post',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    if (draft.scheduledAt != null)
+                      Text(
+                        'Scheduled ${_date(draft.scheduledAt!)}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    if (draft.lastError != null)
+                      Text(
+                        draft.lastError!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -354,7 +376,9 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: (MediaQuery.sizeOf(context).width - 56) / 2,
+    width: AppResponsive.isDesktopWeb(context)
+        ? 248
+        : (MediaQuery.sizeOf(context).width - 56) / 2,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
