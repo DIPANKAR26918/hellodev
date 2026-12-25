@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../build/application/build_providers.dart';
 import '../../build/presentation/build_pulse_strip.dart';
 import '../../social/application/social_providers.dart';
 import '../../social/presentation/social_widgets.dart';
@@ -299,6 +300,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(myBuilderProjectsProvider);
     ref.invalidate(homeLandingProvider);
     ref.invalidate(storiesProvider);
     ref.invalidate(recommendedFeedProvider);
