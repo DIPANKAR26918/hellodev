@@ -262,9 +262,10 @@ class _ProjectDetailBody extends ConsumerWidget {
                     isScrollControlled: true,
                     showDragHandle: true,
                     builder: (_) => CreateProjectUpdateSheet(projectId: project.id),
-                  ).then((_) => ref.invalidate(
-                    builderProjectDetailProvider(project.id),
-                  )),
+                  ).then((_) {
+                    ref.invalidate(builderProjectDetailProvider(project.id));
+                    ref.invalidate(communityBuildUpdatesProvider);
+                  }),
                   icon: const Icon(Icons.add_rounded, size: 17),
                   label: const Text('Post update'),
                 ),

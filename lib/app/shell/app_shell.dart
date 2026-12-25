@@ -29,7 +29,7 @@ class AppShell extends ConsumerWidget {
   static const _items = <_NavigationItem>[
     _NavigationItem(label: 'Home', icon: Symbols.home_rounded),
     _NavigationItem(label: 'Build', icon: Symbols.handyman_rounded),
-    _NavigationItem(label: 'Live', icon: Symbols.sensors_rounded),
+    _NavigationItem(label: 'Workshop', icon: Symbols.sensors_rounded),
     _NavigationItem(label: 'Search', icon: Symbols.search_rounded),
     _NavigationItem(label: 'Reels', icon: Symbols.play_circle_rounded),
     _NavigationItem(label: 'Inbox', icon: Symbols.send_rounded),

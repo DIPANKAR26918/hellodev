@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../build/application/build_providers.dart';
 import '../../build/presentation/build_hub_screen.dart';
 import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../ranking/presentation/developer_rank_section.dart';
@@ -279,18 +280,22 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           size: 23,
                         ),
                         title: Text(
-                          'Developer standing',
+                          'Proof of work',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                         subtitle: Text(
-                          'Rank and contribution history',
+                          'Projects and contribution history',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                         ),
                         children: const [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+                            child: _ProfileContributionSummary(),
+                          ),
                           Padding(
                             padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
                             child: DeveloperRankSection(
@@ -1640,4 +1645,101 @@ String _formatCount(int value) {
   }
   final scaled = value / 1000000;
   return '${scaled.toStringAsFixed(scaled >= 10 ? 0 : 1)}M';
+}
+
+class _ProfileContributionSummary extends ConsumerWidget {
+  const _ProfileContributionSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reputation = ref.watch(builderReputationProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return reputation.maybeWhen(
+      data: (value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                value.points.toString(),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  'contribution points',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ProofMetric(
+                  value: value.acceptedSolutions,
+                  label: 'Solutions',
+                ),
+              ),
+              Expanded(
+                child: _ProofMetric(
+                  value: value.projectsJoined,
+                  label: 'Projects',
+                ),
+              ),
+              Expanded(
+                child: _ProofMetric(
+                  value: value.missionsSubmitted,
+                  label: 'Missions',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      orElse: () => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _ProofMetric extends StatelessWidget {
+  const _ProofMetric({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value.toString(),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+        ),
+      ],
+    );
+  }
 }

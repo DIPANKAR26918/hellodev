@@ -87,7 +87,7 @@ Future<void> _pumpReady(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'FeedScreen renders social-first dev feed and filters cleanly by post type',
+    'FeedScreen presents build-first updates and purpose-led filters',
     (tester) async {
       final posts = [
         _makePost(
@@ -126,12 +126,12 @@ void main() {
       expect(find.text('You'), findsNothing);
       expect(find.text('Your profile'), findsOneWidget);
       expect(find.text('Your circle'), findsNothing);
-      expect(find.text('Share a build…'), findsOneWidget);
+      expect(find.text('What are you building?'), findsOneWidget);
       expect(find.text('For you'), findsOneWidget);
       expect(find.text('Following'), findsOneWidget);
       expect(find.byTooltip('Sort feed'), findsOneWidget);
       expect(find.byTooltip('Filter posts'), findsOneWidget);
-      expect(find.text('Build logs'), findsNothing);
+      expect(find.text('Building'), findsNothing);
 
       await tester.tap(find.byTooltip('Sort feed'));
       await _pumpReady(tester);
@@ -143,9 +143,9 @@ void main() {
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
       expect(find.text('All'), findsOneWidget);
-      expect(find.text('Build logs'), findsOneWidget);
-      expect(find.text('Showcases'), findsOneWidget);
-      expect(find.text('Collab'), findsOneWidget);
+      expect(find.text('Building'), findsOneWidget);
+      expect(find.text('Shipped'), findsOneWidget);
+      expect(find.text('Seeking'), findsOneWidget);
       expect(find.text('Discussions'), findsOneWidget);
       await tester.tap(find.text('All'));
       await _pumpReady(tester);
@@ -179,7 +179,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Filter posts'));
       await _pumpReady(tester);
-      await tester.tap(find.text('Collab'));
+      await tester.tap(find.text('Seeking'));
       await _pumpReady(tester);
 
       expect(find.text('Day 14: Realtime feed polish'), findsNothing);

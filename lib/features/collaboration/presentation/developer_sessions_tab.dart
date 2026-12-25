@@ -72,7 +72,7 @@ class _DeveloperSessionsTabState extends ConsumerState<DeveloperSessionsTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Open rooms',
+                      'Open workshops',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.45,
@@ -113,7 +113,7 @@ class _DeveloperSessionsTabState extends ConsumerState<DeveloperSessionsTab> {
                     icon: Icons.terminal_rounded,
                     title: 'The first room starts with you.',
                     message:
-                        'Open a shared coding room, invite a developer and solve something together.',
+                        'Join a live build session or pair on a real project.',
                     onStart: () =>
                         showCreateDeveloperSessionSheet(context, ref),
                     actionLabel: 'Start the first room',
@@ -179,7 +179,7 @@ class _LiveStudioHero extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'HELLODEV LIVE STUDIO',
+                    'HELLODEV WORKSHOP',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: colors.onPrimary.withValues(alpha: 0.78),
                       fontWeight: FontWeight.w900,
@@ -254,7 +254,7 @@ class _LiveStudioHero extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onStart,
               icon: const Icon(Icons.rocket_launch_rounded, size: 18),
-              label: const Text('Start a live session'),
+              label: const Text('Start a workshop'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(49),
                 backgroundColor: colors.surface,
@@ -696,7 +696,7 @@ class _CreateDeveloperSessionSheetState
         SnackBar(
           content: Text(
             message.isEmpty
-                ? 'Could not create this Live Studio session.'
+                ? 'Could not create this workshop.'
                 : message,
           ),
         ),
@@ -717,7 +717,7 @@ class _CreateDeveloperSessionSheetState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Start your Live Studio room', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              Text('Start a workshop', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 14),
               SegmentedButton<String>(
                 segments: const [

@@ -519,6 +519,58 @@ class BuilderReputation {
       );
 }
 
+class CommunityBuildUpdate {
+  const CommunityBuildUpdate({
+    required this.id,
+    required this.projectId,
+    required this.projectTitle,
+    required this.authorId,
+    required this.authorUsername,
+    required this.authorName,
+    required this.authorAvatarUrl,
+    required this.updateType,
+    required this.title,
+    required this.body,
+    required this.repositoryUrl,
+    required this.demoUrl,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String projectId;
+  final String projectTitle;
+  final String authorId;
+  final String authorUsername;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final String updateType;
+  final String title;
+  final String body;
+  final String? repositoryUrl;
+  final String? demoUrl;
+  final DateTime createdAt;
+
+  factory CommunityBuildUpdate.fromMap(Map<String, dynamic> row) {
+    final author = _map(row['author']);
+    final project = _map(row['project']);
+    return CommunityBuildUpdate(
+      id: row['id'] as String,
+      projectId: row['project_id'] as String,
+      projectTitle: project['title'] as String? ?? 'Untitled project',
+      authorId: row['author_id'] as String,
+      authorUsername: author['username'] as String? ?? 'developer',
+      authorName: author['display_name'] as String? ?? 'Developer',
+      authorAvatarUrl: author['avatar_url'] as String?,
+      updateType: row['update_type'] as String? ?? 'progress',
+      title: row['title'] as String? ?? '',
+      body: row['body'] as String? ?? '',
+      repositoryUrl: row['repository_url'] as String?,
+      demoUrl: row['demo_url'] as String?,
+      createdAt: _date(row['created_at']),
+    );
+  }
+}
+
 class BuilderContributor {
   const BuilderContributor({
     required this.userId,

@@ -24,6 +24,37 @@ class BuildRepository {
     return rows.map(BuilderProject.fromMap).toList(growable: false);
   }
 
+  Future<List<BuilderProject>> fetchMyProjects({int limit = 10}) async {
+    final userId = currentUserId;
+    if (userId == null) return const [];
+    final rows = await _client
+        .from('builder_projects')
+        .select(_projectSelect)
+        .eq('owner_id', userId)
+        .order('updated_at', ascending: false)
+        .limit(limit);
+    return rows.map(BuilderProject.fromMap).toList(growable: false);
+  }
+
+  Future<List<CommunityBuildUpdate>> fetchCommunityBuildUpdates({
+    int limit = 12,
+  }) async {
+    final rows = await _client
+        .from('project_updates')
+        .select(
+          'id,project_id,author_id,update_type,title,body,repository_url,'
+          'demo_url,created_at,'
+          'author:profiles!project_updates_author_id_fkey(username,display_name,avatar_url),'
+          'project:builder_projects!inner(title,visibility)',
+        )
+        .eq('project.visibility', 'public')
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return rows
+        .map(CommunityBuildUpdate.fromMap)
+        .toList(growable: false);
+  }
+
   Future<BuilderProjectDetail> fetchProjectDetail(String projectId) async {
     final row = await _client
         .from('builder_projects')

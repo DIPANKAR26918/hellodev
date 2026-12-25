@@ -123,6 +123,35 @@ void main() {
       expect(request.status, 'open');
     });
 
+    test('parses a community build update with project and author', () {
+      final update = CommunityBuildUpdate.fromMap({
+        'id': 'update-2',
+        'project_id': 'project-2',
+        'author_id': 'user-3',
+        'update_type': 'release',
+        'title': 'First public release',
+        'body': 'The first usable version is now live for testing.',
+        'repository_url': 'https://github.com/example/project',
+        'demo_url': 'https://example.com',
+        'created_at': '2026-12-24T10:00:00Z',
+        'author': {
+          'username': 'shipper',
+          'display_name': 'Shipper',
+          'avatar_url': null,
+        },
+        'project': {
+          'title': 'Project Atlas',
+          'visibility': 'public',
+        },
+      });
+
+      expect(update.projectTitle, 'Project Atlas');
+      expect(update.authorUsername, 'shipper');
+      expect(update.updateType, 'release');
+      expect(update.title, 'First public release');
+      expect(update.projectId, 'project-2');
+    });
+
     test('parses contribution reputation totals', () {
       final reputation = BuilderReputation.fromMap({
         'points': 40,

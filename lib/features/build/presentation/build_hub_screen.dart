@@ -6,6 +6,7 @@ import '../../../app/router/app_routes.dart';
 import '../../social/application/social_providers.dart';
 import '../application/build_providers.dart';
 import '../domain/build_models.dart';
+import 'community_build_activity.dart';
 import 'daily_coding_problem_screen.dart';
 import 'help_request_detail_screen.dart';
 import 'mission_detail_screen.dart';
@@ -23,6 +24,8 @@ class BuildHubScreen extends ConsumerStatefulWidget {
 class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
   Future<void> _refreshAll() async {
     ref.invalidate(builderProjectsProvider);
+    ref.invalidate(myBuilderProjectsProvider);
+    ref.invalidate(communityBuildUpdatesProvider);
     ref.invalidate(helpRequestsProvider);
     ref.invalidate(devMissionsProvider);
     ref.invalidate(builderReputationProvider);
@@ -83,9 +86,9 @@ class _BuildHubScreenState extends ConsumerState<BuildHubScreen> {
                   ),
                   tabs: const [
                     Tab(text: 'Projects'),
-                    Tab(text: 'Questions'),
-                    Tab(text: 'Challenges'),
-                    Tab(text: 'Rankings'),
+                    Tab(text: 'Help'),
+                    Tab(text: 'Missions'),
+                    Tab(text: 'Impact'),
                   ],
                 ),
               ),
@@ -119,12 +122,13 @@ Future<void> showCreateProjectSheet(
     builder: (_) => const CreateProjectSheet(),
   );
   ref.invalidate(builderProjectsProvider);
+  ref.invalidate(myBuilderProjectsProvider);
 }
 
 int _initialTabIndex(String? tab) => switch (tab) {
   'help' || 'questions' || 'community' => 1,
   'missions' || 'problems' => 2,
-  'ranks' => 3,
+  'ranks' || 'impact' => 3,
   _ => 0,
 };
 
@@ -145,21 +149,59 @@ class _ProjectsTab extends ConsumerWidget {
           onRetry: () => ref.invalidate(builderProjectsProvider),
         ),
         data: (items) {
-          if (items.isEmpty) {
-            return _EmptyTab(
-              icon: Icons.rocket_launch_outlined,
-              title: 'No projects yet',
-              message: 'Start a project and invite other developers to build with you.',
-              actionLabel: 'Start a project',
-              onAction: () => showCreateProjectSheet(context, ref),
-            );
-          }
-          return ListView.separated(
+          return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 11),
-            itemBuilder: (context, index) => _ProjectCard(project: items[index]),
+            slivers: [
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+                sliver: SliverToBoxAdapter(
+                  child: CommunityBuildActivity(),
+                ),
+              ),
+              if (items.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 36),
+                    child: _EmptyProjectState(
+                      icon: Icons.rocket_launch_outlined,
+                      title: 'No projects yet',
+                      message: 'Start a project and invite other developers to build with you.',
+                      actionLabel: 'Start a project',
+                      onAction: () => showCreateProjectSheet(context, ref),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+                            child: Text(
+                              'PROJECTS',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
+                            ),
+                          );
+                        }
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index < items.length ? 11 : 0,
+                          ),
+                          child: _ProjectCard(project: items[index - 1]),
+                        );
+                      },
+                      childCount: items.length + 1,
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),
@@ -297,7 +339,7 @@ class _HelpDeskTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Questions',
+                      'Help requests',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
@@ -970,20 +1012,75 @@ class _SmallAvatar extends StatelessWidget {
   }
 }
 
-class _EmptyTab extends StatelessWidget {
-  const _EmptyTab({
+
+class _EmptyProjectState extends StatelessWidget {
+  const _EmptyProjectState({
     required this.icon,
     required this.title,
     required this.message,
-    this.actionLabel,
-    this.onAction,
+    required this.actionLabel,
+    required this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: colors.primary, size: 36),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 34),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          onPressed: onAction,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(actionLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyTab extends StatelessWidget {
+  const _EmptyTab({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -1016,16 +1113,6 @@ class _EmptyTab extends StatelessWidget {
             ),
           ),
         ),
-        if (actionLabel != null && onAction != null) ...[
-          const SizedBox(height: 18),
-          Center(
-            child: FilledButton.icon(
-              onPressed: onAction,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(actionLabel!),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -1151,6 +1238,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
         demoUrl: _demo.text,
       );
       ref.invalidate(builderProjectsProvider);
+      ref.invalidate(myBuilderProjectsProvider);
       ref.invalidate(builderProjectDetailProvider(id));
       if (mounted) {
         Navigator.of(context).pop();
