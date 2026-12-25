@@ -156,6 +156,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     selectedFilter: _typeFilter,
                     onModeChanged: _changeFeedMode,
                     onFilter: _showFilterSheet,
+                    onOpenReels: () => context.go(AppRoutes.reels),
                   ),
                 ),
               ),
@@ -411,12 +412,14 @@ class _FeedModeBar extends StatelessWidget {
     required this.selectedFilter,
     required this.onModeChanged,
     required this.onFilter,
+    required this.onOpenReels,
   });
 
   final String selectedMode;
   final _FeedTypeFilter selectedFilter;
   final ValueChanged<String> onModeChanged;
   final VoidCallback onFilter;
+  final VoidCallback onOpenReels;
 
   @override
   Widget build(BuildContext context) {
@@ -451,7 +454,18 @@ class _FeedModeBar extends StatelessWidget {
                 onTap: () => onModeChanged('following'),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Watch clips',
+              onPressed: onOpenReels,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                Icons.play_circle_outline_rounded,
+                size: 22,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 2),
             PopupMenuButton<String>(
               tooltip: 'Sort feed',
               onSelected: onModeChanged,
