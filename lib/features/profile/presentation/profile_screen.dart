@@ -8,6 +8,7 @@ import '../../../app/router/app_routes.dart';
 import '../../../core/providers/supabase_client_provider.dart';
 import '../../../shared/widgets/feature_empty_state.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../build/application/build_providers.dart';
 import '../../build/presentation/build_hub_screen.dart';
 import '../../developers/presentation/developer_portfolio_section.dart';
 import '../../ranking/presentation/developer_rank_section.dart';
@@ -279,18 +280,22 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           size: 23,
                         ),
                         title: Text(
-                          'Developer standing',
+                          'Proof of work',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                         subtitle: Text(
-                          'Rank and contribution history',
+                          'Verified work and contribution history',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                         ),
                         children: const [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+                            child: _ProfileContributionSummary(),
+                          ),
                           Padding(
                             padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
                             child: DeveloperRankSection(
