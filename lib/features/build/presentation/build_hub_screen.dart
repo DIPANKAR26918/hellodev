@@ -1076,15 +1076,11 @@ class _EmptyTab extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    this.actionLabel,
-    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1117,16 +1113,6 @@ class _EmptyTab extends StatelessWidget {
             ),
           ),
         ),
-        if (actionLabel != null && onAction != null) ...[
-          const SizedBox(height: 18),
-          Center(
-            child: FilledButton.icon(
-              onPressed: onAction,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(actionLabel!),
-            ),
-          ),
-        ],
       ],
     );
   }
