@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../../app/layout/app_responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/layout/app_responsive.dart';
 import '../application/build_providers.dart';
 import '../domain/daily_coding_problem.dart';
 import 'problem_statement_html.dart';
