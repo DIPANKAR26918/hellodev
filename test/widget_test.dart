@@ -45,23 +45,20 @@ void main() {
       find.byKey(const ValueKey('non-home-screen-top-inset')),
       findsNothing,
     );
+    expect(find.text('You'), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-you')), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
     expect(find.byTooltip('Sort feed'), findsOneWidget);
-    expect(find.byTooltip('Watch clips'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-discover')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-connect')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-workshop')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-you')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-search')), findsNothing);
-    expect(find.byKey(const ValueKey('navigation-reels')), findsNothing);
-    expect(find.byKey(const ValueKey('navigation-inbox')), findsNothing);
-    expect(find.byKey(const ValueKey('navigation-profile')), findsNothing);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations, hasLength(5));
+    expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-create')), findsNothing);
+    expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-inbox')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-profile')), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
@@ -103,25 +100,15 @@ void main() {
     expect(find.text('points'), findsOneWidget);
   });
 
-  testWidgets('opens the unified Connect area from the center tab', (
+  testWidgets('opens dedicated developer search from the center tab', (
     tester,
   ) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await _openDestination(tester, 'connect');
+    await _openDestination(tester, 'search');
 
-    expect(find.text('Connect'), findsNWidgets(2));
-    final connectTabs = find.byType(TabBar).first;
-    expect(
-      find.descendant(of: connectTabs, matching: find.text('People')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: connectTabs, matching: find.text('Messages')),
-      findsOneWidget,
-    );
-    expect(find.text('Find the right people to build with.'), findsOneWidget);
+    expect(find.text('Find developers'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('non-home-screen-top-inset')),
       findsOneWidget,
@@ -129,7 +116,7 @@ void main() {
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
     expect(find.text('Search by name, bio, language, framework, role and availability.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-connect')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
   });
 
   testWidgets('opens the dedicated Workshop destination', (tester) async {
@@ -156,7 +143,7 @@ void main() {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await _openDestination(tester, 'you');
+    await _openDestination(tester, 'profile');
 
     expect(
       find.byKey(const ValueKey('non-home-screen-top-inset')),
@@ -166,12 +153,11 @@ void main() {
     expect(find.byTooltip('Activity'), findsNothing);
   });
 
-  testWidgets('opens full-screen clips from Discover', (tester) async {
+  testWidgets('opens the full-screen Reels destination', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await tester.tap(find.byTooltip('Watch clips'));
-    await _pumpReady(tester);
+    await _openDestination(tester, 'reels');
 
     expect(
       find.text('Your next build could be the first reel.'),
@@ -184,14 +170,11 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('Connect contains People and Messages; Activity stays in Discover', (tester) async {
+  testWidgets('opens Inbox and Activity destinations', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await _openDestination(tester, 'connect');
-    final connectTabs = find.byType(TabBar).first;
-    await tester.tap(find.descendant(of: connectTabs, matching: find.text('Messages')));
-    await _pumpReady(tester);
+    await _openDestination(tester, 'inbox');
     expect(find.text('No conversations yet.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('non-home-screen-top-inset')),
@@ -200,7 +183,7 @@ void main() {
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
 
-    await _openDestination(tester, 'discover');
+    await _openDestination(tester, 'home');
     expect(find.text('HelloDev'), findsOneWidget);
     final activityButton = find.byTooltip('Activity');
     expect(activityButton, findsOneWidget);
@@ -248,8 +231,8 @@ void main() {
     await tester.tap(find.text('Back to Feed'));
     await _pumpReady(tester);
 
+    expect(find.text('You'), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-you')), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
   });
 

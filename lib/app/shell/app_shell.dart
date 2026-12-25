@@ -27,11 +27,13 @@ class AppShell extends ConsumerWidget {
   final bool canPopCurrentRoute;
 
   static const _items = <_NavigationItem>[
-    _NavigationItem(label: 'Discover', icon: Symbols.home_rounded),
+    _NavigationItem(label: 'Home', icon: Symbols.home_rounded),
     _NavigationItem(label: 'Build', icon: Symbols.handyman_rounded),
-    _NavigationItem(label: 'Connect', icon: Symbols.group_rounded),
     _NavigationItem(label: 'Workshop', icon: Symbols.sensors_rounded),
-    _NavigationItem(label: 'You', icon: Symbols.account_circle_rounded),
+    _NavigationItem(label: 'Search', icon: Symbols.search_rounded),
+    _NavigationItem(label: 'Reels', icon: Symbols.play_circle_rounded),
+    _NavigationItem(label: 'Inbox', icon: Symbols.send_rounded),
+    _NavigationItem(label: 'Profile', icon: Symbols.account_circle_rounded),
   ];
 
   @override
@@ -141,23 +143,12 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  int _destinationIndexForBranch(int branchIndex) => switch (branchIndex) {
-    0 || 4 => 0, // Feed and immersive Reels belong to Discovery.
-    1 => 1, // Builder Space is the building area.
-    3 || 5 => 2, // Developer search and Inbox belong to Connect.
-    2 => 3, // Live workshops.
-    _ => 4, // Profile is the developer identity.
-  };
-
-  void _selectDestination(BuildContext context, int index) {
-    final location = switch (index) {
-      0 => AppRoutes.feed,
-      1 => AppRoutes.explore,
-      2 => AppRoutes.search,
-      3 => AppRoutes.live,
-      _ => AppRoutes.profile,
-    };
-    context.go(location);
+  void _selectBranch(BuildContext context, int index) {
+    if (index == 0) {
+      context.go(AppRoutes.feed);
+      return;
+    }
+    navigationShell.goBranch(index);
   }
 
   Widget _buildNavigationBar(BuildContext context) {
@@ -181,8 +172,8 @@ class AppShell extends ConsumerWidget {
       ),
       child: NavigationBar(
         height: 64,
-        selectedIndex: _destinationIndexForBranch(navigationShell.currentIndex),
-        onDestinationSelected: (index) => _selectDestination(context, index),
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) => _selectBranch(context, index),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
         indicatorColor: Colors.transparent,
         destinations: [
@@ -216,8 +207,8 @@ class AppShell extends ConsumerWidget {
       labelType: extended ? null : NavigationRailLabelType.all,
       minExtendedWidth: 218,
       groupAlignment: -0.72,
-      selectedIndex: _destinationIndexForBranch(navigationShell.currentIndex),
-      onDestinationSelected: (index) => _selectDestination(context, index),
+      selectedIndex: navigationShell.currentIndex,
+      onDestinationSelected: (index) => _selectBranch(context, index),
       leading: showHomeHeader
           ? Padding(
               padding: const EdgeInsets.only(top: 22, bottom: 18),
