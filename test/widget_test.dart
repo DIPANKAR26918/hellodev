@@ -35,7 +35,7 @@ Future<void> _openDestination(WidgetTester tester, String destination) async {
 }
 
 void main() {
-  testWidgets('boots on Home with social navigation', (tester) async {
+  testWidgets('boots on Home with builder navigation', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
@@ -53,7 +53,7 @@ void main() {
     expect(find.byTooltip('Sort feed'), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-build')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-live')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-workshop')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-create')), findsNothing);
     expect(find.byKey(const ValueKey('navigation-reels')), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
     );
 
     final tabs = find.byType(TabBar).first;
-    for (final label in ['Projects', 'Questions', 'Challenges', 'Rankings']) {
+    for (final label in ['Projects', 'Help', 'Missions', 'Impact']) {
       expect(
         find.descendant(of: tabs, matching: find.text(label)),
         findsOneWidget,
@@ -90,11 +90,11 @@ void main() {
     expect(find.text('Grow together.'), findsNothing);
     expect(find.byType(TabBar), findsOneWidget);
 
-    await tester.tap(find.text('Challenges'));
+    await tester.tap(find.text('Missions'));
     await _pumpReady(tester);
     expect(find.text('No active missions right now.'), findsOneWidget);
 
-    await tester.tap(find.text('Rankings'));
+    await tester.tap(find.text('Impact'));
     await _pumpReady(tester);
     expect(find.text('Your contribution journey starts here.'), findsOneWidget);
     expect(find.text('points'), findsOneWidget);
@@ -119,20 +119,20 @@ void main() {
     expect(find.byKey(const ValueKey('navigation-search')), findsOneWidget);
   });
 
-  testWidgets('opens the dedicated Live Studio destination', (tester) async {
+  testWidgets('opens the dedicated Workshop destination', (tester) async {
     await tester.pumpWidget(_app());
     await _pumpReady(tester);
 
-    await _openDestination(tester, 'live');
+    await _openDestination(tester, 'workshop');
 
-    expect(find.text('LIVE STUDIO'), findsOneWidget);
+    expect(find.text('WORKSHOP'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('non-home-screen-top-inset')),
       findsOneWidget,
     );
     expect(find.text('HelloDev'), findsNothing);
     expect(find.byTooltip('Activity'), findsNothing);
-    expect(find.text('Develop together, live.'), findsOneWidget);
+    expect(find.text('Build together, live.'), findsOneWidget);
     expect(find.text('No one is live right now.'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
