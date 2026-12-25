@@ -286,7 +286,7 @@ class _ProfileChannelState extends ConsumerState<_ProfileChannel> {
                           ),
                         ),
                         subtitle: Text(
-                          'Verified work and contribution history',
+                          'Projects and contribution history',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
