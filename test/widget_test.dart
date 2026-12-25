@@ -45,8 +45,8 @@ void main() {
       find.byKey(const ValueKey('non-home-screen-top-inset')),
       findsNothing,
     );
-    expect(find.text('You'), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-you')), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
@@ -111,7 +111,7 @@ void main() {
 
     await _openDestination(tester, 'connect');
 
-    expect(find.text('Connect'), findsOneWidget);
+    expect(find.text('Connect'), findsNWidgets(2));
     final connectTabs = find.byType(TabBar).first;
     expect(
       find.descendant(of: connectTabs, matching: find.text('People')),
@@ -248,8 +248,8 @@ void main() {
     await tester.tap(find.text('Back to Feed'));
     await _pumpReady(tester);
 
-    expect(find.text('You'), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-you')), findsOneWidget);
     expect(find.text('For you'), findsOneWidget);
   });
 
